@@ -19,3 +19,8 @@ Before designing, generating, or editing **any** UI screen, theme, board compone
 ## Architecture Reminder
 - `:core-engine` must remain pure Kotlin JVM with zero Android dependencies so JUnit 5 tests and Monte Carlo balance simulations run without an emulator.
 - Follow the 14-city progression defined in `docs/GAME_DESIGN.md` (`London → Paris → Berlin → Warsaw → Istanbul → Baku → New Delhi → Beijing → Hanoi → Bali → Egypt → Tokyo → Los Angeles → New York`).
+
+## Project Skills
+- **`city-pack-pipeline`** (`.agents/skills/city-pack-pipeline/SKILL.md`) — Use when adding or updating any of the 14 destinations (painterly `.webp` asset conversion via `convert_to_webp.py`, `DestinationSpec`, twist, Relic, tests, and Compose wiring).
+- **`android-verify`** (`.agents/skills/android-verify/SKILL.md`) — Use before commits/PRs to run `verify_build.sh` (`:core-engine` isolation, forbidden UI text scan, Gradle tests/build, and 20 MB APK budget check).
+- **`relic-balance-check`** (`.agents/skills/relic-balance-check/SKILL.md`) — Use after changing piece weights, Fair Tray Generator logic, target scores, board twists, or Relic multipliers to verify balance curves and scoring invariants.
