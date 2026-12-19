@@ -229,4 +229,24 @@ class GameEngineTest {
         assertEquals(setOf(3), placeResult.event?.clearingCols)
         assertEquals(5, placeResult.event?.linesCleared)
     }
+
+    @Test
+    fun `placing a piece immediately replaces only that slot and undo restores previous tray`() {
+        val initial = engine.newGame(DestinationCatalog.LONDON, seed = 33L)
+        val originalSlot0 = initial.tray[0]
+        val originalSlot2 = initial.tray[2]
+        val expectedNewId = initial.nextPieceId
+
+        val move = engine.placePiece(initial, trayIndex = 1, anchorRow = 0, anchorCol = 0)
+        assertTrue(move.accepted)
+        assertEquals(originalSlot0, move.state.tray[0])
+        assertEquals(originalSlot2, move.state.tray[2])
+        assertEquals(expectedNewId, move.state.tray[1].instanceId)
+        assertFalse(move.state.tray[1].isPlaced)
+        assertEquals(expectedNewId + 1L, move.state.nextPieceId)
+
+        val undone = engine.undo(move.state)
+        assertEquals(initial.tray, undone.tray)
+        assertEquals(initial.nextPieceId, undone.nextPieceId)
+    }
 }

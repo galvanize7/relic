@@ -115,15 +115,17 @@ class GameEngine(
 
         val nextScore = state.score + pipelineResult.pointsAwarded
 
-        val markedTray = state.tray.mapIndexed { idx, existing ->
-            if (idx == trayIndex) existing.copy(isPlaced = true) else existing
+        val otherPieces = state.tray.filterIndexed { idx, _ -> idx != trayIndex }
+        val replacement = trayGenerator.generateReplacementPiece(
+            board = pipelineResult.boardAfter,
+            otherPieces = otherPieces,
+            rng = rng,
+            instanceId = state.nextPieceId
+        )
+        val nextTray = state.tray.mapIndexed { idx, existing ->
+            if (idx == trayIndex) replacement else existing
         }
-
-        val (nextTray, nextPieceId) = if (markedTray.all { it.isPlaced }) {
-            trayGenerator.generateTray(pipelineResult.boardAfter, rng, state.nextPieceId)
-        } else {
-            markedTray to state.nextPieceId
-        }
+        val nextPieceId = state.nextPieceId + 1L
 
         val nextStatus = computeStatus(
             board = pipelineResult.boardAfter,

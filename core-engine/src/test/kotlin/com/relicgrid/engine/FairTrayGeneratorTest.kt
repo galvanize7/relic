@@ -54,4 +54,19 @@ class FairTrayGeneratorTest {
             )
         }
     }
+
+    @Test
+    fun `generateReplacementPiece is deterministic and returns an unplaced piece`() {
+        val gen = FairTrayGenerator()
+        val board = BoardState()
+        val (tray, nextId) = gen.generateTray(board, SeededRandom(123L), 1L)
+        val otherPieces = tray.drop(1)
+
+        val repA = gen.generateReplacementPiece(board, otherPieces, SeededRandom(999L), nextId)
+        val repB = gen.generateReplacementPiece(board, otherPieces, SeededRandom(999L), nextId)
+
+        assertEquals(repA, repB)
+        assertEquals(nextId, repA.instanceId)
+        assertEquals(false, repA.isPlaced)
+    }
 }

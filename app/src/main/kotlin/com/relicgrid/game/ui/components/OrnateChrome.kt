@@ -79,12 +79,11 @@ enum class BottomNavTab { HOME, MAP, RELICS }
 
 /**
  * Ornate city header plaque matching docs/mockups/03_gameplay_london.jpg.
- * Displays ONLY the city name + continent/difficulty capsule (never stage numbers or fake currencies).
+ * Displays ONLY the city name (never stage numbers, difficulty pills, or fake currencies).
  */
 @Composable
 fun LondonHeaderPlaque(
     cityName: String,
-    tierCapsule: String,
     score: Int,
     targetScore: Int,
     streak: Int,
@@ -210,24 +209,6 @@ fun LondonHeaderPlaque(
                                         listOf(theme.brassLight, Color.Transparent)
                                     )
                                 )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(theme.capsuleBg.copy(alpha = 0.85f))
-                            .border(1.dp, theme.brassLight.copy(alpha = 0.72f), RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = tierCapsule,
-                            color = theme.warmCream,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.6.sp
                         )
                     }
                 }

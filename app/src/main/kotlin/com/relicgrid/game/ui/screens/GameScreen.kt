@@ -144,7 +144,6 @@ fun GameScreen(viewModel: GameViewModel) {
             ) {
                 LondonHeaderPlaque(
                     cityName = game.destination.displayName,
-                    tierCapsule = game.destination.tierCapsule,
                     score = game.score,
                     targetScore = game.destination.targetScore,
                     streak = game.streak,
@@ -167,18 +166,15 @@ fun GameScreen(viewModel: GameViewModel) {
 
                 PlayableBoardAndTray(
                     state = game,
-                    selectedTrayIndex = uiState.selectedTrayIndex,
                     preview = uiState.preview,
                     lastPopupText = uiState.lastPopupText,
                     lastPopupId = uiState.lastPopupId,
-                    onSelectTrayPiece = viewModel::selectTrayPiece,
+                    onRotateTrayPiece = viewModel::rotateTrayPiece,
                     onHoverPreview = viewModel::updatePreview,
                     onClearPreview = viewModel::clearPreview,
                     onPlacePiece = viewModel::placePiece,
                     onPickupHaptic = viewModel::onPickupHaptic,
                     onUndo = viewModel::undo,
-                    onRotatePiece = viewModel::rotateSelectedPiece,
-                    onMirrorPiece = viewModel::mirrorSelectedPiece,
                     onSwap = viewModel::swapTray,
                     boardFrameSize = boardFrameSize,
                     isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal,

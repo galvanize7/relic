@@ -193,10 +193,6 @@ class GameViewModel(
         }
     }
 
-    fun selectTrayPiece(index: Int?) {
-        _uiState.update { it.copy(selectedTrayIndex = index, preview = null) }
-    }
-
     fun onPickupHaptic() {
         haptics?.onPiecePickup()
         sound?.onPiecePickup()
@@ -387,31 +383,17 @@ class GameViewModel(
         }
     }
 
-    fun rotateSelectedPiece() {
-        transformSelectedPiece(engine::rotateTrayPiece)
-    }
-
-    fun mirrorSelectedPiece() {
-        transformSelectedPiece(engine::mirrorTrayPiece)
-    }
-
-    private fun transformSelectedPiece(transform: (GameState, Int) -> GameState) {
+    fun rotateTrayPiece(index: Int) {
         val current = _uiState.value
         if (current.gameState.status != GameStatus.PLAYING) return
-        val selected = current.selectedTrayIndex
-        val targetIndex = if (selected != null && current.gameState.tray.getOrNull(selected)?.isPlaced == false) {
-            selected
-        } else {
-            current.gameState.tray.indexOfFirst { !it.isPlaced }
-        }
-        if (targetIndex < 0) return
+        if (current.gameState.tray.getOrNull(index)?.isPlaced != false) return
 
-        val next = transform(current.gameState, targetIndex)
+        val next = engine.rotateTrayPiece(current.gameState, index)
         repository.save(next)
         haptics?.onPiecePickup()
         sound?.onPieceRotate()
         _uiState.update {
-            it.copy(gameState = next, selectedTrayIndex = targetIndex, preview = null)
+            it.copy(gameState = next, selectedTrayIndex = null, preview = null)
         }
     }
 

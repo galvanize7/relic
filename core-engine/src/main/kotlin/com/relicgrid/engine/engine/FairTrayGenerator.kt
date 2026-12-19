@@ -42,6 +42,40 @@ class FairTrayGenerator(
         return pieces to idCursor
     }
 
+    /**
+     * Generates a single replacement piece for the slot that was just placed.
+     * Uses one soft crowded anti-frustration re-roll when neither the remaining tray pieces
+     * nor the initial roll fit the board in any orientation, without forcing guaranteed rescues.
+     */
+    fun generateReplacementPiece(
+        board: BoardState,
+        otherPieces: List<TrayPiece>,
+        rng: SeededRandom,
+        instanceId: Long
+    ): TrayPiece {
+        val crowded = board.occupancyRatio() > CROWDED_THRESHOLD
+        val colors = BlockColor.entries
+        var shape = pickWeightedShape(rng, crowded)
+
+        val otherFits = otherPieces.any { piece ->
+            !piece.isPlaced && piece.shape.allUniqueOrientations().any { oriented ->
+                board.hasAnyLegalPlacement(oriented)
+            }
+        }
+        val chosenFits = shape.allUniqueOrientations().any { board.hasAnyLegalPlacement(it) }
+        if (!otherFits && !chosenFits) {
+            shape = pickWeightedShape(rng, crowded = true)
+        }
+
+        val color = colors[rng.nextInt(colors.size)]
+        return TrayPiece(
+            instanceId = instanceId,
+            shape = shape,
+            color = color,
+            isPlaced = false
+        )
+    }
+
     private fun pickWeightedShape(rng: SeededRandom, crowded: Boolean): PieceShape =
         pickWeightedFrom(catalog, rng, preferSmall = crowded)
 
