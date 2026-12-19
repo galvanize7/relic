@@ -17,6 +17,7 @@ import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicTriggerEvent
 import com.relicgrid.engine.seed.SeededRandom
 import com.relicgrid.feedback.HapticsController
+import com.relicgrid.feedback.MusicController
 import com.relicgrid.feedback.SoundController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,8 @@ data class GameUiState(
     val preview: ClearPreview? = null,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val isExitConfirmOpen: Boolean = false,
+    val musicEnabled: Boolean = true,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val lastPopupText: String? = null,
@@ -62,7 +65,8 @@ class GameViewModel(
     private val draftEngine: RelicDraftEngine = RelicDraftEngine(),
     private val repository: ExpeditionRepository = InMemoryExpeditionRepository(),
     private val haptics: HapticsController? = null,
-    private val sound: SoundController? = null
+    private val sound: SoundController? = null,
+    private val music: MusicController? = null
 ) : ViewModel() {
 
     private val popupCounter = AtomicLong(0L)
@@ -86,6 +90,7 @@ class GameViewModel(
             if (saved != null && !hasUserMutated) {
                 sound?.enabled = saved.soundEnabled
                 haptics?.enabled = saved.hapticsEnabled
+                music?.enabled = saved.musicEnabled
                 val activeFilter = when (saved.gameState.destination.continent) {
                     Continent.EUROPE -> MapTierFilter.EUROPE
                     Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
@@ -101,6 +106,7 @@ class GameViewModel(
                         clearedCityBestScores = saved.clearedCityBestScores,
                         expeditionRelicIds = saved.expeditionRelicIds,
                         activeDraftOffer = saved.activeDraftOffer,
+                        musicEnabled = saved.musicEnabled,
                         soundEnabled = saved.soundEnabled,
                         hapticsEnabled = saved.hapticsEnabled,
                         selectedMapCityId = saved.gameState.destination.id,
@@ -119,7 +125,8 @@ class GameViewModel(
         expeditionRelicIds = expeditionRelicIds,
         activeDraftOffer = activeDraftOffer,
         soundEnabled = soundEnabled,
-        hapticsEnabled = hapticsEnabled
+        hapticsEnabled = hapticsEnabled,
+        musicEnabled = musicEnabled
     )
 
     private fun updateAndPersist(transform: (GameUiState) -> GameUiState) {
@@ -129,11 +136,13 @@ class GameViewModel(
     }
 
     fun navigateTo(screen: AppScreen) {
+        music?.setGameplayActive(screen == AppScreen.PLAY)
         _uiState.update {
             it.copy(
                 currentScreen = screen,
                 isPaused = false,
-                isSettingsOpen = false
+                isSettingsOpen = false,
+                isExitConfirmOpen = false
             )
         }
     }
@@ -146,6 +155,8 @@ class GameViewModel(
             seed = runCounter,
             initialRelics = startingRelics
         )
+        sound?.onPiecePickup()
+        music?.setGameplayActive(true)
         updateAndPersist {
             it.copy(
                 gameState = fresh,
@@ -153,6 +164,7 @@ class GameViewModel(
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                isExitConfirmOpen = false,
                 lastPopupText = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList(),
@@ -175,6 +187,7 @@ class GameViewModel(
                 current.activeDraftOffer != null
             )
         if (canResumeActiveCity) {
+            sound?.onPiecePickup()
             navigateTo(AppScreen.PLAY)
         } else {
             val frontier = DestinationCatalog.EUROPE_EASY
@@ -225,6 +238,8 @@ class GameViewModel(
             seed = runCounter,
             initialRelics = relics
         )
+        sound?.onPiecePickup()
+        music?.setGameplayActive(true)
         updateAndPersist {
             it.copy(
                 gameState = fresh,
@@ -233,6 +248,7 @@ class GameViewModel(
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                isExitConfirmOpen = false,
                 lastPopupText = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList(),
@@ -391,11 +407,13 @@ class GameViewModel(
         if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
             flyToCity(nextCity.id, relicsOverride = updatedRelics)
         } else {
+            music?.setGameplayActive(false)
             updateAndPersist {
                 it.copy(
                     expeditionRelicIds = updatedRelics,
                     activeDraftOffer = null,
                     pendingReplaceRelicId = null,
+                    isExitConfirmOpen = false,
                     selectedMapCityId = DestinationCatalog.BAKU.id,
                     selectedMapFilter = MapTierFilter.ASIA_AFRICA,
                     currentScreen = AppScreen.MAP
@@ -489,11 +507,37 @@ class GameViewModel(
     }
 
     fun setPaused(paused: Boolean) {
-        _uiState.update { it.copy(isPaused = paused, isSettingsOpen = false) }
+        _uiState.update { it.copy(isPaused = paused, isSettingsOpen = false, isExitConfirmOpen = false) }
     }
 
     fun setSettingsOpen(open: Boolean) {
-        _uiState.update { it.copy(isSettingsOpen = open, isPaused = false) }
+        _uiState.update { it.copy(isSettingsOpen = open, isPaused = false, isExitConfirmOpen = false) }
+    }
+
+    fun setExitConfirmOpen(open: Boolean) {
+        _uiState.update { it.copy(isExitConfirmOpen = open, isPaused = false, isSettingsOpen = false) }
+    }
+
+    fun confirmExitToHome() {
+        music?.setGameplayActive(false)
+        _uiState.update {
+            it.copy(
+                currentScreen = AppScreen.HOME,
+                isPaused = false,
+                isSettingsOpen = false,
+                isExitConfirmOpen = false
+            )
+        }
+    }
+
+    fun setAppForeground(inForeground: Boolean) {
+        music?.setAppForeground(inForeground)
+    }
+
+    fun toggleMusic() {
+        val next = !_uiState.value.musicEnabled
+        music?.enabled = next
+        updateAndPersist { it.copy(musicEnabled = next) }
     }
 
     fun toggleSound() {
@@ -511,11 +555,12 @@ class GameViewModel(
     fun dismissOverlays() {
         val status = _uiState.value.gameState.status
         if (status == GameStatus.PLAYING) {
-            _uiState.update { it.copy(isPaused = false, isSettingsOpen = false) }
+            _uiState.update { it.copy(isPaused = false, isSettingsOpen = false, isExitConfirmOpen = false) }
         }
     }
 
     override fun onCleared() {
+        music?.release()
         sound?.release()
         super.onCleared()
     }

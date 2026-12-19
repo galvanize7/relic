@@ -4,18 +4,32 @@ import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.relicgrid.data.DataStoreExpeditionRepository
 import com.relicgrid.feedback.AndroidHapticsController
+import com.relicgrid.feedback.AndroidMusicController
 import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.screens.AppScreen
@@ -42,12 +56,40 @@ class MainActivity : ComponentActivity() {
                         GameViewModel(
                             repository = DataStoreExpeditionRepository.getInstance(appContext),
                             haptics = AndroidHapticsController(appContext),
-                            sound = AndroidSoundController(appContext)
+                            sound = AndroidSoundController(appContext),
+                            music = AndroidMusicController(appContext)
                         )
                     }
                 }
             )
             val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
+
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner, gameViewModel) {
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    gameViewModel.setAppForeground(true)
+                }
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> gameViewModel.setAppForeground(true)
+                        Lifecycle.Event.ON_STOP -> gameViewModel.setAppForeground(false)
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
+            BackHandler(enabled = uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
+                gameViewModel.setSettingsOpen(false)
+            }
+            BackHandler(
+                enabled = uiState.currentScreen == AppScreen.MAP || uiState.currentScreen == AppScreen.RELICS
+            ) {
+                gameViewModel.navigateTo(AppScreen.HOME)
+            }
 
             val onSelectTab: (BottomNavTab) -> Unit = { tab ->
                 when (tab) {
@@ -58,52 +100,75 @@ class MainActivity : ComponentActivity() {
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
-                when (uiState.currentScreen) {
-                    AppScreen.HOME -> {
-                        HomeHubScreen(
-                            activeCity = uiState.gameState.destination,
-                            hasStartedRun = uiState.hasStartedRun,
-                            clearedCityBestScores = uiState.clearedCityBestScores,
-                            onContinueClick = gameViewModel::continueExpedition,
-                            onNewExpeditionClick = gameViewModel::startNewExpedition,
-                            onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
-                            onOpenSettings = { gameViewModel.setSettingsOpen(true) },
-                            onSelectTab = onSelectTab
-                        )
-                        if (uiState.isSettingsOpen) {
-                            SettingsModalOverlay(
-                                soundEnabled = uiState.soundEnabled,
-                                hapticsEnabled = uiState.hapticsEnabled,
-                                onToggleSound = gameViewModel::toggleSound,
-                                onToggleHaptics = gameViewModel::toggleHaptics,
-                                onClose = { gameViewModel.setSettingsOpen(false) }
-                            )
+                AnimatedContent(
+                    targetState = uiState.currentScreen,
+                    label = "screenTransition",
+                    transitionSpec = {
+                        when {
+                            targetState == AppScreen.PLAY -> {
+                                (fadeIn(tween(420, easing = FastOutSlowInEasing)) +
+                                    scaleIn(initialScale = 0.92f, animationSpec = tween(460, easing = FastOutSlowInEasing))) togetherWith
+                                    (fadeOut(tween(300)) + scaleOut(targetScale = 1.07f, animationSpec = tween(360)))
+                            }
+                            initialState == AppScreen.PLAY -> {
+                                (fadeIn(tween(300)) +
+                                    scaleIn(initialScale = 1.04f, animationSpec = tween(320))) togetherWith
+                                    (fadeOut(tween(260)) + scaleOut(targetScale = 0.95f, animationSpec = tween(280)))
+                            }
+                            else -> fadeIn(tween(220)) togetherWith fadeOut(tween(180))
                         }
                     }
+                ) { screen ->
+                    when (screen) {
+                        AppScreen.HOME -> {
+                            HomeHubScreen(
+                                activeCity = uiState.gameState.destination,
+                                hasStartedRun = uiState.hasStartedRun,
+                                clearedCityBestScores = uiState.clearedCityBestScores,
+                                onContinueClick = gameViewModel::continueExpedition,
+                                onNewExpeditionClick = gameViewModel::startNewExpedition,
+                                onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
+                                onOpenSettings = { gameViewModel.setSettingsOpen(true) },
+                                onSelectTab = onSelectTab
+                            )
+                        }
 
-                    AppScreen.MAP -> {
-                        WorldMapScreen(
-                            selectedFilter = uiState.selectedMapFilter,
-                            selectedCityId = uiState.selectedMapCityId,
-                            unlockedCityIds = uiState.unlockedCityIds,
-                            clearedCityBestScores = uiState.clearedCityBestScores,
-                            onSelectFilter = gameViewModel::selectMapFilter,
-                            onSelectCity = gameViewModel::selectMapCity,
-                            onFlyToCity = { cityId -> gameViewModel.flyToCity(cityId) },
-                            onSelectTab = onSelectTab
-                        )
-                    }
+                        AppScreen.MAP -> {
+                            WorldMapScreen(
+                                selectedFilter = uiState.selectedMapFilter,
+                                selectedCityId = uiState.selectedMapCityId,
+                                unlockedCityIds = uiState.unlockedCityIds,
+                                clearedCityBestScores = uiState.clearedCityBestScores,
+                                onSelectFilter = gameViewModel::selectMapFilter,
+                                onSelectCity = gameViewModel::selectMapCity,
+                                onFlyToCity = { cityId -> gameViewModel.flyToCity(cityId) },
+                                onSelectTab = onSelectTab
+                            )
+                        }
 
-                    AppScreen.RELICS -> {
-                        RelicCodexScreen(
-                            equippedRelicIds = uiState.expeditionRelicIds,
-                            onSelectTab = onSelectTab
-                        )
-                    }
+                        AppScreen.RELICS -> {
+                            RelicCodexScreen(
+                                equippedRelicIds = uiState.expeditionRelicIds,
+                                onSelectTab = onSelectTab
+                            )
+                        }
 
-                    AppScreen.PLAY -> {
-                        GameScreen(viewModel = gameViewModel)
+                        AppScreen.PLAY -> {
+                            GameScreen(viewModel = gameViewModel)
+                        }
                     }
+                }
+
+                if (uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
+                    SettingsModalOverlay(
+                        musicEnabled = uiState.musicEnabled,
+                        soundEnabled = uiState.soundEnabled,
+                        hapticsEnabled = uiState.hapticsEnabled,
+                        onToggleMusic = gameViewModel::toggleMusic,
+                        onToggleSound = gameViewModel::toggleSound,
+                        onToggleHaptics = gameViewModel::toggleHaptics,
+                        onClose = { gameViewModel.setSettingsOpen(false) }
+                    )
                 }
             }
         }

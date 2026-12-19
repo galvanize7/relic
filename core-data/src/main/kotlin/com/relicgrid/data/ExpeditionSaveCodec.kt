@@ -28,6 +28,7 @@ object ExpeditionSaveCodec {
     private const val KEY_DRAFT_OFFER = "draft"
     private const val KEY_SOUND = "sound"
     private const val KEY_HAPTICS = "haptics"
+    private const val KEY_MUSIC = "music"
 
     private const val KEY_DEST_ID = "destId"
     private const val KEY_BOARD = "board"
@@ -76,6 +77,7 @@ object ExpeditionSaveCodec {
         data.activeDraftOffer?.let { root.put(KEY_DRAFT_OFFER, encodeDraftOffer(it)) }
         root.put(KEY_SOUND, data.soundEnabled)
         root.put(KEY_HAPTICS, data.hapticsEnabled)
+        root.put(KEY_MUSIC, data.musicEnabled)
         return root.toString()
     }
 
@@ -104,7 +106,8 @@ object ExpeditionSaveCodec {
             expeditionRelicIds = expeditionRelics,
             activeDraftOffer = draftOffer,
             soundEnabled = root.optBoolean(KEY_SOUND, true),
-            hapticsEnabled = root.optBoolean(KEY_HAPTICS, true)
+            hapticsEnabled = root.optBoolean(KEY_HAPTICS, true),
+            musicEnabled = root.optBoolean(KEY_MUSIC, true)
         )
     }.getOrNull()
 

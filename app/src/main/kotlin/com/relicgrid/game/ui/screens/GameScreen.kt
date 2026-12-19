@@ -1,8 +1,10 @@
 package com.relicgrid.game.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -54,6 +58,7 @@ import com.relicgrid.game.ui.components.PlayableBoardAndTray
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -61,6 +66,41 @@ fun GameScreen(viewModel: GameViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.gameState
     val theme = CityThemes.themeFor(game.destination.id)
+
+    BackHandler {
+        when {
+            uiState.isSettingsOpen -> viewModel.setSettingsOpen(false)
+            uiState.isPaused -> viewModel.setPaused(false)
+            uiState.isExitConfirmOpen -> viewModel.setExitConfirmOpen(false)
+            else -> viewModel.setExitConfirmOpen(true)
+        }
+    }
+
+    val headerAnim = remember { Animatable(0f) }
+    val relicAnim = remember { Animatable(0f) }
+    val boardAnim = remember { Animatable(0f) }
+    val arrivalGlowAnim = remember { Animatable(0.42f) }
+
+    LaunchedEffect(game.destination.id) {
+        headerAnim.snapTo(0f)
+        relicAnim.snapTo(0f)
+        boardAnim.snapTo(0f)
+        arrivalGlowAnim.snapTo(0.42f)
+        launch {
+            headerAnim.animateTo(1f, tween(340, easing = FastOutSlowInEasing))
+        }
+        launch {
+            delay(80L)
+            relicAnim.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+        }
+        launch {
+            delay(110L)
+            boardAnim.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+        }
+        launch {
+            arrivalGlowAnim.animateTo(0f, tween(540, easing = FastOutSlowInEasing))
+        }
+    }
 
     var showCityClearedModal by remember { mutableStateOf(false) }
     LaunchedEffect(game.status) {
@@ -149,7 +189,12 @@ fun GameScreen(viewModel: GameViewModel) {
                     streak = game.streak,
                     onPauseClick = { viewModel.setPaused(true) },
                     onSettingsClick = { viewModel.setSettingsOpen(true) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .graphicsLayer {
+                            alpha = headerAnim.value
+                            translationY = (1f - headerAnim.value) * -20.dp.toPx()
+                        },
                     theme = theme
                 )
 
@@ -159,6 +204,12 @@ fun GameScreen(viewModel: GameViewModel) {
                     equippedRelicIds = game.equippedRelicIds,
                     lastRelicTriggers = uiState.lastRelicTriggers,
                     lastMoveId = uiState.lastPopupId,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = relicAnim.value
+                        val scale = 0.90f + 0.10f * relicAnim.value
+                        scaleX = scale
+                        scaleY = scale
+                    },
                     theme = theme
                 )
 
@@ -176,6 +227,13 @@ fun GameScreen(viewModel: GameViewModel) {
                     onPickupHaptic = viewModel::onPickupHaptic,
                     onUndo = viewModel::undo,
                     onSwap = viewModel::swapTray,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = boardAnim.value
+                        val scale = 0.94f + 0.06f * boardAnim.value
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = (1f - boardAnim.value) * 24.dp.toPx()
+                    },
                     boardFrameSize = boardFrameSize,
                     isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal,
                     secondaryCalloutText = uiState.lastSecondaryCallout,
@@ -183,6 +241,24 @@ fun GameScreen(viewModel: GameViewModel) {
                 )
 
                 Spacer(modifier = Modifier.weight(0.5f))
+            }
+        }
+
+        // Subtle golden arrival sweep on entering a city (non-blocking)
+        if (arrivalGlowAnim.value > 0.005f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            theme.previewCore.copy(alpha = arrivalGlowAnim.value),
+                            theme.previewGlow.copy(alpha = arrivalGlowAnim.value * 0.45f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width / 2f, size.height * 0.45f),
+                        radius = size.maxDimension * (0.95f - arrivalGlowAnim.value * 0.45f)
+                    ),
+                    blendMode = BlendMode.Plus
+                )
             }
         }
 
@@ -217,6 +293,16 @@ fun GameScreen(viewModel: GameViewModel) {
                     )
                 }
             }
+            uiState.isExitConfirmOpen -> {
+                OrnateModalOverlay(onDismiss = { viewModel.setExitConfirmOpen(false) }) {
+                    ExitToMenuConfirmCard(
+                        cityName = game.destination.displayName,
+                        theme = theme,
+                        onKeepPlaying = { viewModel.setExitConfirmOpen(false) },
+                        onExitToMenu = viewModel::confirmExitToHome
+                    )
+                }
+            }
             uiState.isPaused -> {
                 OrnateModalOverlay(onDismiss = { viewModel.setPaused(false) }) {
                     PauseCard(
@@ -226,15 +312,18 @@ fun GameScreen(viewModel: GameViewModel) {
                         theme = theme,
                         onResume = { viewModel.setPaused(false) },
                         onRestart = viewModel::restartCity,
-                        onWorldMap = { viewModel.navigateTo(AppScreen.MAP) }
+                        onWorldMap = { viewModel.navigateTo(AppScreen.MAP) },
+                        onMainMenu = viewModel::confirmExitToHome
                     )
                 }
             }
             uiState.isSettingsOpen -> {
                 SettingsModalOverlay(
+                    musicEnabled = uiState.musicEnabled,
                     soundEnabled = uiState.soundEnabled,
                     hapticsEnabled = uiState.hapticsEnabled,
                     theme = theme,
+                    onToggleMusic = viewModel::toggleMusic,
                     onToggleSound = viewModel::toggleSound,
                     onToggleHaptics = viewModel::toggleHaptics,
                     onClose = { viewModel.setSettingsOpen(false) }
@@ -246,8 +335,10 @@ fun GameScreen(viewModel: GameViewModel) {
 
 @Composable
 fun SettingsModalOverlay(
+    musicEnabled: Boolean,
     soundEnabled: Boolean,
     hapticsEnabled: Boolean,
+    onToggleMusic: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
     onClose: () -> Unit,
@@ -255,9 +346,11 @@ fun SettingsModalOverlay(
 ) {
     OrnateModalOverlay(onDismiss = onClose) {
         SettingsCard(
+            musicEnabled = musicEnabled,
             soundEnabled = soundEnabled,
             hapticsEnabled = hapticsEnabled,
             theme = theme,
+            onToggleMusic = onToggleMusic,
             onToggleSound = onToggleSound,
             onToggleHaptics = onToggleHaptics,
             onClose = onClose
@@ -417,7 +510,8 @@ private fun PauseCard(
     theme: CityVisualTheme,
     onResume: () -> Unit,
     onRestart: () -> Unit,
-    onWorldMap: () -> Unit
+    onWorldMap: () -> Unit,
+    onMainMenu: () -> Unit
 ) {
     OrnateCard(theme = theme) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -471,15 +565,52 @@ private fun PauseCard(
             GoldenActionButton(text = "RESTART", onClick = onRestart, secondary = true, theme = theme)
             Spacer(modifier = Modifier.height(10.dp))
             GoldenActionButton(text = "WORLD MAP", onClick = onWorldMap, secondary = true, theme = theme)
+            Spacer(modifier = Modifier.height(10.dp))
+            GoldenActionButton(text = "MAIN MENU", onClick = onMainMenu, secondary = true, theme = theme)
+        }
+    }
+}
+
+@Composable
+private fun ExitToMenuConfirmCard(
+    cityName: String,
+    theme: CityVisualTheme,
+    onKeepPlaying: () -> Unit,
+    onExitToMenu: () -> Unit
+) {
+    OrnateCard(theme = theme) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "LEAVE GAME?",
+                color = theme.goldText,
+                fontFamily = FontFamily.Serif,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Return to the Main Menu?\nYour progress in $cityName is automatically saved.",
+                color = theme.warmCream,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            GoldenActionButton(text = "KEEP PLAYING", onClick = onKeepPlaying, theme = theme)
+            Spacer(modifier = Modifier.height(10.dp))
+            GoldenActionButton(text = "MAIN MENU", onClick = onExitToMenu, secondary = true, theme = theme)
         }
     }
 }
 
 @Composable
 private fun SettingsCard(
+    musicEnabled: Boolean,
     soundEnabled: Boolean,
     hapticsEnabled: Boolean,
     theme: CityVisualTheme,
+    onToggleMusic: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
     onClose: () -> Unit
@@ -495,6 +626,27 @@ private fun SettingsCard(
                 letterSpacing = 2.sp
             )
             Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Music",
+                    color = theme.warmCream,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Switch(
+                    checked = musicEnabled,
+                    onCheckedChange = { onToggleMusic() },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = theme.previewCore,
+                        checkedTrackColor = theme.brassMid
+                    )
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

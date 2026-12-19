@@ -106,7 +106,8 @@ class ExpeditionPersistenceTest {
             expeditionRelicIds = listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id),
             activeDraftOffer = draftOffer,
             soundEnabled = false,
-            hapticsEnabled = false
+            hapticsEnabled = false,
+            musicEnabled = false
         )
     }
 
