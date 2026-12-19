@@ -4,10 +4,16 @@ import androidx.lifecycle.ViewModel
 import com.relicgrid.data.InMemoryRunStateRepository
 import com.relicgrid.data.RunStateRepository
 import com.relicgrid.engine.engine.GameEngine
+import com.relicgrid.engine.engine.RelicDraftEngine
+import com.relicgrid.engine.engine.RelicDraftOffer
 import com.relicgrid.engine.model.ClearPreview
+import com.relicgrid.engine.model.Continent
 import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
+import com.relicgrid.engine.model.RelicCatalog
+import com.relicgrid.engine.model.RelicTriggerEvent
+import com.relicgrid.engine.seed.SeededRandom
 import com.relicgrid.feedback.HapticsController
 import com.relicgrid.feedback.SoundController
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +21,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicLong
+
+enum class AppScreen { HOME, MAP, RELICS, PLAY }
+
+enum class MapTierFilter(val label: String) {
+    EUROPE("EUROPE · EASY"),
+    ASIA_AFRICA("ASIA & AFRICA · MEDIUM"),
+    AMERICA("AMERICA · HARD")
+}
 
 data class GameUiState(
     val gameState: GameState,
@@ -25,11 +39,23 @@ data class GameUiState(
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val lastPopupText: String? = null,
-    val lastPopupId: Long = 0L
+    val lastSecondaryCallout: String? = null,
+    val lastRelicTriggers: List<RelicTriggerEvent> = emptyList(),
+    val lastPopupId: Long = 0L,
+    val currentScreen: AppScreen = AppScreen.HOME,
+    val hasStartedRun: Boolean = false,
+    val unlockedCityIds: Set<String> = setOf(DestinationCatalog.LONDON.id),
+    val clearedCityBestScores: Map<String, Int> = emptyMap(),
+    val expeditionRelicIds: List<String> = listOf(RelicCatalog.BIG_BEN_CHIME.id),
+    val selectedMapCityId: String = DestinationCatalog.LONDON.id,
+    val selectedMapFilter: MapTierFilter = MapTierFilter.EUROPE,
+    val activeDraftOffer: RelicDraftOffer? = null,
+    val pendingReplaceRelicId: String? = null
 )
 
 class GameViewModel(
     private val engine: GameEngine = GameEngine(),
+    private val draftEngine: RelicDraftEngine = RelicDraftEngine(),
     private val repository: RunStateRepository = InMemoryRunStateRepository(),
     private val haptics: HapticsController? = null,
     private val sound: SoundController? = null
@@ -40,12 +66,132 @@ class GameViewModel(
 
     private val _uiState = MutableStateFlow(
         GameUiState(
-            gameState = engine.newGame(DestinationCatalog.LONDON, seed = runCounter).also {
+            gameState = engine.newGame(
+                destination = DestinationCatalog.LONDON,
+                seed = runCounter,
+                initialRelics = listOf(RelicCatalog.BIG_BEN_CHIME.id)
+            ).also {
                 repository.save(it)
             }
         )
     )
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    fun navigateTo(screen: AppScreen) {
+        _uiState.update {
+            it.copy(
+                currentScreen = screen,
+                isPaused = false,
+                isSettingsOpen = false
+            )
+        }
+    }
+
+    fun startNewExpedition() {
+        runCounter += 1L
+        val startingRelics = listOf(RelicCatalog.BIG_BEN_CHIME.id)
+        val fresh = engine.newGame(
+            destination = DestinationCatalog.LONDON,
+            seed = runCounter,
+            initialRelics = startingRelics
+        )
+        repository.save(fresh)
+        _uiState.update {
+            it.copy(
+                gameState = fresh,
+                selectedTrayIndex = null,
+                preview = null,
+                isPaused = false,
+                isSettingsOpen = false,
+                lastPopupText = null,
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList(),
+                expeditionRelicIds = startingRelics,
+                hasStartedRun = true,
+                activeDraftOffer = null,
+                pendingReplaceRelicId = null,
+                selectedMapCityId = DestinationCatalog.LONDON.id,
+                selectedMapFilter = MapTierFilter.EUROPE,
+                currentScreen = AppScreen.PLAY
+            )
+        }
+    }
+
+    fun continueExpedition() {
+        if (_uiState.value.hasStartedRun && _uiState.value.gameState.status == GameStatus.PLAYING) {
+            navigateTo(AppScreen.PLAY)
+        } else if (_uiState.value.hasStartedRun && _uiState.value.activeDraftOffer != null) {
+            navigateTo(AppScreen.PLAY)
+        } else {
+            val frontier = DestinationCatalog.EUROPE_EASY
+                .lastOrNull { it.id in _uiState.value.unlockedCityIds }
+                ?: DestinationCatalog.LONDON
+            flyToCity(frontier.id)
+        }
+    }
+
+    fun selectMapFilter(filter: MapTierFilter) {
+        val current = _uiState.value
+        val candidates = when (filter) {
+            MapTierFilter.EUROPE -> DestinationCatalog.ALL.filter { it.continent == Continent.EUROPE }
+            MapTierFilter.ASIA_AFRICA -> DestinationCatalog.ALL.filter {
+                it.continent == Continent.ASIA || it.continent == Continent.AFRICA
+            }
+            MapTierFilter.AMERICA -> DestinationCatalog.ALL.filter { it.continent == Continent.AMERICA }
+        }
+        val focusCity = candidates.firstOrNull {
+            it.id in current.unlockedCityIds && it.id !in current.clearedCityBestScores
+        } ?: candidates.firstOrNull() ?: DestinationCatalog.LONDON
+
+        _uiState.update {
+            it.copy(selectedMapFilter = filter, selectedMapCityId = focusCity.id)
+        }
+    }
+
+    fun selectMapCity(cityId: String) {
+        val city = DestinationCatalog.byId(cityId)
+        val filter = when (city.continent) {
+            Continent.EUROPE -> MapTierFilter.EUROPE
+            Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
+            Continent.AMERICA -> MapTierFilter.AMERICA
+        }
+        _uiState.update {
+            it.copy(selectedMapCityId = city.id, selectedMapFilter = filter)
+        }
+    }
+
+    fun flyToCity(cityId: String, relicsOverride: List<String>? = null) {
+        val current = _uiState.value
+        if (cityId !in DestinationCatalog.PLAYABLE_M2_IDS || cityId !in current.unlockedCityIds) return
+        val dest = DestinationCatalog.byId(cityId)
+        val relics = relicsOverride ?: current.expeditionRelicIds
+        runCounter += 1L
+        val fresh = engine.newGame(
+            destination = dest,
+            seed = runCounter,
+            initialRelics = relics
+        )
+        repository.save(fresh)
+        _uiState.update {
+            it.copy(
+                gameState = fresh,
+                expeditionRelicIds = relics,
+                selectedTrayIndex = null,
+                preview = null,
+                isPaused = false,
+                isSettingsOpen = false,
+                lastPopupText = null,
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList(),
+                activeDraftOffer = null,
+                pendingReplaceRelicId = null,
+                selectedMapCityId = dest.id,
+                selectedMapFilter = MapTierFilter.EUROPE,
+                hasStartedRun = true,
+                currentScreen = AppScreen.PLAY
+            )
+        }
+    }
 
     fun selectTrayPiece(index: Int?) {
         _uiState.update { it.copy(selectedTrayIndex = index, preview = null) }
@@ -106,14 +252,108 @@ class GameViewModel(
             else -> "+${event.pointsAwarded}"
         }
 
+        val secondaryCallout = event?.let { ev ->
+            val parts = mutableListOf<String>()
+            ev.twistCallout?.let { parts.add(it) }
+            ev.relicTriggers.forEach { parts.add(it.callout) }
+            parts.take(2).joinToString(" · ").ifEmpty { null }
+        }
+
+        val nextUnlocked = current.unlockedCityIds.toMutableSet()
+        val nextBestScores = current.clearedCityBestScores.toMutableMap()
+        var nextDraftOffer = current.activeDraftOffer
+
+        if (event?.cityCleared == true) {
+            val cityId = result.state.destination.id
+            val prevBest = nextBestScores[cityId] ?: 0
+            nextBestScores[cityId] = maxOf(prevBest, result.state.score)
+            val nextCity = DestinationCatalog.nextAfter(cityId)
+            if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+                nextUnlocked.add(nextCity.id)
+            }
+            nextDraftOffer = draftEngine.createOffer(
+                clearedCity = result.state.destination,
+                equippedRelicIds = current.expeditionRelicIds,
+                rng = SeededRandom(result.state.rngState)
+            )
+        }
+
         _uiState.update {
             it.copy(
                 gameState = result.state,
                 selectedTrayIndex = null,
                 preview = null,
                 lastPopupText = popupText,
-                lastPopupId = popupCounter.incrementAndGet()
+                lastSecondaryCallout = secondaryCallout,
+                lastRelicTriggers = event?.relicTriggers ?: emptyList(),
+                lastPopupId = popupCounter.incrementAndGet(),
+                unlockedCityIds = nextUnlocked,
+                clearedCityBestScores = nextBestScores,
+                activeDraftOffer = nextDraftOffer
             )
+        }
+    }
+
+    fun pickDraftRelic(relicId: String) {
+        val current = _uiState.value
+        val offer = current.activeDraftOffer ?: return
+        if (current.expeditionRelicIds.size < RelicDraftEngine.MAX_EQUIPPED_RELICS) {
+            val updated = draftEngine.equipRelic(current.expeditionRelicIds, relicId)
+            sound?.onPiecePlaced(3)
+            advanceAfterDraft(offer, updated)
+        } else {
+            sound?.onPiecePickup()
+            _uiState.update { it.copy(pendingReplaceRelicId = relicId) }
+        }
+    }
+
+    fun confirmReplaceSlot(slotIndex: Int) {
+        val current = _uiState.value
+        val offer = current.activeDraftOffer ?: return
+        val newRelicId = current.pendingReplaceRelicId ?: return
+        val updated = draftEngine.equipRelic(current.expeditionRelicIds, newRelicId, replaceSlotIndex = slotIndex)
+        sound?.onPiecePlaced(3)
+        advanceAfterDraft(offer, updated)
+    }
+
+    fun cancelReplaceSlot() {
+        _uiState.update { it.copy(pendingReplaceRelicId = null) }
+    }
+
+    fun rerollDraft() {
+        val current = _uiState.value
+        val offer = current.activeDraftOffer ?: return
+        if (offer.rerollsRemaining <= 0) return
+        val rng = SeededRandom(current.gameState.rngState + popupCounter.incrementAndGet())
+        val rerolled = draftEngine.rerollOffer(offer, current.expeditionRelicIds, rng)
+        sound?.onPieceRotate()
+        _uiState.update {
+            it.copy(activeDraftOffer = rerolled, pendingReplaceRelicId = null)
+        }
+    }
+
+    fun skipDraft() {
+        val current = _uiState.value
+        val offer = current.activeDraftOffer ?: return
+        sound?.onPiecePickup()
+        advanceAfterDraft(offer, current.expeditionRelicIds)
+    }
+
+    private fun advanceAfterDraft(offer: RelicDraftOffer, updatedRelics: List<String>) {
+        val nextCity = offer.nextCity
+        if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+            flyToCity(nextCity.id, relicsOverride = updatedRelics)
+        } else {
+            _uiState.update {
+                it.copy(
+                    expeditionRelicIds = updatedRelics,
+                    activeDraftOffer = null,
+                    pendingReplaceRelicId = null,
+                    selectedMapCityId = DestinationCatalog.BAKU.id,
+                    selectedMapFilter = MapTierFilter.ASIA_AFRICA,
+                    currentScreen = AppScreen.MAP
+                )
+            }
         }
     }
 
@@ -125,7 +365,13 @@ class GameViewModel(
         haptics?.onPiecePickup()
         sound?.onPiecePickup()
         _uiState.update {
-            it.copy(gameState = next, selectedTrayIndex = null, preview = null)
+            it.copy(
+                gameState = next,
+                selectedTrayIndex = null,
+                preview = null,
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList()
+            )
         }
     }
 
@@ -182,20 +428,36 @@ class GameViewModel(
                 selectedTrayIndex = null,
                 preview = null,
                 lastPopupText = "4×4 BLAST!",
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList(),
                 lastPopupId = popupCounter.incrementAndGet()
             )
         }
     }
 
     fun restartCity() {
+        val current = _uiState.value
         runCounter += 1L
-        val fresh = engine.newGame(DestinationCatalog.LONDON, seed = runCounter)
-        repository.save(fresh)
-        _uiState.value = GameUiState(
-            gameState = fresh,
-            soundEnabled = _uiState.value.soundEnabled,
-            hapticsEnabled = _uiState.value.hapticsEnabled
+        val fresh = engine.newGame(
+            destination = current.gameState.destination,
+            seed = runCounter,
+            initialRelics = current.expeditionRelicIds
         )
+        repository.save(fresh)
+        _uiState.update {
+            it.copy(
+                gameState = fresh,
+                selectedTrayIndex = null,
+                preview = null,
+                isPaused = false,
+                isSettingsOpen = false,
+                lastPopupText = null,
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList(),
+                activeDraftOffer = null,
+                pendingReplaceRelicId = null
+            )
+        }
     }
 
     fun setPaused(paused: Boolean) {

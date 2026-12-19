@@ -6,6 +6,10 @@ enum class GameStatus {
     OUT_OF_MOVES
 }
 
+enum class SpecialTileType {
+    STARLIGHT
+}
+
 data class UndoSnapshot(
     val board: BoardState,
     val tray: List<TrayPiece>,
@@ -15,7 +19,8 @@ data class UndoSnapshot(
     val movesCount: Int,
     val rngState: Long,
     val nextPieceId: Long,
-    val status: GameStatus
+    val status: GameStatus,
+    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap()
 )
 
 data class MoveEvent(
@@ -26,7 +31,10 @@ data class MoveEvent(
     val pointsAwarded: Int,
     val streakAfter: Int,
     val cityCleared: Boolean,
-    val clearedCellColors: Map<GridPos, BlockColor> = emptyMap()
+    val clearedCellColors: Map<GridPos, BlockColor> = emptyMap(),
+    val relicTriggers: List<RelicTriggerEvent> = emptyList(),
+    val twistCallout: String? = null,
+    val extraBlastedCells: Set<GridPos> = emptySet()
 ) {
     val linesCleared: Int = clearingRows.size + clearingCols.size
 }
@@ -53,7 +61,8 @@ data class GameState(
     val rngState: Long,
     val nextPieceId: Long,
     val undoSnapshot: UndoSnapshot? = null,
-    val lastMoveEvent: MoveEvent? = null
+    val lastMoveEvent: MoveEvent? = null,
+    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap()
 ) {
     val progressFraction: Float
         get() = (score.toFloat() / destination.targetScore.coerceAtLeast(1)).coerceIn(0f, 1f)

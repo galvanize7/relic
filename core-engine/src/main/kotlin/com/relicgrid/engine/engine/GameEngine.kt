@@ -7,22 +7,34 @@ import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.MoveEvent
 import com.relicgrid.engine.model.MoveResult
+import com.relicgrid.engine.model.PieceShape
+import com.relicgrid.engine.model.StageModifier
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.engine.model.UndoSnapshot
 import com.relicgrid.engine.seed.SeededRandom
 import kotlin.math.roundToInt
 
 class GameEngine(
-    private val trayGenerator: FairTrayGenerator = FairTrayGenerator()
+    private val trayGenerator: FairTrayGenerator = FairTrayGenerator(),
+    private val relicPipeline: RelicPipeline = RelicPipeline()
 ) {
     fun newGame(
         destination: DestinationSpec,
         seed: Long,
         initialBoard: BoardState = BoardState(),
-        initialRelics: List<String> = listOf(destination.signatureRelicId)
+        initialRelics: List<String> = listOf(destination.signatureRelicId),
+        initialFreeUndos: Int = INITIAL_FREE_UNDOS,
+        initialFreeSwaps: Int = INITIAL_FREE_SWAPS,
+        initialFreeRevives: Int = INITIAL_FREE_REVIVES
     ): GameState {
         val rng = SeededRandom(seed)
         val (tray, nextId) = trayGenerator.generateTray(initialBoard, rng, nextInstanceId = 1L)
+        val specialTiles = relicPipeline.spawnInitialSpecialTiles(destination, initialBoard, rng)
+        val freeUndos = if (destination.boardModifier == StageModifier.MERMAID_SHIELD) {
+            initialFreeUndos + 1
+        } else {
+            initialFreeUndos
+        }
         val status = computeStatus(initialBoard, tray, score = 0, targetScore = destination.targetScore)
 
         return GameState(
@@ -34,14 +46,15 @@ class GameEngine(
             bestStreak = 0,
             movesCount = 0,
             status = status,
-            freeUndosRemaining = INITIAL_FREE_UNDOS,
-            freeSwapsRemaining = INITIAL_FREE_SWAPS,
-            freeRevivesRemaining = INITIAL_FREE_REVIVES,
+            freeUndosRemaining = freeUndos,
+            freeSwapsRemaining = initialFreeSwaps,
+            freeRevivesRemaining = initialFreeRevives,
             equippedRelicIds = initialRelics,
             rngState = rng.snapshot(),
             nextPieceId = nextId,
             undoSnapshot = null,
-            lastMoveEvent = null
+            lastMoveEvent = null,
+            specialTiles = specialTiles
         )
     }
 
@@ -79,28 +92,41 @@ class GameEngine(
             movesCount = state.movesCount,
             rngState = state.rngState,
             nextPieceId = state.nextPieceId,
-            status = state.status
+            status = state.status,
+            specialTiles = state.specialTiles
         )
 
         val outcome = state.board.placeAndClear(piece.shape, piece.color, anchorRow, anchorCol)
         val nextStreak = if (outcome.linesCleared > 0) state.streak + 1 else 0
         val nextBestStreak = maxOf(state.bestStreak, nextStreak)
-        val points = computeScore(piece.shape.tileCount, outcome.linesCleared, nextStreak)
-        val nextScore = state.score + points
+        val nextMovesCount = state.movesCount + 1
+
+        val rng = SeededRandom.fromRawState(state.rngState)
+        val pipelineResult = relicPipeline.evaluateMove(
+            destination = state.destination,
+            equippedRelicIds = state.equippedRelicIds,
+            tilesPlaced = piece.shape.tileCount,
+            nextMovesCount = nextMovesCount,
+            outcome = outcome,
+            specialTiles = state.specialTiles,
+            streakAfter = nextStreak,
+            rng = rng
+        )
+
+        val nextScore = state.score + pipelineResult.pointsAwarded
 
         val markedTray = state.tray.mapIndexed { idx, existing ->
             if (idx == trayIndex) existing.copy(isPlaced = true) else existing
         }
 
-        val rng = SeededRandom.fromRawState(state.rngState)
         val (nextTray, nextPieceId) = if (markedTray.all { it.isPlaced }) {
-            trayGenerator.generateTray(outcome.boardAfter, rng, state.nextPieceId)
+            trayGenerator.generateTray(pipelineResult.boardAfter, rng, state.nextPieceId)
         } else {
             markedTray to state.nextPieceId
         }
 
         val nextStatus = computeStatus(
-            board = outcome.boardAfter,
+            board = pipelineResult.boardAfter,
             tray = nextTray,
             score = nextScore,
             targetScore = state.destination.targetScore
@@ -111,24 +137,28 @@ class GameEngine(
             clearingRows = outcome.clearingRows,
             clearingCols = outcome.clearingCols,
             clearedCells = outcome.clearedCells,
-            pointsAwarded = points,
+            pointsAwarded = pipelineResult.pointsAwarded,
             streakAfter = nextStreak,
             cityCleared = nextStatus == GameStatus.CITY_CLEARED,
-            clearedCellColors = outcome.clearedCellColors
+            clearedCellColors = pipelineResult.mergedClearedColors,
+            relicTriggers = pipelineResult.relicTriggers,
+            twistCallout = pipelineResult.twistCallout,
+            extraBlastedCells = pipelineResult.extraBlastedCells
         )
 
         val nextState = state.copy(
-            board = outcome.boardAfter,
+            board = pipelineResult.boardAfter,
             tray = nextTray,
             score = nextScore,
             streak = nextStreak,
             bestStreak = nextBestStreak,
-            movesCount = state.movesCount + 1,
+            movesCount = nextMovesCount,
             status = nextStatus,
             rngState = rng.snapshot(),
             nextPieceId = nextPieceId,
             undoSnapshot = undo,
-            lastMoveEvent = event
+            lastMoveEvent = event,
+            specialTiles = pipelineResult.specialTilesAfter
         )
 
         return MoveResult(state = nextState, accepted = true, event = event)
@@ -148,6 +178,7 @@ class GameEngine(
             rngState = snapshot.rngState,
             nextPieceId = snapshot.nextPieceId,
             status = snapshot.status,
+            specialTiles = snapshot.specialTiles,
             freeUndosRemaining = state.freeUndosRemaining - 1,
             undoSnapshot = null,
             lastMoveEvent = null
@@ -163,7 +194,7 @@ class GameEngine(
     private fun transformTrayPiece(
         state: GameState,
         trayIndex: Int,
-        transform: (com.relicgrid.engine.model.PieceShape) -> com.relicgrid.engine.model.PieceShape
+        transform: (PieceShape) -> PieceShape
     ): GameState {
         if (state.status != GameStatus.PLAYING) return state
         val piece = state.tray.getOrNull(trayIndex) ?: return state
