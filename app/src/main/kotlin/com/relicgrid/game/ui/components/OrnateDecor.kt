@@ -1,14 +1,7 @@
 package com.relicgrid.game.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -237,16 +230,7 @@ fun AtmosphericLightRays(
     theme: CityVisualTheme,
     intensity: Float = 1f
 ) {
-    val transition = rememberInfiniteTransition(label = "atmosphere")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "atmospherePhase"
-    )
+    val phase = rememberLoopingPhase(18000, "atmosphere")
 
     Canvas(modifier = modifier) {
         val twoPi = 2.0 * PI

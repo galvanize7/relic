@@ -28,3 +28,6 @@ __pycache__/
 *.apk
 *.aab
 *.log
+
+# Kotlin compiler daemon caches
+.kotlin/

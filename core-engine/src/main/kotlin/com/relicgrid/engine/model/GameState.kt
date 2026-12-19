@@ -67,9 +67,6 @@ data class GameState(
     val lastMoveEvent: MoveEvent? = null,
     val specialTiles: Map<GridPos, SpecialTileType> = emptyMap()
 ) {
-    val progressFraction: Float
-        get() = (score.toFloat() / destination.targetScore.coerceAtLeast(1)).coerceIn(0f, 1f)
-
     val canUndo: Boolean
         get() = undoSnapshot != null && freeUndosRemaining > 0 && status != GameStatus.CITY_CLEARED
 

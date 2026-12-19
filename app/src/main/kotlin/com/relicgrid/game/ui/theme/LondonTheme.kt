@@ -1,7 +1,6 @@
 package com.relicgrid.game.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import com.relicgrid.engine.model.BlockColor
 
 data class GemBlockStyle(
     val lightFacet: Color,
@@ -66,11 +65,4 @@ object LondonPalette {
         innerGlow = Color(0xFF66DF9F),
         borderColor = Color(0xFF165235)
     )
-
-    fun styleFor(color: BlockColor): GemBlockStyle = when (color) {
-        BlockColor.CRIMSON -> Crimson
-        BlockColor.SAPPHIRE -> Sapphire
-        BlockColor.GOLD -> Gold
-        BlockColor.EMERALD -> Emerald
-    }
 }

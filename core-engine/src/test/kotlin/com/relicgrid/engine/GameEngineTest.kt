@@ -167,7 +167,7 @@ class GameEngineTest {
     }
 
     @Test
-    fun `rotateTrayPiece and mirrorTrayPiece update targeted unplaced slot without changing score`() {
+    fun `rotateTrayPiece updates targeted unplaced slot without changing score`() {
         val initial = engine.newGame(DestinationCatalog.LONDON, seed = 21L).copy(
             score = 120,
             movesCount = 2,
@@ -184,9 +184,6 @@ class GameEngineTest {
         assertEquals(BlockColor.GOLD, rotated.tray[0].color)
         assertEquals(120, rotated.score)
         assertEquals(2, rotated.movesCount)
-
-        val mirrored = engine.mirrorTrayPiece(initial, trayIndex = 0)
-        assertEquals(PieceCatalog.L_4_LEFT.cells.toSet(), mirrored.tray[0].shape.cells.toSet())
 
         // Placed piece is untouched
         val ignored = engine.rotateTrayPiece(initial, trayIndex = 1)

@@ -31,11 +31,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.EmojiEvents
+import com.relicgrid.game.ui.icons.AutoAwesome
+import com.relicgrid.game.ui.icons.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.Public
+import com.relicgrid.game.ui.icons.Pause
+import com.relicgrid.game.ui.icons.Public
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -82,7 +82,7 @@ enum class BottomNavTab { HOME, MAP, RELICS }
  * Displays ONLY the city name (never stage numbers, difficulty pills, or fake currencies).
  */
 @Composable
-fun LondonHeaderPlaque(
+fun CityHeaderPlaque(
     cityName: String,
     score: Int,
     targetScore: Int,
@@ -109,16 +109,7 @@ fun LondonHeaderPlaque(
         animationSpec = tween(320, easing = FastOutSlowInEasing),
         label = "trophyScale"
     )
-    val shimmerTransition = rememberInfiniteTransition(label = "plaqueShimmer")
-    val sheenPhase by shimmerTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "sheenPhase"
-    )
+    val sheenPhase = rememberLoopingPhase(3600, "plaqueShimmer", FastOutSlowInEasing)
     val outerShape = RoundedCornerShape(16.dp)
     val innerShape = RoundedCornerShape(13.dp)
 
@@ -267,19 +258,7 @@ fun LondonHeaderPlaque(
                             )
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            val sx = (sheenPhase * 1.4f - 0.2f) * size.width
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = 0.55f),
-                                        Color.Transparent
-                                    ),
-                                    start = Offset(sx - 50f, 0f),
-                                    end = Offset(sx + 50f, size.height)
-                                ),
-                                blendMode = BlendMode.Plus
-                            )
+                            drawSpecularSweep(phase = sheenPhase, alpha = 0.55f, halfWidth = 50f, overshoot = 0.2f)
                         }
                     }
 
@@ -465,15 +444,7 @@ fun OrnateRelicBar(
                 )
         )
         Canvas(modifier = Modifier.matchParentSize()) {
-            val sx = (sheenPhase * 1.6f - 0.3f) * size.width
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.30f), Color.Transparent),
-                    start = Offset(sx - 48f, 0f),
-                    end = Offset(sx + 48f, size.height)
-                ),
-                blendMode = BlendMode.Plus
-            )
+            drawSpecularSweep(phase = sheenPhase, alpha = 0.30f, halfWidth = 48f, overshoot = 0.3f)
         }
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -628,26 +599,9 @@ fun EmbossedBrassActionButton(
                         )
                 )
                 if (enabled) {
-                    val btnTransition = rememberInfiniteTransition(label = "brassBtnGlint")
-                    val glintPos by btnTransition.animateFloat(
-                        initialValue = 0f,
-                        targetValue = 1f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(2900, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Restart
-                        ),
-                        label = "glintPos"
-                    )
+                    val glintPos = rememberLoopingPhase(2900, "brassBtnGlint", FastOutSlowInEasing)
                     Canvas(modifier = Modifier.matchParentSize()) {
-                        val sx = (glintPos * 2.0f - 0.5f) * size.width
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.Transparent),
-                                start = Offset(sx - 18f, 0f),
-                                end = Offset(sx + 18f, size.height)
-                            ),
-                            blendMode = BlendMode.Plus
-                        )
+                        drawSpecularSweep(phase = glintPos, alpha = 0.32f, halfWidth = 18f, overshoot = 0.5f)
                     }
                 }
                 Icon(
@@ -800,21 +754,12 @@ fun OrnateBottomNavBar(
  * Multi-city ambient particle emitter (mist, sparkles, drifting autumn leaves, rising embers).
  */
 @Composable
-fun LondonAmbientParticles(
+fun CityAmbientParticles(
     modifier: Modifier = Modifier,
     particleStyle: ParticleStyle = ParticleStyle.MIST,
     theme: CityVisualTheme = CityThemes.LONDON
 ) {
-    val transition = rememberInfiniteTransition(label = "cityParticles")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(14000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "motePhase"
-    )
+    val phase = rememberLoopingPhase(14000, "cityParticles", FastOutSlowInEasing)
 
     Canvas(modifier = modifier) {
         val count = when (particleStyle) {
