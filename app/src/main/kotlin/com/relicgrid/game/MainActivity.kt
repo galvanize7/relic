@@ -14,7 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.relicgrid.data.InMemoryRunStateRepository
+import com.relicgrid.data.DataStoreExpeditionRepository
 import com.relicgrid.feedback.AndroidHapticsController
 import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.components.BottomNavTab
@@ -34,18 +34,15 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
 
-        val haptics = AndroidHapticsController(applicationContext)
-        val sound = AndroidSoundController(applicationContext)
-        val repository = InMemoryRunStateRepository()
-
         setContent {
             val gameViewModel: GameViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
+                        val appContext = applicationContext
                         GameViewModel(
-                            repository = repository,
-                            haptics = haptics,
-                            sound = sound
+                            repository = DataStoreExpeditionRepository.getInstance(appContext),
+                            haptics = AndroidHapticsController(appContext),
+                            sound = AndroidSoundController(appContext)
                         )
                     }
                 }
