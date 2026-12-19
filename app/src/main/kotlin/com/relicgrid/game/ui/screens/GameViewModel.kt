@@ -91,6 +91,7 @@ class GameViewModel(
                 sound?.enabled = saved.soundEnabled
                 haptics?.enabled = saved.hapticsEnabled
                 music?.enabled = saved.musicEnabled
+                music?.setLocation("menu", inGameplay = false)
                 val activeFilter = when (saved.gameState.destination.continent) {
                     Continent.EUROPE -> MapTierFilter.EUROPE
                     Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
@@ -136,7 +137,8 @@ class GameViewModel(
     }
 
     fun navigateTo(screen: AppScreen) {
-        music?.setGameplayActive(screen == AppScreen.PLAY)
+        val locationId = if (screen == AppScreen.PLAY) _uiState.value.gameState.destination.id else "menu"
+        music?.setLocation(locationId, inGameplay = screen == AppScreen.PLAY)
         _uiState.update {
             it.copy(
                 currentScreen = screen,
@@ -156,7 +158,7 @@ class GameViewModel(
             initialRelics = startingRelics
         )
         sound?.onPiecePickup()
-        music?.setGameplayActive(true)
+        music?.setLocation(DestinationCatalog.LONDON.id, inGameplay = true)
         updateAndPersist {
             it.copy(
                 gameState = fresh,
@@ -239,7 +241,7 @@ class GameViewModel(
             initialRelics = relics
         )
         sound?.onPiecePickup()
-        music?.setGameplayActive(true)
+        music?.setLocation(dest.id, inGameplay = true)
         updateAndPersist {
             it.copy(
                 gameState = fresh,
@@ -407,7 +409,7 @@ class GameViewModel(
         if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
             flyToCity(nextCity.id, relicsOverride = updatedRelics)
         } else {
-            music?.setGameplayActive(false)
+            music?.setLocation("menu", inGameplay = false)
             updateAndPersist {
                 it.copy(
                     expeditionRelicIds = updatedRelics,
@@ -519,7 +521,7 @@ class GameViewModel(
     }
 
     fun confirmExitToHome() {
-        music?.setGameplayActive(false)
+        music?.setLocation("menu", inGameplay = false)
         _uiState.update {
             it.copy(
                 currentScreen = AppScreen.HOME,
