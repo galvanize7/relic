@@ -113,7 +113,8 @@ class GameEngine(
             clearedCells = outcome.clearedCells,
             pointsAwarded = points,
             streakAfter = nextStreak,
-            cityCleared = nextStatus == GameStatus.CITY_CLEARED
+            cityCleared = nextStatus == GameStatus.CITY_CLEARED,
+            clearedCellColors = outcome.clearedCellColors
         )
 
         val nextState = state.copy(
@@ -151,6 +152,27 @@ class GameEngine(
             undoSnapshot = null,
             lastMoveEvent = null
         )
+    }
+
+    fun rotateTrayPiece(state: GameState, trayIndex: Int): GameState =
+        transformTrayPiece(state, trayIndex) { it.rotated90Cw() }
+
+    fun mirrorTrayPiece(state: GameState, trayIndex: Int): GameState =
+        transformTrayPiece(state, trayIndex) { it.mirroredHorizontal() }
+
+    private fun transformTrayPiece(
+        state: GameState,
+        trayIndex: Int,
+        transform: (com.relicgrid.engine.model.PieceShape) -> com.relicgrid.engine.model.PieceShape
+    ): GameState {
+        if (state.status != GameStatus.PLAYING) return state
+        val piece = state.tray.getOrNull(trayIndex) ?: return state
+        if (piece.isPlaced) return state
+
+        val updatedTray = state.tray.mapIndexed { idx, existing ->
+            if (idx == trayIndex) existing.copy(shape = transform(existing.shape)) else existing
+        }
+        return state.copy(tray = updatedTray)
     }
 
     fun swapTray(state: GameState): GameState {
@@ -219,7 +241,11 @@ class GameEngine(
     }
 
     private fun hasAnyPlayableTrayPiece(board: BoardState, tray: List<TrayPiece>): Boolean =
-        tray.any { !it.isPlaced && board.hasAnyLegalPlacement(it.shape) }
+        tray.any { piece ->
+            !piece.isPlaced && piece.shape.allUniqueOrientations().any { oriented ->
+                board.hasAnyLegalPlacement(oriented)
+            }
+        }
 
     companion object {
         const val POINTS_PER_TILE = 10

@@ -21,7 +21,7 @@ class GameEngineTest {
         val state = engine.newGame(DestinationCatalog.LONDON, seed = 1001L)
         assertEquals("LONDON", state.destination.displayName)
         assertEquals("EUROPE · EASY", state.destination.tierCapsule)
-        assertEquals(400, state.destination.targetScore)
+        assertEquals(5000, state.destination.targetScore)
         assertEquals(GameStatus.PLAYING, state.status)
         assertEquals(1, state.freeUndosRemaining)
         assertEquals(1, state.freeSwapsRemaining)
@@ -107,10 +107,19 @@ class GameEngineTest {
         )
         val result = engine.placePiece(state, trayIndex = 0, anchorRow = 0, anchorCol = 7)
         assertTrue(result.accepted)
-        // 30 base + (3*100 + 2*60) = 450 >= 400
+        // 30 base + (3*100 + 2*60) = 450 < 5000 (stays PLAYING)
         assertEquals(450, result.state.score)
-        assertEquals(GameStatus.CITY_CLEARED, result.state.status)
-        assertEquals(true, result.event?.cityCleared)
+        assertEquals(GameStatus.PLAYING, result.state.status)
+        assertEquals(false, result.event?.cityCleared)
+        assertEquals(24, result.event?.clearedCellColors?.size)
+
+        val nearWinState = state.copy(score = 4600)
+        val winResult = engine.placePiece(nearWinState, trayIndex = 0, anchorRow = 0, anchorCol = 7)
+        assertTrue(winResult.accepted)
+        // 4600 + 450 = 5050 >= 5000
+        assertEquals(5050, winResult.state.score)
+        assertEquals(GameStatus.CITY_CLEARED, winResult.state.status)
+        assertEquals(true, winResult.event?.cityCleared)
     }
 
     @Test
@@ -129,5 +138,95 @@ class GameEngineTest {
         assertEquals(GameStatus.PLAYING, revived.status)
         assertEquals(0, revived.freeRevivesRemaining)
         assertEquals(47, revived.board.occupiedCount())
+    }
+
+    @Test
+    fun `piece rotation 90 cw and horizontal mirror produce exact expected shapes`() {
+        val rotated = PieceCatalog.L_4_RIGHT.rotated90Cw()
+        assertEquals(PieceCatalog.L_4_DOWN.cells.toSet(), rotated.cells.toSet())
+
+        val fullCycle = PieceCatalog.L_4_RIGHT
+            .rotated90Cw().rotated90Cw().rotated90Cw().rotated90Cw()
+        assertEquals(PieceCatalog.L_4_RIGHT.cells.toSet(), fullCycle.cells.toSet())
+
+        assertEquals(
+            PieceCatalog.S_4.cells.toSet(),
+            PieceCatalog.Z_4.mirroredHorizontal().cells.toSet()
+        )
+        assertEquals(
+            PieceCatalog.L_4_LEFT.cells.toSet(),
+            PieceCatalog.L_4_RIGHT.mirroredHorizontal().cells.toSet()
+        )
+        assertEquals(
+            PieceCatalog.L_4_RIGHT.cells.toSet(),
+            PieceCatalog.L_4_RIGHT.mirroredHorizontal().mirroredHorizontal().cells.toSet()
+        )
+    }
+
+    @Test
+    fun `rotateTrayPiece and mirrorTrayPiece update targeted unplaced slot without changing score`() {
+        val initial = engine.newGame(DestinationCatalog.LONDON, seed = 21L).copy(
+            score = 120,
+            movesCount = 2,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.L_4_RIGHT, BlockColor.GOLD, isPlaced = false),
+                TrayPiece(2L, PieceCatalog.Z_4, BlockColor.CRIMSON, isPlaced = true),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.EMERALD, isPlaced = false)
+            )
+        )
+
+        val rotated = engine.rotateTrayPiece(initial, trayIndex = 0)
+        assertEquals(PieceCatalog.L_4_DOWN.cells.toSet(), rotated.tray[0].shape.cells.toSet())
+        assertEquals(1L, rotated.tray[0].instanceId)
+        assertEquals(BlockColor.GOLD, rotated.tray[0].color)
+        assertEquals(120, rotated.score)
+        assertEquals(2, rotated.movesCount)
+
+        val mirrored = engine.mirrorTrayPiece(initial, trayIndex = 0)
+        assertEquals(PieceCatalog.L_4_LEFT.cells.toSet(), mirrored.tray[0].shape.cells.toSet())
+
+        // Placed piece is untouched
+        val ignored = engine.rotateTrayPiece(initial, trayIndex = 1)
+        assertEquals(initial, ignored)
+    }
+
+    @Test
+    fun `horizontal line piece stays playable when only vertical 4x1 gap exists`() {
+        val verticalOnlyBoard = BoardState.fromRows(
+            listOf(
+                "RRR.BBBB",
+                "GGG.YYYY",
+                "RRR.BBBB",
+                "GGG.YYYY",
+                ".R.RBBBB",
+                "G.GG.YYY",
+                "RRRRB..B",
+                ".GGGYYY."
+            )
+        )
+        val state = engine.newGame(
+            DestinationCatalog.LONDON,
+            seed = 11L,
+            initialBoard = verticalOnlyBoard
+        ).copy(
+            tray = listOf(
+                TrayPiece(10L, PieceCatalog.DOT_1, BlockColor.EMERALD),
+                TrayPiece(11L, PieceCatalog.LINE_4_H, BlockColor.SAPPHIRE),
+                TrayPiece(12L, PieceCatalog.SQUARE_3X3, BlockColor.GOLD)
+            )
+        )
+        // Place DOT_1 at (4, 0); no lines clear, and unrotated LINE_4_H / SQUARE_3X3 do not fit,
+        // yet status must stay PLAYING because LINE_4_H rotated 90° fits at (0, 3).
+        val afterDot = engine.placePiece(state, trayIndex = 0, anchorRow = 4, anchorCol = 0)
+        assertTrue(afterDot.accepted)
+        assertFalse(afterDot.state.board.hasAnyLegalPlacement(PieceCatalog.LINE_4_H))
+        assertEquals(GameStatus.PLAYING, afterDot.state.status)
+
+        val rotated = engine.rotateTrayPiece(afterDot.state, trayIndex = 1)
+        val placeResult = engine.placePiece(rotated, trayIndex = 1, anchorRow = 0, anchorCol = 3)
+        assertTrue(placeResult.accepted)
+        assertEquals(setOf(0, 1, 2, 3), placeResult.event?.clearingRows)
+        assertEquals(setOf(3), placeResult.event?.clearingCols)
+        assertEquals(5, placeResult.event?.linesCleared)
     }
 }

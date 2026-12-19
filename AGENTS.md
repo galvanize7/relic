@@ -1,8 +1,8 @@
 ---
-description: Always-on project rules for Relic Grid: World Expedition (Android, Kotlin + Jetpack Compose).
+description: Always-on project rules for Atlas Grid: World Expedition (Android, Kotlin + Jetpack Compose).
 ---
 
-# Relic Grid: World Expedition — Workspace Rules
+# Atlas Grid: World Expedition — Workspace Rules
 
 Before designing, generating, or editing **any** UI screen, theme, board component, Relic card, or drawable asset in this repository, read `docs/VISUAL_SOURCE_OF_TRUTH.md` and inspect the matching reference mockups in `docs/mockups/*.jpg`.
 

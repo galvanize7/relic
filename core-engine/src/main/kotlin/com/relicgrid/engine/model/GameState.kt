@@ -25,7 +25,8 @@ data class MoveEvent(
     val clearedCells: Set<GridPos>,
     val pointsAwarded: Int,
     val streakAfter: Int,
-    val cityCleared: Boolean
+    val cityCleared: Boolean,
+    val clearedCellColors: Map<GridPos, BlockColor> = emptyMap()
 ) {
     val linesCleared: Int = clearingRows.size + clearingCols.size
 }

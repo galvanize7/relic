@@ -29,7 +29,8 @@ data class PlacementOutcome(
     val placedCells: Set<GridPos>,
     val clearingRows: Set<Int>,
     val clearingCols: Set<Int>,
-    val clearedCells: Set<GridPos>
+    val clearedCells: Set<GridPos>,
+    val clearedCellColors: Map<GridPos, BlockColor> = emptyMap()
 ) {
     val linesCleared: Int = clearingRows.size + clearingCols.size
 }
@@ -120,6 +121,11 @@ data class BoardState(
         for (pos in preview.placedCells) {
             next[pos.row * BOARD_SIZE + pos.col] = color
         }
+        val clearedColors = buildMap {
+            for (pos in preview.clearingCells) {
+                next[pos.row * BOARD_SIZE + pos.col]?.let { put(pos, it) }
+            }
+        }
         for (pos in preview.clearingCells) {
             next[pos.row * BOARD_SIZE + pos.col] = null
         }
@@ -129,7 +135,8 @@ data class BoardState(
             placedCells = preview.placedCells,
             clearingRows = preview.clearingRows,
             clearingCols = preview.clearingCols,
-            clearedCells = preview.clearingCells
+            clearedCells = preview.clearingCells,
+            clearedCellColors = clearedColors
         )
     }
 
