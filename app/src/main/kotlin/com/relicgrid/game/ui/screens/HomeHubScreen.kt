@@ -1,5 +1,11 @@
 package com.relicgrid.game.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,6 +32,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +40,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -54,6 +62,7 @@ import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.BrassIconCircle
 import com.relicgrid.game.ui.components.LondonAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
+import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.theme.CityThemes
 
 /**
@@ -71,12 +80,22 @@ fun HomeHubScreen(
     onOpenSettings: () -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
+    val shimmerTransition = rememberInfiniteTransition(label = "homeShimmer")
+    val sheenPhase by shimmerTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "homeSheen"
+    )
     val brightenFilter = ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
-                1.10f, 0f, 0f, 0f, 12f,
-                0f, 1.08f, 0f, 0f, 10f,
-                0f, 0f, 1.08f, 0f, 10f,
+                1.18f, 0f, 0f, 0f, 22f,
+                0f, 1.15f, 0f, 0f, 18f,
+                0f, 0f, 1.14f, 0f, 16f,
                 0f, 0f, 0f, 1f, 0f
             )
         )
@@ -105,9 +124,20 @@ fun HomeHubScreen(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color(0xD8111A33),
-                            0.42f to Color(0x8A172342),
-                            1f to Color(0xD0111930)
+                            0f to Color(0x9E111A33),
+                            0.42f to Color(0x52172342),
+                            1f to Color(0xAE111930)
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color(0x4CFFE8A6), Color.Transparent),
+                            center = Offset(540f, 700f),
+                            radius = 860f
                         )
                     )
             )
@@ -181,10 +211,18 @@ fun HomeHubScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(18.dp, cardShape)
+                        .shadow(20.dp, cardShape)
                         .clip(cardShape)
-                        .background(Brush.verticalGradient(listOf(Color(0xD8273559), Color(0xE816203B))))
-                        .border(1.5.dp, Color(0xFFEBC270), cardShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xCC2C3D66), Color(0xDD182442))))
+                        .border(
+                            width = 2.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color(0xFFFFF8DB), Color(0xFFEBC066), Color.White, Color(0xFFD99D3B)),
+                                start = Offset(sheenPhase * 900f - 250f, 0f),
+                                end = Offset(sheenPhase * 900f + 200f, 320f)
+                            ),
+                            shape = cardShape
+                        )
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -208,13 +246,24 @@ fun HomeHubScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp)
-                            .shadow(10.dp, ctaShape)
+                            .shadow(12.dp, ctaShape)
                             .clip(ctaShape)
-                            .background(Brush.verticalGradient(listOf(Color(0xFFFFE18A), Color(0xFFD9942A))))
-                            .border(1.8.dp, Color(0xFFFFF7D9), ctaShape)
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFFECA3), Color(0xFFD9942A))))
+                            .border(1.8.dp, Color(0xFFFFFBE0), ctaShape)
                             .clickable(onClick = onContinueClick),
                         contentAlignment = Alignment.Center
                     ) {
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            val sx = (sheenPhase * 1.8f - 0.4f) * size.width
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.50f), Color.Transparent),
+                                    start = Offset(sx - 56f, 0f),
+                                    end = Offset(sx + 56f, size.height)
+                                ),
+                                blendMode = BlendMode.Plus
+                            )
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -379,28 +428,50 @@ fun HomeHubScreen(
 
 @Composable
 private fun MiniatureGridCrest() {
-    Canvas(modifier = Modifier.size(64.dp)) {
-        val gap = 4f
-        val cell = (size.minDimension - gap * 3f) / 4f
-        val gold = Color(0xFFFFE599)
-        for (r in 0..3) {
-            for (c in 0..3) {
-                val x = c * (cell + gap)
-                val y = r * (cell + gap)
-                val lit = (r + c) % 3 == 0 || (r == 1 && c == 2)
-                drawRoundRect(
-                    color = if (lit) gold.copy(alpha = 0.85f) else gold.copy(alpha = 0.16f),
-                    topLeft = Offset(x, y),
-                    size = Size(cell, cell),
-                    cornerRadius = CornerRadius(3f, 3f)
-                )
-                drawRoundRect(
-                    color = gold.copy(alpha = 0.65f),
-                    topLeft = Offset(x, y),
-                    size = Size(cell, cell),
-                    cornerRadius = CornerRadius(3f, 3f),
-                    style = Stroke(width = 1f)
-                )
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .shadow(10.dp, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFFFFF2C2), Color(0xFFC9943E), Color(0xFF7A5622)))
+            )
+            .padding(2.5.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF232C47)),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(58.dp)) {
+            val cell = size.minDimension / 4f
+            val theme = CityThemes.LONDON
+            val styles = listOf(theme.crimson, theme.sapphire, theme.gold, theme.emerald)
+            for (r in 0..3) {
+                for (c in 0..3) {
+                    val topLeft = Offset(c * cell, r * cell)
+                    val lit = (r + c) % 3 == 0 || (r == 1 && c == 2) || (r == 2 && c == 1)
+                    if (lit) {
+                        drawGemBlock(
+                            topLeft = topLeft,
+                            size = cell,
+                            style = styles[(r * 3 + c) % styles.size],
+                            withShadow = false
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = Color(0xFF3E4B70),
+                            topLeft = Offset(topLeft.x + 1.5f, topLeft.y + 1.5f),
+                            size = Size(cell - 3f, cell - 3f),
+                            cornerRadius = CornerRadius(3f, 3f)
+                        )
+                        drawRoundRect(
+                            color = Color(0x55FFE8A6),
+                            topLeft = Offset(topLeft.x + 1.5f, topLeft.y + 1.5f),
+                            size = Size(cell - 3f, cell - 3f),
+                            cornerRadius = CornerRadius(3f, 3f),
+                            style = Stroke(width = 0.8f)
+                        )
+                    }
+                }
             }
         }
     }

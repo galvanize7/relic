@@ -17,8 +17,8 @@ object LondonPalette {
     val PlaqueNavyTop = Color(0xFF3B4E80)
     val PlaqueNavyBottom = Color(0xFF293860)
 
-    val BrassLight = Color(0xFFFFF3C4)
-    val BrassMid = Color(0xFFE5B962)
+    val BrassLight = Color(0xFFFFF8DB)
+    val BrassMid = Color(0xFFEBC066)
     val BrassDark = Color(0xFF946D35)
     val BrassRim = Color(0xFFFFDF94)
 

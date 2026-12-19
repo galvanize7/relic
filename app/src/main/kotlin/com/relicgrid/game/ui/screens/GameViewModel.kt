@@ -42,6 +42,7 @@ data class GameUiState(
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
     val isExitConfirmOpen: Boolean = false,
+    val showCityBriefing: Boolean = false,
     val musicEnabled: Boolean = true,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
@@ -144,7 +145,8 @@ class GameViewModel(
                 currentScreen = screen,
                 isPaused = false,
                 isSettingsOpen = false,
-                isExitConfirmOpen = false
+                isExitConfirmOpen = false,
+                showCityBriefing = false
             )
         }
     }
@@ -167,6 +169,7 @@ class GameViewModel(
                 isPaused = false,
                 isSettingsOpen = false,
                 isExitConfirmOpen = false,
+                showCityBriefing = true,
                 lastPopupText = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList(),
@@ -251,6 +254,7 @@ class GameViewModel(
                 isPaused = false,
                 isSettingsOpen = false,
                 isExitConfirmOpen = false,
+                showCityBriefing = true,
                 lastPopupText = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList(),
@@ -499,6 +503,7 @@ class GameViewModel(
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                showCityBriefing = true,
                 lastPopupText = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList(),
@@ -506,6 +511,15 @@ class GameViewModel(
                 pendingReplaceRelicId = null
             )
         }
+    }
+
+    fun dismissCityBriefing() {
+        sound?.onPiecePickup()
+        _uiState.update { it.copy(showCityBriefing = false) }
+    }
+
+    fun openCityBriefing() {
+        _uiState.update { it.copy(showCityBriefing = true, isPaused = false, isSettingsOpen = false, isExitConfirmOpen = false) }
     }
 
     fun setPaused(paused: Boolean) {
@@ -527,7 +541,8 @@ class GameViewModel(
                 currentScreen = AppScreen.HOME,
                 isPaused = false,
                 isSettingsOpen = false,
-                isExitConfirmOpen = false
+                isExitConfirmOpen = false,
+                showCityBriefing = false
             )
         }
     }

@@ -53,12 +53,12 @@ fun DrawScope.drawEmptyBoardCell(
         style = Stroke(width = 1.3f)
     )
 
-    // Bright subtle inner top-edge glass highlight
+    // Bright glass top-edge reflection
     drawLine(
-        color = Color.White.copy(alpha = 0.14f),
-        start = Offset(x + cellSize * 0.16f, y + cellSize * 0.06f),
-        end = Offset(x + cellSize * 0.84f, y + cellSize * 0.06f),
-        strokeWidth = 1.1f
+        color = Color.White.copy(alpha = 0.24f),
+        start = Offset(x + cellSize * 0.14f, y + cellSize * 0.06f),
+        end = Offset(x + cellSize * 0.86f, y + cellSize * 0.06f),
+        strokeWidth = 1.3f
     )
 
     // Luminous inlaid golden diamond filigree
@@ -74,8 +74,8 @@ fun DrawScope.drawEmptyBoardCell(
     }
     drawPath(
         path = motif,
-        color = theme.brassLight.copy(alpha = 0.28f),
-        style = Stroke(width = 1.1f)
+        color = theme.brassLight.copy(alpha = 0.38f),
+        style = Stroke(width = 1.25f)
     )
 }
 
@@ -256,38 +256,54 @@ fun DrawScope.drawGemBlock(
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.24f * alpha),
-                style.lightFacet.copy(alpha = 0.14f * alpha),
+                Color.White.copy(alpha = 0.34f * alpha),
+                style.lightFacet.copy(alpha = 0.22f * alpha),
                 Color.Transparent
             ),
             center = Offset(fx + faceSize * 0.78f, fy + faceSize * 0.80f),
-            radius = faceSize * 0.62f
+            radius = faceSize * 0.66f
         ),
         topLeft = Offset(fx, fy),
         size = Size(faceSize, faceSize),
         blendMode = BlendMode.Plus
     )
 
+    // Crisp top-left inner rim bevel gleam
+    drawLine(
+        color = Color.White.copy(alpha = 0.42f * alpha),
+        start = Offset(fx + 1f, fy + 1f),
+        end = Offset(fx + faceSize * 0.90f, fy + 1f),
+        strokeWidth = 1.4f,
+        blendMode = BlendMode.Plus
+    )
+    drawLine(
+        color = Color.White.copy(alpha = 0.30f * alpha),
+        start = Offset(fx + 1f, fy + 1f),
+        end = Offset(fx + 1f, fy + faceSize * 0.78f),
+        strokeWidth = 1.3f,
+        blendMode = BlendMode.Plus
+    )
+
     val gloss = Path().apply {
         moveTo(fx, fy)
-        lineTo(fx + faceSize * 0.88f, fy)
-        lineTo(fx, fy + faceSize * 0.68f)
+        lineTo(fx + faceSize * 0.92f, fy)
+        lineTo(fx, fy + faceSize * 0.72f)
         close()
     }
     drawPath(
         path = gloss,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.42f * alpha),
+                Color.White.copy(alpha = 0.56f * alpha),
                 Color.White.copy(alpha = 0f)
             ),
             start = Offset(fx, fy),
-            end = Offset(fx + faceSize * 0.58f, fy + faceSize * 0.58f)
+            end = Offset(fx + faceSize * 0.62f, fy + faceSize * 0.62f)
         )
     )
 
     drawRoundRect(
-        color = style.borderColor.copy(alpha = 0.82f * alpha),
+        color = style.borderColor.copy(alpha = 0.78f * alpha),
         topLeft = Offset(x, y),
         size = Size(s, s),
         cornerRadius = corner,
@@ -295,17 +311,18 @@ fun DrawScope.drawGemBlock(
     )
 
     drawLine(
-        color = Color.White.copy(alpha = 0.62f * alpha),
-        start = Offset(x + bevel * 0.75f, y + s * 0.06f),
-        end = Offset(x + s * 0.76f, y + s * 0.06f),
-        strokeWidth = (s * 0.036f).coerceAtLeast(1.2f)
+        color = Color.White.copy(alpha = 0.78f * alpha),
+        start = Offset(x + bevel * 0.70f, y + s * 0.06f),
+        end = Offset(x + s * 0.80f, y + s * 0.06f),
+        strokeWidth = (s * 0.042f).coerceAtLeast(1.4f),
+        blendMode = BlendMode.Plus
     )
 
     drawFourPointStar(
         center = Offset(x + bevel * 0.9f, y + bevel * 0.9f),
-        outerRadius = (s * 0.14f).coerceAtLeast(3.2f),
+        outerRadius = (s * 0.17f).coerceAtLeast(3.8f),
         color = Color.White,
-        alpha = 0.72f * alpha
+        alpha = 0.88f * alpha
     )
 }
 

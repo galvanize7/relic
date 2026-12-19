@@ -1,5 +1,12 @@
 package com.relicgrid.game.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,10 +28,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,10 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.DestinationCatalog
+import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
 import com.relicgrid.game.ui.components.BottomNavTab
+import com.relicgrid.game.ui.components.LondonAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.theme.CityThemes
@@ -53,58 +65,94 @@ fun RelicCodexScreen(
     equippedRelicIds: List<String>,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
+    val shimmerTransition = rememberInfiniteTransition(label = "codexShimmer")
+    val sheenPhase by shimmerTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "codexSheen"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF1A2542), Color(0xFF10172B))
+                    listOf(Color(0xFF233259), Color(0xFF131B33))
                 )
             )
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(top = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "RELIC CODEX",
-                color = Color(0xFFFFF2C2),
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.6.sp
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(Color(0x3BFFE599), Color.Transparent),
+                            center = Offset(540f, 180f),
+                            radius = 700f
+                        )
+                    )
             )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "EQUIPPED LOADOUT",
-                color = Color(0xFFD9CAAF),
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.8.sp
+            LondonAmbientParticles(
+                modifier = Modifier.fillMaxSize(),
+                particleStyle = ParticleStyle.SPARKLES,
+                theme = CityThemes.LONDON
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OrnateRelicBar(equippedRelicIds = equippedRelicIds)
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(top = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(RelicCatalog.M2_DRAFT_POOL, key = { it.id }) { relic ->
-                    val equipped = relic.id in equippedRelicIds
-                    CodexRelicCard(relic = relic, isEquipped = equipped)
+                Text(
+                    text = "RELIC CODEX",
+                    color = Color(0xFFFFF6D6),
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.6.sp
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "EQUIPPED LOADOUT",
+                    color = Color(0xFFE5D8BC),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.8.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OrnateRelicBar(equippedRelicIds = equippedRelicIds)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(RelicCatalog.M2_DRAFT_POOL, key = { it.id }) { relic ->
+                        val equipped = relic.id in equippedRelicIds
+                        CodexRelicCard(
+                            relic = relic,
+                            isEquipped = equipped,
+                            sheenPhase = sheenPhase
+                        )
+                    }
                 }
             }
         }
@@ -116,7 +164,8 @@ fun RelicCodexScreen(
 @Composable
 private fun CodexRelicCard(
     relic: RelicSpec,
-    isEquipped: Boolean
+    isEquipped: Boolean,
+    sheenPhase: Float
 ) {
     val originName = DestinationCatalog.byId(relic.originCityId).displayName
     val accent = when (relic.rarity) {
@@ -127,91 +176,109 @@ private fun CodexRelicCard(
     }
     val shape = RoundedCornerShape(14.dp)
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(212.dp)
-            .shadow(if (isEquipped) 10.dp else 4.dp, shape)
+            .shadow(if (isEquipped) 12.dp else 5.dp, shape)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
-                    if (isEquipped) listOf(Color(0xFF3E3524), Color(0xFF211C14))
-                    else listOf(Color(0xFF243052), Color(0xFF161E36))
+                    if (isEquipped) listOf(Color(0xFF473C27), Color(0xFF262016))
+                    else listOf(Color(0xFF2A385E), Color(0xFF19223E))
                 )
             )
             .border(
                 width = 1.5.dp,
-                color = if (isEquipped) Color(0xFFFFE599) else accent.copy(alpha = 0.65f),
+                color = if (isEquipped) Color(0xFFFFF0B8) else accent.copy(alpha = 0.72f),
                 shape = shape
             )
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(accent.copy(alpha = 0.22f))
-                .border(0.8.dp, accent, RoundedCornerShape(50))
-                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .fillMaxSize()
+                .padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = if (isEquipped) "EQUIPPED" else relic.rarity.label,
-                color = if (isEquipped) Color(0xFFFFF2C2) else accent,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.9.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Box(
-            modifier = Modifier
-                .size(68.dp)
-                .clip(CircleShape)
-                .border(2.dp, accent, CircleShape)
-        ) {
-            Image(
-                painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
-                contentDescription = relic.name,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.18f
-                        scaleY = 1.18f
-                    }
+                    .clip(RoundedCornerShape(50))
+                    .background(accent.copy(alpha = 0.25f))
+                    .border(0.8.dp, accent, RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = if (isEquipped) "EQUIPPED" else relic.rarity.label,
+                    color = if (isEquipped) Color(0xFFFFF6D6) else accent,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.9.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, accent, CircleShape)
+            ) {
+                Image(
+                    painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
+                    contentDescription = relic.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.18f
+                            scaleY = 1.18f
+                        }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = relic.name,
+                color = Color(0xFFFFF6D6),
+                fontFamily = FontFamily.Serif,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = originName,
+                color = Color(0xFFC4BAA6),
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = relic.shortEffect,
+                color = Color(0xFFF3E8D2),
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = relic.name,
-            color = Color(0xFFFFF4CC),
-            fontFamily = FontFamily.Serif,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = originName,
-            color = Color(0xFFBDB3A0),
-            fontSize = 8.5.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = relic.shortEffect,
-            color = Color(0xFFEDE2CC),
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (isEquipped) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val sx = (sheenPhase * 1.8f - 0.4f) * size.width
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent),
+                        start = Offset(sx - 44f, 0f),
+                        end = Offset(sx + 44f, size.height)
+                    ),
+                    blendMode = BlendMode.Plus
+                )
+            }
+        }
     }
 }

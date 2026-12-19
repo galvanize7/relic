@@ -3,6 +3,11 @@ package com.relicgrid.game.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -22,8 +27,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -77,6 +90,7 @@ fun GameScreen(viewModel: GameViewModel) {
     BackHandler {
         when {
             inspectedRelicId != null -> inspectedRelicId = null
+            uiState.showCityBriefing -> viewModel.dismissCityBriefing()
             uiState.isSettingsOpen -> viewModel.setSettingsOpen(false)
             uiState.isPaused -> viewModel.setPaused(false)
             uiState.isExitConfirmOpen -> viewModel.setExitConfirmOpen(false)
@@ -126,13 +140,13 @@ fun GameScreen(viewModel: GameViewModel) {
             .fillMaxSize()
             .background(theme.twilightDeep)
     ) {
-        // Layer 1 & 2: Luminous illustrated city skyline (+14% warmth & brightness lift)
+        // Layer 1 & 2: Luminous illustrated city skyline (+18% warmth & radiant lift)
         val brightenFilter = ColorFilter.colorMatrix(
             ColorMatrix(
                 floatArrayOf(
-                    1.14f, 0f, 0f, 0f, 18f,
-                    0f, 1.12f, 0f, 0f, 14f,
-                    0f, 0f, 1.10f, 0f, 10f,
+                    1.18f, 0f, 0f, 0f, 22f,
+                    0f, 1.15f, 0f, 0f, 18f,
+                    0f, 0f, 1.14f, 0f, 14f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
@@ -314,6 +328,19 @@ fun GameScreen(viewModel: GameViewModel) {
                     }
                 }
             }
+            uiState.showCityBriefing -> {
+                OrnateModalOverlay(onDismiss = viewModel::dismissCityBriefing) {
+                    CityBriefingCard(
+                        cityName = game.destination.displayName,
+                        targetScore = game.destination.targetScore,
+                        twistTitle = game.destination.twistTitle,
+                        twistDescription = game.destination.twistDescription,
+                        equippedRelicIds = game.equippedRelicIds,
+                        theme = theme,
+                        onPlay = viewModel::dismissCityBriefing
+                    )
+                }
+            }
             uiState.isExitConfirmOpen -> {
                 OrnateModalOverlay(onDismiss = { viewModel.setExitConfirmOpen(false) }) {
                     ExitToMenuConfirmCard(
@@ -332,6 +359,7 @@ fun GameScreen(viewModel: GameViewModel) {
                         twistDescription = game.destination.twistDescription,
                         theme = theme,
                         onResume = { viewModel.setPaused(false) },
+                        onHowToPlay = viewModel::openCityBriefing,
                         onRestart = viewModel::restartCity,
                         onWorldMap = { viewModel.navigateTo(AppScreen.MAP) },
                         onMainMenu = viewModel::confirmExitToHome
@@ -434,22 +462,46 @@ private fun GoldenActionButton(
     theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val shape = RoundedCornerShape(50)
+    val sheenTransition = rememberInfiniteTransition(label = "btnSheen")
+    val sheenPhase by sheenTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "btnSheenPhase"
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(46.dp)
+            .shadow(if (secondary) 3.dp else 10.dp, shape)
             .clip(shape)
             .background(
                 if (secondary) {
-                    Brush.verticalGradient(listOf(Color(0xFF283048), Color(0xFF171C2E)))
+                    Brush.verticalGradient(listOf(Color(0xFF2E3854), Color(0xFF192036)))
                 } else {
-                    Brush.verticalGradient(listOf(Color(0xFFFFDC80), Color(0xFFD0902B)))
+                    Brush.verticalGradient(listOf(Color(0xFFFFEA9E), Color(0xFFD9952B)))
                 }
             )
-            .border(1.5.dp, if (secondary) theme.brassMid else Color(0xFFFFF2C2), shape)
+            .border(1.5.dp, if (secondary) theme.brassMid else Color(0xFFFFF8D9), shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
+        if (!secondary) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val sx = (sheenPhase * 1.8f - 0.4f) * size.width
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.48f), Color.Transparent),
+                        start = Offset(sx - 48f, 0f),
+                        end = Offset(sx + 48f, size.height)
+                    ),
+                    blendMode = BlendMode.Plus
+                )
+            }
+        }
         Text(
             text = text,
             color = if (secondary) theme.goldText else Color(0xFF1D1306),
@@ -530,6 +582,7 @@ private fun PauseCard(
     twistDescription: String,
     theme: CityVisualTheme,
     onResume: () -> Unit,
+    onHowToPlay: () -> Unit,
     onRestart: () -> Unit,
     onWorldMap: () -> Unit,
     onMainMenu: () -> Unit
@@ -583,12 +636,205 @@ private fun PauseCard(
             Spacer(modifier = Modifier.height(18.dp))
             GoldenActionButton(text = "RESUME", onClick = onResume, theme = theme)
             Spacer(modifier = Modifier.height(10.dp))
+            GoldenActionButton(text = "HOW TO PLAY", onClick = onHowToPlay, secondary = true, theme = theme)
+            Spacer(modifier = Modifier.height(10.dp))
             GoldenActionButton(text = "RESTART", onClick = onRestart, secondary = true, theme = theme)
             Spacer(modifier = Modifier.height(10.dp))
             GoldenActionButton(text = "WORLD MAP", onClick = onWorldMap, secondary = true, theme = theme)
             Spacer(modifier = Modifier.height(10.dp))
             GoldenActionButton(text = "MAIN MENU", onClick = onMainMenu, secondary = true, theme = theme)
         }
+    }
+}
+
+@Composable
+private fun CityBriefingCard(
+    cityName: String,
+    targetScore: Int,
+    twistTitle: String,
+    twistDescription: String,
+    equippedRelicIds: List<String>,
+    theme: CityVisualTheme,
+    onPlay: () -> Unit
+) {
+    OrnateCard(theme = theme) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = cityName,
+                color = theme.goldText,
+                fontFamily = FontFamily.Serif,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.4.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xD815203A))
+                    .border(1.2.dp, theme.brassLight, RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = String.format(Locale.US, "GOAL: %,d PTS", targetScore),
+                    color = Color(0xFFFFF5C7),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.4.sp
+                )
+            }
+
+            if (twistTitle.isNotBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x88131D36))
+                        .border(1.dp, theme.brassLight.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = twistTitle.uppercase(),
+                            color = theme.brassLight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = twistDescription,
+                            color = theme.warmCream,
+                            fontSize = 11.5.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            if (equippedRelicIds.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x70121C34))
+                        .border(1.dp, theme.brassMid.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "ACTIVE RELICS",
+                            color = theme.brassLight,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.2.sp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                        equippedRelicIds.take(4).forEach { id ->
+                            val relic = RelicCatalog.byId(id) ?: return@forEach
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .border(1.2.dp, theme.brassLight, CircleShape)
+                                ) {
+                                    Image(
+                                        painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
+                                        contentDescription = relic.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer {
+                                                scaleX = 1.18f
+                                                scaleY = 1.18f
+                                            }
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = relic.name,
+                                        color = theme.goldText,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                    Text(
+                                        text = relic.shortEffect,
+                                        color = theme.warmCream,
+                                        fontSize = 10.sp,
+                                        lineHeight = 13.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x6610182E))
+                    .border(1.dp, theme.brassMid.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        text = "HOW TO PLAY",
+                        color = theme.brassLight,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.2.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+                    BriefingRuleRow(Icons.Rounded.RotateRight, "Tap a piece in the tray to rotate 90°", theme)
+                    BriefingRuleRow(Icons.Rounded.GridView, "Drag pieces onto the 8×8 grid to clear rows & columns", theme)
+                    BriefingRuleRow(Icons.Rounded.AutoAwesome, "Hit the goal score to clear the city & draft a Relic", theme)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            GoldenActionButton(text = "PLAY $cityName", onClick = onPlay, theme = theme)
+        }
+    }
+}
+
+@Composable
+private fun BriefingRuleRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    theme: CityVisualTheme
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = theme.previewCore,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            color = theme.warmCream,
+            fontSize = 10.5.sp,
+            lineHeight = 14.sp
+        )
     }
 }
 

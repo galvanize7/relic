@@ -47,6 +47,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
@@ -233,10 +235,21 @@ fun WorldMapScreen(
                         .width(mapWidthDp)
                         .height(mapHeightDp)
                 ) {
+                    val mapWarmFilter = ColorFilter.colorMatrix(
+                        ColorMatrix(
+                            floatArrayOf(
+                                1.12f, 0f, 0f, 0f, 14f,
+                                0f, 1.10f, 0f, 0f, 12f,
+                                0f, 0f, 1.08f, 0f, 10f,
+                                0f, 0f, 0f, 1f, 0f
+                            )
+                        )
+                    )
                     Image(
                         painter = painterResource(id = R.drawable.bg_world_map),
                         contentDescription = "World Expedition Map",
                         contentScale = ContentScale.FillBounds,
+                        colorFilter = mapWarmFilter,
                         modifier = Modifier.fillMaxSize()
                     )
 
@@ -258,20 +271,20 @@ fun WorldMapScreen(
                             if (legDone) {
                                 drawPath(
                                     path = path,
-                                    color = Color(0x88FFE082),
-                                    style = Stroke(width = 7f, cap = StrokeCap.Round),
+                                    color = Color(0xBBFFE68E),
+                                    style = Stroke(width = 9f, cap = StrokeCap.Round),
                                     blendMode = BlendMode.Plus
                                 )
                                 drawPath(
                                     path = path,
-                                    color = Color(0xFFFFEEAA),
-                                    style = Stroke(width = 3f, cap = StrokeCap.Round)
+                                    color = Color(0xFFFFF6CC),
+                                    style = Stroke(width = 3.2f, cap = StrokeCap.Round)
                                 )
                             } else {
                                 drawPath(
                                     path = path,
-                                    color = Color(0xB8F0CE7D),
-                                    style = Stroke(width = 2.6f, cap = StrokeCap.Round, pathEffect = dashEffect)
+                                    color = Color(0xDCF7D88A),
+                                    style = Stroke(width = 2.8f, cap = StrokeCap.Round, pathEffect = dashEffect)
                                 )
                             }
                         }
@@ -504,12 +517,24 @@ fun WorldMapScreen(
                     when {
                         isUnlocked -> Box(
                             modifier = Modifier
+                                .shadow(10.dp, ctaShape)
                                 .clip(ctaShape)
-                                .background(Brush.verticalGradient(listOf(Color(0xFFFFDC80), Color(0xFFD9952B))))
-                                .border(1.5.dp, Color(0xFFFFF5CC), ctaShape)
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFECA3), Color(0xFFD9952B))))
+                                .border(1.5.dp, Color(0xFFFFFBE0), ctaShape)
                                 .clickable { onFlyToCity(selectedCity.id) }
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
+                            Canvas(modifier = Modifier.matchParentSize()) {
+                                val sx = (pulse * 1.8f - 0.4f) * size.width
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.42f), Color.Transparent),
+                                        start = Offset(sx - 36f, 0f),
+                                        end = Offset(sx + 36f, size.height)
+                                    ),
+                                    blendMode = BlendMode.Plus
+                                )
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
