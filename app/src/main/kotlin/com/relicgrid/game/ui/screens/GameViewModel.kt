@@ -9,6 +9,7 @@ import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.feedback.HapticsController
+import com.relicgrid.feedback.SoundController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,7 @@ data class GameUiState(
     val preview: ClearPreview? = null,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val lastPopupText: String? = null,
     val lastPopupId: Long = 0L
@@ -29,7 +31,8 @@ data class GameUiState(
 class GameViewModel(
     private val engine: GameEngine = GameEngine(),
     private val repository: RunStateRepository = InMemoryRunStateRepository(),
-    private val haptics: HapticsController? = null
+    private val haptics: HapticsController? = null,
+    private val sound: SoundController? = null
 ) : ViewModel() {
 
     private val popupCounter = AtomicLong(0L)
@@ -50,6 +53,7 @@ class GameViewModel(
 
     fun onPickupHaptic() {
         haptics?.onPiecePickup()
+        sound?.onPiecePickup()
     }
 
     fun updatePreview(trayIndex: Int, anchorRow: Int, anchorCol: Int) {
@@ -72,15 +76,23 @@ class GameViewModel(
         val result = engine.placePiece(current.gameState, trayIndex, anchorRow, anchorCol)
         if (!result.accepted) {
             haptics?.onError()
+            sound?.onError()
             _uiState.update { it.copy(preview = null) }
             return
         }
 
         val event = result.event
         if (event != null) {
+            sound?.onPiecePlaced(event.placedCells.size)
             when {
-                event.cityCleared -> haptics?.onCityCleared()
-                event.linesCleared > 0 -> haptics?.onLineCleared(event.linesCleared)
+                event.cityCleared -> {
+                    haptics?.onCityCleared()
+                    sound?.onCityCleared()
+                }
+                event.linesCleared > 0 -> {
+                    haptics?.onLineCleared(event.linesCleared)
+                    sound?.onLineCleared(event.linesCleared, event.streakAfter)
+                }
                 else -> haptics?.onPiecePlaced()
             }
         }
@@ -111,6 +123,7 @@ class GameViewModel(
         val next = engine.undo(current.gameState)
         repository.save(next)
         haptics?.onPiecePickup()
+        sound?.onPiecePickup()
         _uiState.update {
             it.copy(gameState = next, selectedTrayIndex = null, preview = null)
         }
@@ -122,6 +135,7 @@ class GameViewModel(
         val next = engine.swapTray(current.gameState)
         repository.save(next)
         haptics?.onPiecePickup()
+        sound?.onPiecePickup()
         _uiState.update {
             it.copy(gameState = next, selectedTrayIndex = null, preview = null)
         }
@@ -149,6 +163,7 @@ class GameViewModel(
         val next = transform(current.gameState, targetIndex)
         repository.save(next)
         haptics?.onPiecePickup()
+        sound?.onPieceRotate()
         _uiState.update {
             it.copy(gameState = next, selectedTrayIndex = targetIndex, preview = null)
         }
@@ -160,6 +175,7 @@ class GameViewModel(
         val next = engine.reviveCenterBlast(current.gameState)
         repository.save(next)
         haptics?.onLineCleared(3)
+        sound?.onLineCleared(lines = 3, streak = 1)
         _uiState.update {
             it.copy(
                 gameState = next,
@@ -177,6 +193,7 @@ class GameViewModel(
         repository.save(fresh)
         _uiState.value = GameUiState(
             gameState = fresh,
+            soundEnabled = _uiState.value.soundEnabled,
             hapticsEnabled = _uiState.value.hapticsEnabled
         )
     }
@@ -187,6 +204,12 @@ class GameViewModel(
 
     fun setSettingsOpen(open: Boolean) {
         _uiState.update { it.copy(isSettingsOpen = open, isPaused = false) }
+    }
+
+    fun toggleSound() {
+        val next = !_uiState.value.soundEnabled
+        sound?.enabled = next
+        _uiState.update { it.copy(soundEnabled = next) }
     }
 
     fun toggleHaptics() {
@@ -200,5 +223,10 @@ class GameViewModel(
         if (status == GameStatus.PLAYING) {
             _uiState.update { it.copy(isPaused = false, isSettingsOpen = false) }
         }
+    }
+
+    override fun onCleared() {
+        sound?.release()
+        super.onCleared()
     }
 }

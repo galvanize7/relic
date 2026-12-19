@@ -216,7 +216,9 @@ fun GameScreen(viewModel: GameViewModel) {
             uiState.isSettingsOpen -> {
                 OrnateModalOverlay(onDismiss = { viewModel.setSettingsOpen(false) }) {
                     SettingsCard(
+                        soundEnabled = uiState.soundEnabled,
                         hapticsEnabled = uiState.hapticsEnabled,
+                        onToggleSound = viewModel::toggleSound,
                         onToggleHaptics = viewModel::toggleHaptics,
                         onClose = { viewModel.setSettingsOpen(false) }
                     )
@@ -438,7 +440,9 @@ private fun PauseCard(
 
 @Composable
 private fun SettingsCard(
+    soundEnabled: Boolean,
     hapticsEnabled: Boolean,
+    onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -459,7 +463,28 @@ private fun SettingsCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Haptics",
+                    text = "Sound",
+                    color = LondonPalette.WarmCream,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Switch(
+                    checked = soundEnabled,
+                    onCheckedChange = { onToggleSound() },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = LondonPalette.GoldPreviewCore,
+                        checkedTrackColor = LondonPalette.BrassMid
+                    )
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Vibration",
                     color = LondonPalette.WarmCream,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium
