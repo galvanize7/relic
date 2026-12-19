@@ -59,7 +59,7 @@ class GameViewModel(
             haptics?.onSnapHover()
         }
         _uiState.update {
-            it.copy(selectedTrayIndex = trayIndex, preview = if (nextPreview.isValid) nextPreview else null)
+            it.copy(preview = if (nextPreview.isValid) nextPreview else null)
         }
     }
 

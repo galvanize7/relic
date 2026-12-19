@@ -113,7 +113,8 @@ class GameEngine(
             clearedCells = outcome.clearedCells,
             pointsAwarded = points,
             streakAfter = nextStreak,
-            cityCleared = nextStatus == GameStatus.CITY_CLEARED
+            cityCleared = nextStatus == GameStatus.CITY_CLEARED,
+            clearedCellColors = outcome.clearedCellColors
         )
 
         val nextState = state.copy(

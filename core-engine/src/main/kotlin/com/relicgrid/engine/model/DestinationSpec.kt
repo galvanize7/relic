@@ -87,7 +87,7 @@ object DestinationCatalog {
         difficulty = DifficultyTier.EASY,
         routeOrder = 1,
         mapPosition = MapPoint(0.11f, 0.27f),
-        targetScore = 400,
+        targetScore = 5000,
         landmarkStyle = LandmarkId.LONDON,
         particleStyle = ParticleStyle.MIST,
         boardModifier = StageModifier.NONE,

@@ -21,7 +21,7 @@ class GameEngineTest {
         val state = engine.newGame(DestinationCatalog.LONDON, seed = 1001L)
         assertEquals("LONDON", state.destination.displayName)
         assertEquals("EUROPE · EASY", state.destination.tierCapsule)
-        assertEquals(400, state.destination.targetScore)
+        assertEquals(5000, state.destination.targetScore)
         assertEquals(GameStatus.PLAYING, state.status)
         assertEquals(1, state.freeUndosRemaining)
         assertEquals(1, state.freeSwapsRemaining)
@@ -107,10 +107,19 @@ class GameEngineTest {
         )
         val result = engine.placePiece(state, trayIndex = 0, anchorRow = 0, anchorCol = 7)
         assertTrue(result.accepted)
-        // 30 base + (3*100 + 2*60) = 450 >= 400
+        // 30 base + (3*100 + 2*60) = 450 < 5000 (stays PLAYING)
         assertEquals(450, result.state.score)
-        assertEquals(GameStatus.CITY_CLEARED, result.state.status)
-        assertEquals(true, result.event?.cityCleared)
+        assertEquals(GameStatus.PLAYING, result.state.status)
+        assertEquals(false, result.event?.cityCleared)
+        assertEquals(24, result.event?.clearedCellColors?.size)
+
+        val nearWinState = state.copy(score = 4600)
+        val winResult = engine.placePiece(nearWinState, trayIndex = 0, anchorRow = 0, anchorCol = 7)
+        assertTrue(winResult.accepted)
+        // 4600 + 450 = 5050 >= 5000
+        assertEquals(5050, winResult.state.score)
+        assertEquals(GameStatus.CITY_CLEARED, winResult.state.status)
+        assertEquals(true, winResult.event?.cityCleared)
     }
 
     @Test

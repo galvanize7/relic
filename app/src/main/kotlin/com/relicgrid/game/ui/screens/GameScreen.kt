@@ -1,11 +1,15 @@
 package com.relicgrid.game.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +24,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +36,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -43,11 +52,24 @@ import com.relicgrid.game.ui.components.LondonHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.PlayableBoardAndTray
 import com.relicgrid.game.ui.theme.LondonPalette
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun GameScreen(viewModel: GameViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.gameState
+
+    var showCityClearedModal by remember { mutableStateOf(false) }
+    LaunchedEffect(game.status) {
+        if (game.status == GameStatus.CITY_CLEARED) {
+            showCityClearedModal = false
+            delay(700L)
+            showCityClearedModal = true
+        } else {
+            showCityClearedModal = false
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -62,15 +84,15 @@ fun GameScreen(viewModel: GameViewModel) {
             modifier = Modifier.fillMaxSize()
         )
 
-        // Subtle vertical vignette to ensure crisp plaque and board contrast
+        // Subtle vertical vignette to let warm twilight sky and Thames reflections shine brightly
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color(0x660E1324),
-                        0.45f to Color(0x220E1324),
-                        1f to Color(0x660E111B)
+                        0f to Color(0x281B2542),
+                        0.45f to Color.Transparent,
+                        1f to Color(0x1E1A1624)
                     )
                 )
         )
@@ -79,52 +101,62 @@ fun GameScreen(viewModel: GameViewModel) {
         LondonAmbientParticles(modifier = Modifier.fillMaxSize())
 
         // Layer 4 & 5: Unified ornate HUD + Relic bar + interactive 8x8 board & tray
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(top = 10.dp, bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(top = 8.dp, bottom = 8.dp)
         ) {
-            LondonHeaderPlaque(
-                cityName = game.destination.displayName,
-                tierCapsule = game.destination.tierCapsule,
-                score = game.score,
-                targetScore = game.destination.targetScore,
-                streak = game.streak,
-                onPauseClick = { viewModel.setPaused(true) },
-                onSettingsClick = { viewModel.setSettingsOpen(true) },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+            val maxBoardByWidth = (maxWidth - 32.dp).coerceAtMost(460.dp)
+            val maxBoardByHeight = (maxHeight - 360.dp).coerceAtLeast(220.dp)
+            val boardFrameSize = minOf(maxBoardByWidth, maxBoardByHeight).coerceAtLeast(220.dp)
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                LondonHeaderPlaque(
+                    cityName = game.destination.displayName,
+                    tierCapsule = game.destination.tierCapsule,
+                    score = game.score,
+                    targetScore = game.destination.targetScore,
+                    streak = game.streak,
+                    onPauseClick = { viewModel.setPaused(true) },
+                    onSettingsClick = { viewModel.setSettingsOpen(true) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
 
-            OrnateRelicBar(equippedRelicIds = game.equippedRelicIds)
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Spacer(modifier = Modifier.weight(1f))
+                OrnateRelicBar(equippedRelicIds = game.equippedRelicIds)
 
-            PlayableBoardAndTray(
-                state = game,
-                selectedTrayIndex = uiState.selectedTrayIndex,
-                preview = uiState.preview,
-                lastPopupText = uiState.lastPopupText,
-                lastPopupId = uiState.lastPopupId,
-                onSelectTrayPiece = viewModel::selectTrayPiece,
-                onHoverPreview = viewModel::updatePreview,
-                onClearPreview = viewModel::clearPreview,
-                onPlacePiece = viewModel::placePiece,
-                onPickupHaptic = viewModel::onPickupHaptic,
-                onUndo = viewModel::undo,
-                onSwap = viewModel::swapTray
-            )
+                Spacer(modifier = Modifier.weight(1f))
 
-            Spacer(modifier = Modifier.weight(0.6f))
+                PlayableBoardAndTray(
+                    state = game,
+                    selectedTrayIndex = uiState.selectedTrayIndex,
+                    preview = uiState.preview,
+                    lastPopupText = uiState.lastPopupText,
+                    lastPopupId = uiState.lastPopupId,
+                    onSelectTrayPiece = viewModel::selectTrayPiece,
+                    onHoverPreview = viewModel::updatePreview,
+                    onClearPreview = viewModel::clearPreview,
+                    onPlacePiece = viewModel::placePiece,
+                    onPickupHaptic = viewModel::onPickupHaptic,
+                    onUndo = viewModel::undo,
+                    onSwap = viewModel::swapTray,
+                    boardFrameSize = boardFrameSize,
+                    isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal
+                )
+
+                Spacer(modifier = Modifier.weight(0.5f))
+            }
         }
 
         // Overlays
         when {
-            game.status == GameStatus.CITY_CLEARED -> {
+            game.status == GameStatus.CITY_CLEARED && showCityClearedModal -> {
                 OrnateModalOverlay(onDismiss = {}) {
                     CityClearedCard(
                         cityName = game.destination.displayName,
@@ -177,7 +209,7 @@ private fun OrnateModalOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xB80A0E1B))
+            .background(Color(0x990D1224))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center
     ) {
@@ -258,7 +290,20 @@ private fun CityClearedCard(
     bestStreak: Int,
     onPlayAgain: () -> Unit
 ) {
-    OrnateCard {
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+    }
+
+    Box(
+        modifier = Modifier.graphicsLayer {
+            alpha = entrance.value
+            val s = 0.88f + 0.12f * entrance.value
+            scaleX = s
+            scaleY = s
+        }
+    ) {
+        OrnateCard {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
@@ -288,13 +333,14 @@ private fun CityClearedCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatPill("SCORE", "$score")
+                StatPill("SCORE", String.format(Locale.US, "%,d", score))
                 StatPill("MOVES", "$moves")
                 StatPill("STREAK", "×$bestStreak")
             }
             Spacer(modifier = Modifier.height(20.dp))
             GoldenActionButton(text = "PLAY AGAIN", onClick = onPlayAgain)
         }
+    }
     }
 }
 
@@ -319,7 +365,7 @@ private fun OutOfMovesCard(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "$cityName · $score / $targetScore",
+                text = String.format(Locale.US, "%s · %,d / %,d", cityName, score, targetScore),
                 color = LondonPalette.WarmCream,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center

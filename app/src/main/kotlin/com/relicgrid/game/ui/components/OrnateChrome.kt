@@ -3,6 +3,8 @@ package com.relicgrid.game.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,16 +43,20 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.game.R
 import com.relicgrid.game.ui.theme.LondonPalette
+import java.util.Locale
 
 /**
  * Ornate antique-brass & dark-navy header plaque matching docs/mockups/03_gameplay_london.jpg.
@@ -67,12 +74,29 @@ fun LondonHeaderPlaque(
     modifier: Modifier = Modifier
 ) {
     val progress = (score.toFloat() / targetScore.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "scoreBarProgress"
+    )
+    val animatedScore by animateIntAsState(
+        targetValue = score,
+        animationSpec = tween(380, easing = FastOutSlowInEasing),
+        label = "scoreCounter"
+    )
+    val targetReached = score >= targetScore
+    val trophyScale by animateFloatAsState(
+        targetValue = if (targetReached) 1.32f else 1f,
+        animationSpec = tween(320, easing = FastOutSlowInEasing),
+        label = "trophyScale"
+    )
     val outerShape = RoundedCornerShape(16.dp)
     val innerShape = RoundedCornerShape(13.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .widthIn(max = 500.dp)
             .shadow(14.dp, outerShape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(outerShape)
             .background(
@@ -84,7 +108,10 @@ fun LondonHeaderPlaque(
             .clip(innerShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(LondonPalette.PlaqueNavyTop.copy(alpha = 0.96f), LondonPalette.PlaqueNavyBottom.copy(alpha = 0.97f))
+                    listOf(
+                        LondonPalette.PlaqueNavyTop.copy(alpha = 0.91f),
+                        LondonPalette.PlaqueNavyBottom.copy(alpha = 0.93f)
+                    )
                 )
             )
             .border(1.dp, LondonPalette.BrassRim.copy(alpha = 0.45f), innerShape)
@@ -175,13 +202,17 @@ fun LondonHeaderPlaque(
                         .weight(1f)
                         .height(22.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFF0D111C))
-                        .border(1.5.dp, LondonPalette.BrassMid, RoundedCornerShape(50))
+                        .background(Color(0xFF1B233A))
+                        .border(
+                            width = 1.5.dp,
+                            color = if (targetReached) LondonPalette.GoldPreviewCore else LondonPalette.BrassMid,
+                            shape = RoundedCornerShape(50)
+                        )
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .fillMaxWidth(progress.coerceAtLeast(if (score > 0) 0.04f else 0f))
+                            .fillMaxWidth(animatedProgress.coerceAtLeast(if (score > 0) 0.04f else 0f))
                             .clip(RoundedCornerShape(50))
                             .background(
                                 Brush.horizontalGradient(
@@ -200,18 +231,30 @@ fun LondonHeaderPlaque(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "$score / $targetScore",
+                            text = String.format(Locale.US, "%,d / %,d", animatedScore, targetScore),
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
+                            letterSpacing = 0.6.sp,
+                            style = TextStyle(
+                                shadow = Shadow(
+                                    color = Color(0xCC0A0D16),
+                                    offset = Offset(0f, 1.5f),
+                                    blurRadius = 4f
+                                )
+                            )
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Rounded.EmojiEvents,
                             contentDescription = null,
                             tint = LondonPalette.BrassLight,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier
+                                .size(14.dp)
+                                .graphicsLayer {
+                                    scaleX = trophyScale
+                                    scaleY = trophyScale
+                                }
                         )
                     }
                 }
@@ -262,7 +305,7 @@ private fun BrassIconCircle(
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF6B4C2B), Color(0xFF3E2A17))
+                    listOf(Color(0xFF8A653A), Color(0xFF543B20))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -304,7 +347,7 @@ fun OrnateRelicBar(
             .clip(plaqueShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF9C7644), Color(0xFF5D4325), Color(0xFF3D2A17))
+                    listOf(Color(0xFFBE9457), Color(0xFF7D5B33), Color(0xFF523A21))
                 )
             )
             .border(1.5.dp, LondonPalette.BrassLight.copy(alpha = 0.72f), plaqueShape)
@@ -351,7 +394,12 @@ fun OrnateRelicBar(
                                 ),
                                 contentDescription = "Equipped Relic",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = 1.18f
+                                        scaleY = 1.18f
+                                    }
                             )
                         }
                     } else {
@@ -362,7 +410,7 @@ fun OrnateRelicBar(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF281B12), Color(0xFF3E2A1B))
+                                        listOf(Color(0xFF3E2D20), Color(0xFF5A402D))
                                     )
                                 )
                                 .border(
@@ -418,7 +466,7 @@ fun EmbossedBrassActionButton(
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF6E4F2C), Color(0xFF3B2816))
+                            listOf(Color(0xFF8A653A), Color(0xFF52391E))
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -456,7 +504,14 @@ fun EmbossedBrassActionButton(
             color = LondonPalette.WarmCream.copy(alpha = contentAlpha),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp
+            letterSpacing = 1.4.sp,
+            style = TextStyle(
+                shadow = Shadow(
+                    color = Color(0xDD090B12),
+                    offset = Offset(0f, 1.5f),
+                    blurRadius = 4f
+                )
+            )
         )
     }
 }

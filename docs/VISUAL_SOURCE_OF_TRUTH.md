@@ -1,4 +1,4 @@
-# Relic Grid: World Expedition — Visual Source of Truth
+# Atlas Grid: World Expedition — Visual Source of Truth
 
 > **Mandatory Visual Bar:** These 8 regenerated mockups are the **authoritative visual target** for every Android screen in *Relic Grid: World Expedition*. Do **not** fall back to flat minimalist wireframes, plain `drawRect` silhouettes, or thin outline icons. Match this rich, tactile, painterly hybrid-casual craft (*Royal Match* / *Hearthstone* / luxury travel-adventure aesthetic) using real illustrated `.webp` assets combined with real-time Jetpack Compose `Canvas` bevel lighting and `BlendMode.Plus` glow effects.
 
@@ -45,4 +45,4 @@ To reproduce this exact tactile, rich quality while keeping the Android APK/AAB 
 - **Zero fake F2P clutter:** No coins, dollar counters, energy/ticket pills, or player XP/level bars on any screen.
 - **Clean Relic bar & sockets:** No slot numbers (`1..4`), no padlocks inside empty sockets, and no crowded text captions underneath gameplay medallions.
 - **Unobstructed 8×8 board:** Never draw text banners (like `BROADWAY BONUS`) over playable grid cells — use pure golden glow/shimmer frames so every cell stays 100% readable.
-- **Mock-data implementation note:** In code, the World Map connects the true 14-city progression order (`London → Paris → Berlin → Warsaw → Istanbul → Baku → New Delhi → Beijing → Hanoi → Bali → Egypt → Tokyo → Los Angeles → New York`), and Home Hub surfaces `CONTINUE · <CITY>` when an active run exists.
+- **Mock-data implementation note:** In code, the World Map connects the true 14-city progression order (`London → Paris → Berlin → Warsaw → Istanbul → Baku → New Delhi → Beijing → Hanoi → Bali → Egypt → Tokyo → Los Angeles → New York`), and Home Hub surfaces `CONTINUE · <CITY>` when an active run exists. The app title in code is **Atlas Grid** (replacing the early `RELIC GRID` mockup header), and city target scores follow the rebalanced progression curve in [GAME_DESIGN.md](./GAME_DESIGN.md) (`London 5,000 → … → New York 78,000`).
