@@ -18,7 +18,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -32,6 +36,7 @@ import com.relicgrid.feedback.AndroidHapticsController
 import com.relicgrid.feedback.AndroidMusicController
 import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.components.BottomNavTab
+import com.relicgrid.game.ui.screens.AppExitConfirmModal
 import com.relicgrid.game.ui.screens.AppScreen
 import com.relicgrid.game.ui.screens.GameScreen
 import com.relicgrid.game.ui.screens.GameViewModel
@@ -57,12 +62,19 @@ class MainActivity : ComponentActivity() {
                             repository = DataStoreExpeditionRepository.getInstance(appContext),
                             haptics = AndroidHapticsController(appContext),
                             sound = AndroidSoundController(appContext),
-                            music = AndroidMusicController(appContext)
+                            music = AndroidMusicController()
                         )
                     }
                 }
             )
             val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
+            var showAppExitConfirm by remember { mutableStateOf(false) }
+
+            LaunchedEffect(uiState.currentScreen) {
+                if (uiState.currentScreen != AppScreen.HOME) {
+                    showAppExitConfirm = false
+                }
+            }
 
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner, gameViewModel) {
@@ -82,8 +94,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            BackHandler(enabled = uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
-                gameViewModel.setSettingsOpen(false)
+            BackHandler(enabled = uiState.currentScreen == AppScreen.HOME) {
+                when {
+                    uiState.isSettingsOpen -> gameViewModel.setSettingsOpen(false)
+                    showAppExitConfirm -> showAppExitConfirm = false
+                    else -> showAppExitConfirm = true
+                }
             }
             BackHandler(
                 enabled = uiState.currentScreen == AppScreen.MAP || uiState.currentScreen == AppScreen.RELICS
@@ -92,6 +108,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val onSelectTab: (BottomNavTab) -> Unit = { tab ->
+                showAppExitConfirm = false
                 when (tab) {
                     BottomNavTab.HOME -> gameViewModel.navigateTo(AppScreen.HOME)
                     BottomNavTab.MAP -> gameViewModel.navigateTo(AppScreen.MAP)
@@ -168,6 +185,11 @@ class MainActivity : ComponentActivity() {
                         onToggleSound = gameViewModel::toggleSound,
                         onToggleHaptics = gameViewModel::toggleHaptics,
                         onClose = { gameViewModel.setSettingsOpen(false) }
+                    )
+                } else if (uiState.currentScreen == AppScreen.HOME && showAppExitConfirm) {
+                    AppExitConfirmModal(
+                        onStay = { showAppExitConfirm = false },
+                        onExitApp = { finish() }
                     )
                 }
             }

@@ -72,7 +72,10 @@ import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -175,6 +178,10 @@ fun PlayableBoardAndTray(
     var lastSnappedAnchor by remember { mutableStateOf<GridPos?>(null) }
 
     val currentOnRotateTrayPiece by rememberUpdatedState(onRotateTrayPiece)
+    val currentOnHoverPreview by rememberUpdatedState(onHoverPreview)
+    val currentOnClearPreview by rememberUpdatedState(onClearPreview)
+    val currentOnPlacePiece by rememberUpdatedState(onPlacePiece)
+    val currentOnPickupHaptic by rememberUpdatedState(onPickupHaptic)
     val currentBoardBounds by rememberUpdatedState(boardBoundsInRoot)
     val currentTray by rememberUpdatedState(state.tray)
 
@@ -580,21 +587,21 @@ fun PlayableBoardAndTray(
                                             currentOnRotateTrayPiece(index)
                                         }
                                     }
-                                    .pointerInput(piece.instanceId, piece.isPlaced, state.board) {
+                                    .pointerInput(index, piece.instanceId, piece.isPlaced) {
                                         if (piece.isPlaced) return@pointerInput
                                         detectDragGestures(
                                             onDragStart = { startOffset ->
                                                 val activePiece = currentTray.getOrNull(index) ?: piece
                                                 draggingTrayIndex = index
-                                                onPickupHaptic()
+                                                currentOnPickupHaptic()
                                                 val fingerRoot = slotOriginInRoot + startOffset
                                                 dragFingerInRoot = fingerRoot
                                                 val anchor = computeAnchorForFinger(activePiece, fingerRoot)
                                                 lastSnappedAnchor = anchor
                                                 if (anchor != null) {
-                                                    onHoverPreview(index, anchor.row, anchor.col)
+                                                    currentOnHoverPreview(index, anchor.row, anchor.col)
                                                 } else {
-                                                    onClearPreview()
+                                                    currentOnClearPreview()
                                                 }
                                             },
                                             onDrag = { change, _ ->
@@ -606,9 +613,9 @@ fun PlayableBoardAndTray(
                                                 if (anchor != lastSnappedAnchor) {
                                                     lastSnappedAnchor = anchor
                                                     if (anchor != null) {
-                                                        onHoverPreview(index, anchor.row, anchor.col)
+                                                        currentOnHoverPreview(index, anchor.row, anchor.col)
                                                     } else {
-                                                        onClearPreview()
+                                                        currentOnClearPreview()
                                                     }
                                                 }
                                             },
@@ -617,15 +624,15 @@ fun PlayableBoardAndTray(
                                                 draggingTrayIndex = null
                                                 lastSnappedAnchor = null
                                                 if (anchor != null) {
-                                                    onPlacePiece(index, anchor.row, anchor.col)
+                                                    currentOnPlacePiece(index, anchor.row, anchor.col)
                                                 } else {
-                                                    onClearPreview()
+                                                    currentOnClearPreview()
                                                 }
                                             },
                                             onDragCancel = {
                                                 draggingTrayIndex = null
                                                 lastSnappedAnchor = null
-                                                onClearPreview()
+                                                currentOnClearPreview()
                                             }
                                         )
                                     }
@@ -699,26 +706,40 @@ private fun TrayPedestalSlot(
     val spawnScale = remember { Animatable(1f) }
     val spawnAlpha = remember { Animatable(1f) }
     val rotateKick = remember { Animatable(0f) }
-    var lastInstanceId by remember { mutableStateOf(piece.instanceId) }
+    var prevInstanceId by remember { mutableStateOf(piece.instanceId) }
+    var prevShape by remember { mutableStateOf(piece.shape) }
 
-    LaunchedEffect(piece.instanceId) {
-        if (piece.instanceId != lastInstanceId) {
-            lastInstanceId = piece.instanceId
-            rotateKick.snapTo(0f)
-            spawnAlpha.snapTo(0f)
-            spawnScale.snapTo(0.45f)
-            launch { spawnAlpha.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
-            spawnScale.animateTo(1.06f, tween(150, easing = FastOutSlowInEasing))
-            spawnScale.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
-        }
-    }
+    LaunchedEffect(piece.instanceId, piece.shape) {
+        val isNewPiece = piece.instanceId != prevInstanceId
+        val isRotated = !isNewPiece && piece.shape != prevShape
+        prevInstanceId = piece.instanceId
+        prevShape = piece.shape
 
-    LaunchedEffect(piece.shape) {
-        if (piece.instanceId == lastInstanceId) {
-            rotateKick.snapTo(-32f)
-            spawnScale.snapTo(1.12f)
-            launch { rotateKick.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
-            spawnScale.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+        if (!isNewPiece && !isRotated) return@LaunchedEffect
+
+        try {
+            coroutineScope {
+                if (isNewPiece) {
+                    rotateKick.snapTo(0f)
+                    spawnAlpha.snapTo(0.35f)
+                    spawnScale.snapTo(0.55f)
+                    launch { spawnAlpha.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
+                    spawnScale.animateTo(1.06f, tween(140, easing = FastOutSlowInEasing))
+                    spawnScale.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
+                } else {
+                    spawnAlpha.snapTo(1f)
+                    rotateKick.snapTo(-32f)
+                    spawnScale.snapTo(1.12f)
+                    launch { rotateKick.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
+                    spawnScale.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+                }
+            }
+        } finally {
+            withContext(NonCancellable) {
+                spawnAlpha.snapTo(1f)
+                spawnScale.snapTo(1f)
+                rotateKick.snapTo(0f)
+            }
         }
     }
 

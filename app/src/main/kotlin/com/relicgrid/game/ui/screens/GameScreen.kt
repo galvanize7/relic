@@ -572,6 +572,40 @@ private fun PauseCard(
 }
 
 @Composable
+fun AppExitConfirmModal(
+    onStay: () -> Unit,
+    onExitApp: () -> Unit,
+    theme: CityVisualTheme = CityThemes.LONDON
+) {
+    OrnateModalOverlay(onDismiss = onStay) {
+        OrnateCard(theme = theme) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "EXIT GAME?",
+                    color = theme.goldText,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Are you sure you want to exit the game?",
+                    color = theme.warmCream,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                GoldenActionButton(text = "STAY", onClick = onStay, theme = theme)
+                Spacer(modifier = Modifier.height(10.dp))
+                GoldenActionButton(text = "EXIT", onClick = onExitApp, secondary = true, theme = theme)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ExitToMenuConfirmCard(
     cityName: String,
     theme: CityVisualTheme,
