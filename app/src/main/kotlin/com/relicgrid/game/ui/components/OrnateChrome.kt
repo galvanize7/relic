@@ -397,13 +397,22 @@ fun OrnateRelicBar(
 ) {
     val transition = rememberInfiniteTransition(label = "relicGlow")
     val glowAlpha by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.9f,
+        initialValue = 0.55f,
+        targetValue = 0.98f,
         animationSpec = infiniteRepeatable(
             animation = tween(1800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glowAlpha"
+    )
+    val sheenPhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "relicBarSheen"
     )
 
     val slotPulses = remember { List(4) { Animatable(0f) } }
@@ -440,12 +449,23 @@ fun OrnateRelicBar(
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.20f),
+                        0f to Color.White.copy(alpha = 0.28f),
                         0.45f to Color.Transparent,
                         1f to Color.Transparent
                     )
                 )
         )
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val sx = (sheenPhase * 1.6f - 0.3f) * size.width
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.30f), Color.Transparent),
+                    start = Offset(sx - 48f, 0f),
+                    end = Offset(sx + 48f, size.height)
+                ),
+                blendMode = BlendMode.Plus
+            )
+        }
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -594,10 +614,33 @@ fun EmbossedBrassActionButton(
                         .height(buttonSize * 0.45f)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.30f * contentAlpha), Color.Transparent)
+                                listOf(Color.White.copy(alpha = 0.42f * contentAlpha), Color.Transparent)
                             )
                         )
                 )
+                if (enabled) {
+                    val btnTransition = rememberInfiniteTransition(label = "brassBtnGlint")
+                    val glintPos by btnTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(2900, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "glintPos"
+                    )
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val sx = (glintPos * 2.0f - 0.5f) * size.width
+                        drawRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.Transparent),
+                                start = Offset(sx - 18f, 0f),
+                                end = Offset(sx + 18f, size.height)
+                            ),
+                            blendMode = BlendMode.Plus
+                        )
+                    }
+                }
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
@@ -671,10 +714,20 @@ fun OrnateBottomNavBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(1.5.dp)
+                .height(2.dp)
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color(0xFF7C5C2E), Color(0xFFFFE9A8), Color(0xFF7C5C2E))
+                        listOf(Color(0xFF9C783B), Color(0xFFFFF4C7), Color(0xFF9C783B))
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
                     )
                 )
         )
