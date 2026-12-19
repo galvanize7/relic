@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.relicgrid.data.InMemoryRunStateRepository
 import com.relicgrid.feedback.AndroidHapticsController
+import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.screens.GameScreen
 import com.relicgrid.game.ui.screens.GameViewModel
 
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val haptics = AndroidHapticsController(applicationContext)
+        val sound = AndroidSoundController(applicationContext)
         val repository = InMemoryRunStateRepository()
 
         setContent {
@@ -31,7 +33,8 @@ class MainActivity : ComponentActivity() {
                     initializer {
                         GameViewModel(
                             repository = repository,
-                            haptics = haptics
+                            haptics = haptics,
+                            sound = sound
                         )
                     }
                 }
