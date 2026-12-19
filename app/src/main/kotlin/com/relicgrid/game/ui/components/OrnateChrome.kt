@@ -1,5 +1,6 @@
 package com.relicgrid.game.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,13 +31,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +54,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -57,12 +66,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.relicgrid.game.R
-import com.relicgrid.game.ui.theme.LondonPalette
+import com.relicgrid.engine.model.ParticleStyle
+import com.relicgrid.engine.model.RelicTriggerEvent
+import com.relicgrid.game.ui.theme.CityThemes
+import com.relicgrid.game.ui.theme.CityVisualTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.sin
+
+enum class BottomNavTab { HOME, MAP, RELICS }
 
 /**
- * Ornate antique-brass & dark-navy header plaque matching docs/mockups/03_gameplay_london.jpg.
+ * Ornate city header plaque matching docs/mockups/03_gameplay_london.jpg.
  * Displays ONLY the city name + continent/difficulty capsule (never stage numbers or fake currencies).
  */
 @Composable
@@ -74,7 +90,8 @@ fun LondonHeaderPlaque(
     streak: Int,
     onPauseClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val progress = (score.toFloat() / targetScore.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
@@ -115,10 +132,10 @@ fun LondonHeaderPlaque(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        LondonPalette.BrassLight,
+                        theme.brassLight,
                         Color.White.copy(alpha = 0.85f),
-                        LondonPalette.BrassMid,
-                        LondonPalette.BrassDark
+                        theme.brassMid,
+                        theme.brassDark
                     ),
                     start = Offset(sheenPhase * 1200f - 400f, 0f),
                     end = Offset(sheenPhase * 1200f + 160f, 220f)
@@ -129,14 +146,13 @@ fun LondonHeaderPlaque(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        LondonPalette.PlaqueNavyTop.copy(alpha = 0.86f),
-                        LondonPalette.PlaqueNavyBottom.copy(alpha = 0.89f)
+                        theme.plaqueTop.copy(alpha = 0.86f),
+                        theme.plaqueBottom.copy(alpha = 0.89f)
                     )
                 )
             )
-            .border(1.dp, LondonPalette.BrassLight.copy(alpha = 0.65f), innerShape)
+            .border(1.dp, theme.brassLight.copy(alpha = 0.65f), innerShape)
     ) {
-        // Glossy top glass reflection across upper half of plaque
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -160,7 +176,8 @@ fun LondonHeaderPlaque(
                 BrassIconCircle(
                     icon = Icons.Rounded.Pause,
                     contentDescription = "Pause",
-                    onClick = onPauseClick
+                    onClick = onPauseClick,
+                    theme = theme
                 )
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -171,13 +188,13 @@ fun LondonHeaderPlaque(
                                 .height(1.5.dp)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color.Transparent, LondonPalette.BrassLight)
+                                        listOf(Color.Transparent, theme.brassLight)
                                     )
                                 )
                         )
                         Text(
                             text = cityName,
-                            color = LondonPalette.GoldText,
+                            color = theme.goldText,
                             fontFamily = FontFamily.Serif,
                             fontWeight = FontWeight.Bold,
                             fontSize = 23.sp,
@@ -190,7 +207,7 @@ fun LondonHeaderPlaque(
                                 .height(1.5.dp)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(LondonPalette.BrassLight, Color.Transparent)
+                                        listOf(theme.brassLight, Color.Transparent)
                                     )
                                 )
                         )
@@ -201,13 +218,13 @@ fun LondonHeaderPlaque(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF28375E).copy(alpha = 0.85f))
-                            .border(1.dp, LondonPalette.BrassLight.copy(alpha = 0.72f), RoundedCornerShape(50))
+                            .background(theme.capsuleBg.copy(alpha = 0.85f))
+                            .border(1.dp, theme.brassLight.copy(alpha = 0.72f), RoundedCornerShape(50))
                             .padding(horizontal = 12.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = tierCapsule,
-                            color = LondonPalette.WarmCream,
+                            color = theme.warmCream,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.6.sp
@@ -218,7 +235,8 @@ fun LondonHeaderPlaque(
                 BrassIconCircle(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
-                    onClick = onSettingsClick
+                    onClick = onSettingsClick,
+                    theme = theme
                 )
             }
 
@@ -236,10 +254,10 @@ fun LondonHeaderPlaque(
                         .weight(1f)
                         .height(22.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFF243052))
+                        .background(theme.troughBg)
                         .border(
                             width = 1.5.dp,
-                            color = if (targetReached) LondonPalette.GoldPreviewCore else LondonPalette.BrassLight.copy(alpha = 0.78f),
+                            color = if (targetReached) theme.previewCore else theme.brassLight.copy(alpha = 0.78f),
                             shape = RoundedCornerShape(50)
                         )
                 ) {
@@ -258,7 +276,6 @@ fun LondonHeaderPlaque(
                                 )
                             )
                     ) {
-                        // Continuous glossy white specular sweep across filled bar
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val sx = (sheenPhase * 1.4f - 0.2f) * size.width
                             drawRect(
@@ -299,7 +316,7 @@ fun LondonHeaderPlaque(
                         Icon(
                             imageVector = Icons.Rounded.EmojiEvents,
                             contentDescription = null,
-                            tint = LondonPalette.BrassLight,
+                            tint = theme.brassLight,
                             modifier = Modifier
                                 .size(14.dp)
                                 .graphicsLayer {
@@ -319,7 +336,7 @@ fun LondonHeaderPlaque(
                                     listOf(Color(0xFFFF9838), Color(0xFFD94A1E))
                                 )
                             )
-                            .border(1.dp, LondonPalette.BrassLight, RoundedCornerShape(50))
+                            .border(1.dp, theme.brassLight, RoundedCornerShape(50))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
@@ -336,19 +353,21 @@ fun LondonHeaderPlaque(
 }
 
 @Composable
-private fun BrassIconCircle(
+fun BrassIconCircle(
     icon: ImageVector,
     contentDescription: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(40.dp)
             .shadow(6.dp, CircleShape)
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(LondonPalette.BrassLight, LondonPalette.BrassMid, LondonPalette.BrassDark)
+                    listOf(theme.brassLight, theme.brassMid, theme.brassDark)
                 )
             )
             .clickable(onClick = onClick)
@@ -361,7 +380,6 @@ private fun BrassIconCircle(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Specular dome gloss highlight
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -376,20 +394,24 @@ private fun BrassIconCircle(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = LondonPalette.GoldText,
+            tint = theme.goldText,
             modifier = Modifier.size(21.dp)
         )
     }
 }
 
 /**
- * Ornate antique-brass 4-socket Relic bar matching docs/mockups/03_gameplay_london.jpg.
+ * Ornate metallic 4-socket Relic bar matching docs/mockups/03_gameplay_london.jpg.
  * Zero slot numbers, zero padlocks, zero caption labels beneath medallions.
+ * Pulses sequentially matching exact RelicTriggerEvent order!
  */
 @Composable
 fun OrnateRelicBar(
     equippedRelicIds: List<String>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lastRelicTriggers: List<RelicTriggerEvent> = emptyList(),
+    lastMoveId: Long = 0L,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val transition = rememberInfiniteTransition(label = "relicGlow")
     val glowAlpha by transition.animateFloat(
@@ -402,6 +424,22 @@ fun OrnateRelicBar(
         label = "glowAlpha"
     )
 
+    val slotPulses = remember { List(4) { Animatable(0f) } }
+    LaunchedEffect(lastMoveId) {
+        if (lastMoveId > 0L && lastRelicTriggers.isNotEmpty()) {
+            lastRelicTriggers.forEachIndexed { order, trigger ->
+                val slotIndex = equippedRelicIds.indexOf(trigger.relicId)
+                if (slotIndex in 0..3) {
+                    launch {
+                        delay(order * 160L)
+                        slotPulses[slotIndex].snapTo(1f)
+                        slotPulses[slotIndex].animateTo(0f, tween(340, easing = FastOutSlowInEasing))
+                    }
+                }
+            }
+        }
+    }
+
     val plaqueShape = RoundedCornerShape(14.dp)
 
     Box(
@@ -413,7 +451,7 @@ fun OrnateRelicBar(
                     listOf(Color(0xFFE0BA74), Color(0xFFA57C3F), Color(0xFF725228))
                 )
             )
-            .border(1.5.dp, LondonPalette.BrassLight.copy(alpha = 0.88f), plaqueShape)
+            .border(1.5.dp, theme.brassLight.copy(alpha = 0.88f), plaqueShape)
     ) {
         Box(
             modifier = Modifier
@@ -433,40 +471,52 @@ fun OrnateRelicBar(
         ) {
             repeat(4) { index ->
                 val relicId = equippedRelicIds.getOrNull(index)
+                val pulse = slotPulses[index].value
+                val scale = 1f + 0.26f * pulse
                 Box(
                     modifier = Modifier.size(56.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (relicId != null) {
-                        // Subtle pulsing golden halo behind equipped medallion
                         Canvas(modifier = Modifier.fillMaxSize()) {
+                            val haloAlpha = (0.65f * glowAlpha + 0.35f * pulse).coerceAtMost(1f)
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        LondonPalette.GoldPreviewCore.copy(alpha = 0.65f * glowAlpha),
-                                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.24f * glowAlpha),
+                                        theme.previewCore.copy(alpha = haloAlpha),
+                                        theme.previewGlow.copy(alpha = 0.28f * haloAlpha),
                                         Color.Transparent
                                     )
                                 ),
-                                radius = size.minDimension * 0.60f,
+                                radius = size.minDimension * (0.60f + 0.16f * pulse),
                                 blendMode = BlendMode.Plus
                             )
+                            if (pulse > 0.02f) {
+                                drawCircle(
+                                    color = Color.White.copy(alpha = 0.92f * pulse),
+                                    radius = size.minDimension * (0.46f + 0.22f * (1f - pulse)),
+                                    style = Stroke(width = 3.2f * pulse),
+                                    blendMode = BlendMode.Plus
+                                )
+                            }
                         }
                         Box(
                             modifier = Modifier
                                 .size(50.dp)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
                                 .shadow(6.dp, CircleShape)
                                 .clip(CircleShape)
-                                .border(2.dp, LondonPalette.BrassLight, CircleShape)
+                                .border(
+                                    width = if (pulse > 0.05f) 2.5.dp else 2.dp,
+                                    color = if (pulse > 0.05f) Color.White else theme.brassLight,
+                                    shape = CircleShape
+                                )
                         ) {
                             Image(
-                                painter = painterResource(
-                                    id = if (relicId == "big_ben_chime") {
-                                        R.drawable.relic_big_ben_chime
-                                    } else {
-                                        R.drawable.relic_big_ben_chime
-                                    }
-                                ),
+                                painter = painterResource(id = CityThemes.relicDrawableFor(relicId)),
                                 contentDescription = "Equipped Relic",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -478,7 +528,7 @@ fun OrnateRelicBar(
                             )
                         }
                     } else {
-                        // Clean recessed warm bronze-ivory empty socket (no numbers, no locks, no captions)
+                        // Clean recessed empty socket (no numbers, no locks, no captions)
                         Box(
                             modifier = Modifier
                                 .size(50.dp)
@@ -491,7 +541,7 @@ fun OrnateRelicBar(
                                 .border(
                                     width = 2.dp,
                                     brush = Brush.verticalGradient(
-                                        listOf(LondonPalette.BrassDark, LondonPalette.BrassLight.copy(alpha = 0.85f))
+                                        listOf(theme.brassDark, theme.brassLight.copy(alpha = 0.85f))
                                     ),
                                     shape = CircleShape
                                 )
@@ -514,7 +564,8 @@ fun EmbossedBrassActionButton(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonSize: Dp = 44.dp
+    buttonSize: Dp = 44.dp,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val contentAlpha = if (enabled) 1f else 0.42f
 
@@ -531,9 +582,9 @@ fun EmbossedBrassActionButton(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                LondonPalette.BrassLight.copy(alpha = contentAlpha),
-                                LondonPalette.BrassMid.copy(alpha = contentAlpha),
-                                LondonPalette.BrassDark.copy(alpha = contentAlpha)
+                                theme.brassLight.copy(alpha = contentAlpha),
+                                theme.brassMid.copy(alpha = contentAlpha),
+                                theme.brassDark.copy(alpha = contentAlpha)
                             )
                         )
                     )
@@ -547,7 +598,6 @@ fun EmbossedBrassActionButton(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                // Glossy dome specular highlight in top half
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -562,7 +612,7 @@ fun EmbossedBrassActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = LondonPalette.GoldText.copy(alpha = contentAlpha),
+                    tint = theme.goldText.copy(alpha = contentAlpha),
                     modifier = Modifier.size(buttonSize * 0.50f)
                 )
             }
@@ -572,13 +622,13 @@ fun EmbossedBrassActionButton(
                     modifier = Modifier
                         .size(16.dp)
                         .clip(CircleShape)
-                        .background(LondonPalette.BrassLight)
-                        .border(1.dp, LondonPalette.BrassDark, CircleShape),
+                        .background(theme.brassLight)
+                        .border(1.dp, theme.brassDark, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = chargesRemaining.toString(),
-                        color = LondonPalette.MahoganyInner,
+                        color = theme.frameInner,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -589,7 +639,7 @@ fun EmbossedBrassActionButton(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            color = LondonPalette.WarmCream.copy(alpha = contentAlpha),
+            color = theme.warmCream.copy(alpha = contentAlpha),
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.1.sp,
@@ -605,11 +655,106 @@ fun EmbossedBrassActionButton(
 }
 
 /**
- * Luminous drifting champagne-gold lantern motes & twinkling 4-point stars over bg_london.webp.
+ * Shared ornate bottom navigation bar for Home Hub, World Map, and Relic Codex.
  */
 @Composable
-fun LondonAmbientParticles(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "londonMotes")
+fun OrnateBottomNavBar(
+    currentTab: BottomNavTab,
+    onSelectTab: (BottomNavTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = listOf(
+        Triple(BottomNavTab.HOME, "HOME", Icons.Rounded.Home),
+        Triple(BottomNavTab.MAP, "MAP", Icons.Rounded.Public),
+        Triple(BottomNavTab.RELICS, "RELICS", Icons.Rounded.AutoAwesome)
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1F2B49).copy(alpha = 0.96f), Color(0xFF121A30))
+                )
+            )
+            .navigationBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF7C5C2E), Color(0xFFFFE9A8), Color(0xFF7C5C2E))
+                    )
+                )
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (tab, label, icon) ->
+                val selected = tab == currentTab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(
+                            if (selected) {
+                                Brush.verticalGradient(
+                                    listOf(Color(0x44FFE59A), Color.Transparent)
+                                )
+                            } else {
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                            }
+                        )
+                        .clickable { onSelectTab(tab) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (selected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth(0.55f)
+                                .height(3.dp)
+                                .background(Color(0xFFFFE59A), RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = if (selected) Color(0xFFFFECAF) else Color(0xFFB3A998),
+                            modifier = Modifier.size(23.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            color = if (selected) Color(0xFFFFECAF) else Color(0xFFB3A998),
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            letterSpacing = 1.4.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Multi-city ambient particle emitter (mist, sparkles, drifting autumn leaves, rising embers).
+ */
+@Composable
+fun LondonAmbientParticles(
+    modifier: Modifier = Modifier,
+    particleStyle: ParticleStyle = ParticleStyle.MIST,
+    theme: CityVisualTheme = CityThemes.LONDON
+) {
+    val transition = rememberInfiniteTransition(label = "cityParticles")
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -621,59 +766,105 @@ fun LondonAmbientParticles(modifier: Modifier = Modifier) {
     )
 
     Canvas(modifier = modifier) {
-        val count = 22
+        val count = when (particleStyle) {
+            ParticleStyle.SPARKLES -> 26
+            ParticleStyle.LEAVES -> 16
+            else -> 22
+        }
+
         for (i in 0 until count) {
             val seedX = ((i * 73 + 19) % 100) / 100f
             val baseY = ((i * 41 + 11) % 100) / 100f
-            val y = (baseY - phase * (0.24f + (i % 3) * 0.08f) + 2f) % 1f
-            val drift = kotlin.math.sin((phase * 6.28f + i).toDouble()).toFloat() * 14f
+            val speed = 0.24f + (i % 3) * 0.08f
+            val y = if (particleStyle == ParticleStyle.LEAVES) {
+                (baseY + phase * speed) % 1f
+            } else {
+                (baseY - phase * speed + 2f) % 1f
+            }
+            val drift = sin((phase * 6.28f + i).toDouble()).toFloat() * (if (particleStyle == ParticleStyle.LEAVES) 26f else 14f)
             val x = size.width * seedX + drift
-            val twinkle = 0.55f + 0.45f * kotlin.math.sin((phase * 12.56f + i * 1.7f).toDouble()).toFloat()
+            val center = Offset(x, size.height * y)
+            val twinkle = 0.55f + 0.45f * sin((phase * 12.56f + i * 1.7f).toDouble()).toFloat()
             val alpha = (0.22f + 0.34f * ((i % 4) / 3f)) * twinkle
             val radius = 1.8f + (i % 3) * 1.2f
-            val center = Offset(x, size.height * y)
 
-            drawCircle(
-                color = LondonPalette.GoldPreviewCore.copy(alpha = alpha * 0.65f),
-                radius = radius * 2.2f,
-                center = center,
-                blendMode = BlendMode.Plus
-            )
-            if (i % 3 == 0) {
-                val r = radius * 2.4f
-                val inner = r * 0.25f
-                val star = Path().apply {
-                    moveTo(center.x, center.y - r)
-                    lineTo(center.x + inner, center.y - inner)
-                    lineTo(center.x + r, center.y)
-                    lineTo(center.x + inner, center.y + inner)
-                    lineTo(center.x, center.y + r)
-                    lineTo(center.x - inner, center.y + inner)
-                    lineTo(center.x - r, center.y)
-                    lineTo(center.x - inner, center.y - inner)
-                    close()
+            when (particleStyle) {
+                ParticleStyle.LEAVES -> {
+                    val leafColor = if (i % 2 == 0) Color(0xFFF2B644) else Color(0xFFE07D38)
+                    val angle = (phase * 180f + i * 47f) % 360f
+                    withTransform({
+                        rotate(degrees = angle, pivot = center)
+                    }) {
+                        val leaf = Path().apply {
+                            moveTo(center.x, center.y - 7f)
+                            quadraticTo(center.x + 6f, center.y, center.x, center.y + 7f)
+                            quadraticTo(center.x - 6f, center.y, center.x, center.y - 7f)
+                            close()
+                        }
+                        drawPath(leaf, color = leafColor.copy(alpha = 0.58f))
+                    }
                 }
-                drawPath(
-                    path = star,
-                    color = Color.White.copy(alpha = alpha.coerceAtMost(0.88f)),
-                    blendMode = BlendMode.Plus
-                )
-            } else {
-                drawCircle(
-                    color = Color.White.copy(alpha = alpha.coerceAtMost(0.82f)),
-                    radius = radius,
-                    center = center,
-                    blendMode = BlendMode.Plus
-                )
-            }
-            if (i % 6 == 0) {
-                drawLine(
-                    color = LondonPalette.WarmCream.copy(alpha = 0.06f),
-                    start = Offset(x - 26f, center.y),
-                    end = Offset(x + 26f, center.y),
-                    strokeWidth = 10f,
-                    cap = StrokeCap.Round
-                )
+
+                ParticleStyle.EMBERS -> {
+                    val emberColor = if (i % 2 == 0) Color(0xFFFFB247) else Color(0xFFFF6D38)
+                    drawCircle(
+                        color = emberColor.copy(alpha = alpha * 0.72f),
+                        radius = radius * 2.3f,
+                        center = center,
+                        blendMode = BlendMode.Plus
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFE59E).copy(alpha = alpha.coerceAtMost(0.9f)),
+                        radius = radius * 0.9f,
+                        center = center,
+                        blendMode = BlendMode.Plus
+                    )
+                }
+
+                else -> {
+                    drawCircle(
+                        color = theme.previewCore.copy(alpha = alpha * 0.65f),
+                        radius = radius * 2.2f,
+                        center = center,
+                        blendMode = BlendMode.Plus
+                    )
+                    if (particleStyle == ParticleStyle.SPARKLES || i % 3 == 0) {
+                        val r = radius * 2.4f
+                        val inner = r * 0.25f
+                        val star = Path().apply {
+                            moveTo(center.x, center.y - r)
+                            lineTo(center.x + inner, center.y - inner)
+                            lineTo(center.x + r, center.y)
+                            lineTo(center.x + inner, center.y + inner)
+                            lineTo(center.x, center.y + r)
+                            lineTo(center.x - inner, center.y + inner)
+                            lineTo(center.x - r, center.y)
+                            lineTo(center.x - inner, center.y - inner)
+                            close()
+                        }
+                        drawPath(
+                            path = star,
+                            color = Color.White.copy(alpha = alpha.coerceAtMost(0.88f)),
+                            blendMode = BlendMode.Plus
+                        )
+                    } else {
+                        drawCircle(
+                            color = Color.White.copy(alpha = alpha.coerceAtMost(0.82f)),
+                            radius = radius,
+                            center = center,
+                            blendMode = BlendMode.Plus
+                        )
+                    }
+                    if (particleStyle == ParticleStyle.MIST && i % 6 == 0) {
+                        drawLine(
+                            color = theme.warmCream.copy(alpha = 0.06f),
+                            start = Offset(x - 26f, center.y),
+                            end = Offset(x + 26f, center.y),
+                            strokeWidth = 10f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                }
             }
         }
     }

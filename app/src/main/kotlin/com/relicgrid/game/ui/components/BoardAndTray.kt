@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -69,18 +70,17 @@ import com.relicgrid.engine.model.ClearPreview
 import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.GridPos
+import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
-import com.relicgrid.game.ui.theme.LondonPalette
+import com.relicgrid.game.ui.theme.CityThemes
+import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Interactive 8x8 mahogany-and-brass board coordinated with the sculpted 3-piece tray.
- * Supports BOTH:
- * - Thumb-lift drag-and-drop (~68dp vertical lift + magnetic snap + live Golden Clear Preview)
- * - Tap-piece → tap-cell accessibility fallback
+ * Interactive 8x8 architectural board coordinated with the sculpted 3-piece tray & 4 brass buttons.
  */
 @Composable
 fun PlayableBoardAndTray(
@@ -100,7 +100,9 @@ fun PlayableBoardAndTray(
     onSwap: () -> Unit,
     modifier: Modifier = Modifier,
     boardFrameSize: Dp? = null,
-    isCelebratingWin: Boolean = false
+    isCelebratingWin: Boolean = false,
+    secondaryCalloutText: String? = null,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val density = LocalDensity.current
     val baseThumbLiftPx = with(density) { 76.dp.toPx() }
@@ -120,7 +122,6 @@ fun PlayableBoardAndTray(
         label = "shimmer"
     )
 
-    // Snappy multi-axis punch, floating popup, and full line-clear shatter burst
     val shakeOffsetX = remember { Animatable(0f) }
     val shakeOffsetY = remember { Animatable(0f) }
     val popupProgress = remember { Animatable(0f) }
@@ -133,11 +134,17 @@ fun PlayableBoardAndTray(
         if (lastPopupId > 0L) {
             popupProgress.snapTo(0f)
             val event = state.lastMoveEvent
-            if (event != null && event.linesCleared >= 1) {
+            val hasLineClear = event != null && event.linesCleared >= 1
+            val hasExtraBlast = event != null && event.extraBlastedCells.isNotEmpty()
+            if (hasLineClear || hasExtraBlast) {
                 clearingRows = event.clearingRows
                 clearingCols = event.clearingCols
                 clearingCellColors = event.clearedCellColors
-                val punch = if (event.linesCleared >= 2) 11f else 6f
+                val punch = when {
+                    event.linesCleared >= 2 -> 11f
+                    event.linesCleared == 1 -> 6f
+                    else -> 4f
+                }
                 launch {
                     clearAnimProgress.snapTo(0f)
                     clearAnimProgress.animateTo(1f, tween(640, easing = LinearEasing))
@@ -151,7 +158,7 @@ fun PlayableBoardAndTray(
                     shakeOffsetY.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
                 }
             }
-            popupProgress.animateTo(1f, tween(850, easing = FastOutSlowInEasing))
+            popupProgress.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
     }
 
@@ -173,7 +180,6 @@ fun PlayableBoardAndTray(
         val localX = fingerInRoot.x - bounds.left
         val localY = (fingerInRoot.y - liftPx) - bounds.top
 
-        // Forgiving left/right/top tolerance; conservative bottom tolerance so dragging down to tray cancels cleanly
         if (localX < -cellSize * 0.55f || localX > bounds.width + cellSize * 0.55f) return null
         if (localY < -cellSize * 0.55f || localY > bounds.height + cellSize * 0.35f) return null
 
@@ -200,7 +206,6 @@ fun PlayableBoardAndTray(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Carved mahogany & antique-brass 8x8 Board Frame
             val boardSizeModifier = if (boardFrameSize != null) {
                 Modifier.size(boardFrameSize)
             } else {
@@ -220,10 +225,10 @@ fun PlayableBoardAndTray(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                LondonPalette.BrassLight,
+                                theme.brassLight,
                                 Color.White.copy(alpha = 0.88f),
-                                LondonPalette.BrassMid,
-                                LondonPalette.BrassDark
+                                theme.brassMid,
+                                theme.brassDark
                             ),
                             start = Offset(shimmerPhase * 1200f - 400f, 0f),
                             end = Offset(shimmerPhase * 1200f + 220f, 460f)
@@ -233,7 +238,7 @@ fun PlayableBoardAndTray(
                     .clip(RoundedCornerShape(11.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(LondonPalette.MahoganyOuter, LondonPalette.MahoganyMid, LondonPalette.MahoganyInner)
+                            listOf(theme.frameOuter, theme.frameMid, theme.frameInner)
                         )
                     )
                     .padding(8.dp)
@@ -243,7 +248,7 @@ fun PlayableBoardAndTray(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(LondonPalette.MahoganyInner)
+                        .background(theme.frameInner)
                         .onGloballyPositioned { coords ->
                             boardBoundsInRoot = coords.boundsInRoot()
                         }
@@ -266,12 +271,25 @@ fun PlayableBoardAndTray(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val cellSize = size.width / BoardState.BOARD_SIZE.toFloat()
 
-                        // Layer A: Recessed empty slots with subtle geometric etching
+                        // Layer A: Recessed empty slots with city-tinted filigree
                         for (r in 0 until BoardState.BOARD_SIZE) {
                             for (c in 0 until BoardState.BOARD_SIZE) {
                                 drawEmptyBoardCell(
                                     topLeft = Offset(c * cellSize, r * cellSize),
-                                    size = cellSize
+                                    size = cellSize,
+                                    theme = theme
+                                )
+                            }
+                        }
+
+                        // Layer A2: Unoccupied special tiles (e.g. Paris Starlight stars — zero text)
+                        for ((pos, type) in state.specialTiles) {
+                            if (type == SpecialTileType.STARLIGHT && state.board.cellAt(pos.row, pos.col) == null) {
+                                drawStarlightTile(
+                                    topLeft = Offset(pos.col * cellSize, pos.row * cellSize),
+                                    size = cellSize,
+                                    shimmerPhase = shimmerPhase,
+                                    theme = theme
                                 )
                             }
                         }
@@ -283,12 +301,12 @@ fun PlayableBoardAndTray(
                                 drawGemBlock(
                                     topLeft = Offset(c * cellSize, r * cellSize),
                                     size = cellSize,
-                                    style = LondonPalette.styleFor(blockColor)
+                                    style = theme.styleFor(blockColor)
                                 )
                             }
                         }
 
-                        // Layer B2: Sweeping plasma ribbons, starbursts, domino pop & jewel shard shatter
+                        // Layer B2: Dazzling line-clear & secondary blast burst VFX
                         val burstProgress = clearAnimProgress.value
                         if (burstProgress < 0.995f) {
                             drawLineClearBurst(
@@ -298,7 +316,8 @@ fun PlayableBoardAndTray(
                                 clearingCols = clearingCols,
                                 clearedCellColors = clearingCellColors,
                                 progress = burstProgress,
-                                shimmerPhase = shimmerPhase
+                                shimmerPhase = shimmerPhase,
+                                theme = theme
                             )
                         }
 
@@ -307,7 +326,7 @@ fun PlayableBoardAndTray(
                         val previewIdx = draggingTrayIndex ?: selectedTrayIndex
                         val previewPiece = previewIdx?.let { state.tray.getOrNull(it) }
                         if (activePreview != null && activePreview.isValid && previewPiece != null) {
-                            val ghostStyle = LondonPalette.styleFor(previewPiece.color)
+                            val ghostStyle = theme.styleFor(previewPiece.color)
                             for (pos in activePreview.placedCells) {
                                 drawGemBlock(
                                     topLeft = Offset(pos.col * cellSize, pos.row * cellSize),
@@ -322,13 +341,15 @@ fun PlayableBoardAndTray(
                             for (row in activePreview.clearingRows) {
                                 drawGoldenClearBeam(
                                     rect = Rect(0f, row * cellSize, size.width, (row + 1) * cellSize),
-                                    shimmerPhase = shimmerPhase
+                                    shimmerPhase = shimmerPhase,
+                                    theme = theme
                                 )
                             }
                             for (col in activePreview.clearingCols) {
                                 drawGoldenClearBeam(
                                     rect = Rect(col * cellSize, 0f, (col + 1) * cellSize, size.height),
-                                    shimmerPhase = shimmerPhase
+                                    shimmerPhase = shimmerPhase,
+                                    theme = theme
                                 )
                             }
                         }
@@ -339,9 +360,9 @@ fun PlayableBoardAndTray(
                             drawRoundRect(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        LondonPalette.GoldPreviewCore.copy(alpha = 0.92f * pulse),
-                                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.85f),
-                                        LondonPalette.GoldPreviewCore.copy(alpha = 0.92f * pulse)
+                                        theme.previewCore.copy(alpha = 0.92f * pulse),
+                                        theme.previewGlow.copy(alpha = 0.85f),
+                                        theme.previewCore.copy(alpha = 0.92f * pulse)
                                     ),
                                     start = Offset.Zero,
                                     end = Offset(size.width, size.height)
@@ -353,8 +374,8 @@ fun PlayableBoardAndTray(
                             drawRect(
                                 brush = Brush.radialGradient(
                                     colors = listOf(
-                                        LondonPalette.GoldPreviewCore.copy(alpha = 0.22f * pulse),
-                                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.08f * pulse),
+                                        theme.previewCore.copy(alpha = 0.22f * pulse),
+                                        theme.previewGlow.copy(alpha = 0.08f * pulse),
                                         Color.Transparent
                                     ),
                                     center = Offset(size.width / 2f, size.height / 2f),
@@ -369,7 +390,7 @@ fun PlayableBoardAndTray(
                                 val sy = size.height * (1f - t)
                                 val r = 2.6f + 3.4f * sin(t * PI).toFloat()
                                 drawCircle(
-                                    color = LondonPalette.GoldPreviewCore.copy(alpha = 0.9f * sin(t * PI).toFloat()),
+                                    color = theme.previewCore.copy(alpha = 0.9f * sin(t * PI).toFloat()),
                                     radius = r,
                                     center = Offset(sx, sy),
                                     blendMode = BlendMode.Plus
@@ -378,11 +399,10 @@ fun PlayableBoardAndTray(
                         }
                     }
 
-                    // Corner brass brackets for authentic ornate frame detail
-                    CornerBracketsOverlay(modifier = Modifier.fillMaxSize())
+                    CornerBracketsOverlay(modifier = Modifier.fillMaxSize(), theme = theme)
                 }
 
-                // Floating score popup on move with snappy pop-in scale
+                // Floating score popup + Relic/Twist secondary callout
                 if (lastPopupText != null && popupProgress.value < 0.99f) {
                     val p = popupProgress.value
                     val alpha = (1f - p).coerceIn(0f, 1f)
@@ -392,7 +412,7 @@ fun PlayableBoardAndTray(
                     } else {
                         1.2f - ((p - 0.18f) / 0.82f).coerceIn(0f, 1f) * 0.2f
                     }
-                    Box(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset { IntOffset(0, liftY) }
@@ -400,11 +420,12 @@ fun PlayableBoardAndTray(
                                 this.alpha = alpha
                                 scaleX = popScale
                                 scaleY = popScale
-                            }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = lastPopupText,
-                            color = LondonPalette.GoldPreviewCore,
+                            color = theme.previewCore,
                             fontSize = 26.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
@@ -416,13 +437,31 @@ fun PlayableBoardAndTray(
                                 )
                             )
                         )
+                        if (!secondaryCalloutText.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = secondaryCalloutText,
+                                color = theme.brassLight,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.1.sp,
+                                textAlign = TextAlign.Center,
+                                style = TextStyle(
+                                    shadow = Shadow(
+                                        color = Color(0xEE0A0D16),
+                                        offset = Offset(0f, 2f),
+                                        blurRadius = 6f
+                                    )
+                                )
+                            )
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Sculpted 3-Piece Brass-Pedestal Tray with UNDO / SWAP straddling bottom edge
+            // Sculpted 3-Piece Tray with UNDO / ROTATE / MIRROR / SWAP straddling bottom edge
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -438,18 +477,17 @@ fun PlayableBoardAndTray(
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFF7D5E40).copy(alpha = 0.86f), Color(0xFF513B2A).copy(alpha = 0.90f))
+                                listOf(theme.trayTop.copy(alpha = 0.86f), theme.trayBottom.copy(alpha = 0.90f))
                             )
                         )
                         .border(
                             width = 1.5.dp,
                             brush = Brush.verticalGradient(
-                                listOf(LondonPalette.BrassLight.copy(alpha = 0.88f), LondonPalette.BrassDark)
+                                listOf(theme.brassLight.copy(alpha = 0.88f), theme.brassDark)
                             ),
                             shape = RoundedCornerShape(16.dp)
                         )
                 ) {
-                    // Subtle glossy highlight along top edge of tray
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -477,6 +515,7 @@ fun PlayableBoardAndTray(
                                 piece = piece,
                                 isSelected = isSelected,
                                 isDragging = isDragging,
+                                theme = theme,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxSize()
@@ -563,7 +602,8 @@ fun PlayableBoardAndTray(
                         chargesRemaining = state.freeUndosRemaining,
                         enabled = state.canUndo,
                         onClick = onUndo,
-                        buttonSize = 44.dp
+                        buttonSize = 44.dp,
+                        theme = theme
                     )
                     EmbossedBrassActionButton(
                         icon = Icons.Rounded.RotateRight,
@@ -571,7 +611,8 @@ fun PlayableBoardAndTray(
                         chargesRemaining = 0,
                         enabled = canTransformPiece,
                         onClick = onRotatePiece,
-                        buttonSize = 44.dp
+                        buttonSize = 44.dp,
+                        theme = theme
                     )
                     EmbossedBrassActionButton(
                         icon = Icons.Rounded.Flip,
@@ -579,7 +620,8 @@ fun PlayableBoardAndTray(
                         chargesRemaining = 0,
                         enabled = canTransformPiece,
                         onClick = onMirrorPiece,
-                        buttonSize = 44.dp
+                        buttonSize = 44.dp,
+                        theme = theme
                     )
                     EmbossedBrassActionButton(
                         icon = Icons.Rounded.SwapHoriz,
@@ -587,13 +629,13 @@ fun PlayableBoardAndTray(
                         chargesRemaining = state.freeSwapsRemaining,
                         enabled = state.canSwap,
                         onClick = onSwap,
-                        buttonSize = 44.dp
+                        buttonSize = 44.dp,
+                        theme = theme
                     )
                 }
             }
         }
 
-        // Floating dragged piece rendered cleanly above dynamic thumb-lift offset without affecting layout bounds
         val dragIdx = draggingTrayIndex
         val draggedPiece = dragIdx?.let { state.tray.getOrNull(it) }
         if (draggedPiece != null && !draggedPiece.isPlaced && boardBoundsInRoot.width > 0f) {
@@ -604,7 +646,7 @@ fun PlayableBoardAndTray(
                 val pieceH = draggedPiece.shape.height * cellSize
                 val topLeftX = dragFingerInRoot.x - containerOriginInRoot.x - pieceW / 2f
                 val topLeftY = dragFingerInRoot.y - containerOriginInRoot.y - liftPx - pieceH / 2f
-                val style = LondonPalette.styleFor(draggedPiece.color)
+                val style = theme.styleFor(draggedPiece.color)
 
                 for (cell in draggedPiece.shape.cells) {
                     drawGemBlock(
@@ -624,6 +666,7 @@ private fun TrayPedestalSlot(
     piece: TrayPiece,
     isSelected: Boolean,
     isDragging: Boolean,
+    theme: CityVisualTheme,
     modifier: Modifier = Modifier
 ) {
     val pedestalShape = RoundedCornerShape(10.dp)
@@ -632,18 +675,17 @@ private fun TrayPedestalSlot(
             .clip(pedestalShape)
             .background(
                 if (isSelected) {
-                    Brush.verticalGradient(listOf(Color(0xFF7D5C32), Color(0xFF4F371D)))
+                    Brush.verticalGradient(listOf(theme.trayTop, theme.trayBottom))
                 } else {
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                 }
             )
             .then(
-                if (isSelected) Modifier.border(1.8.dp, LondonPalette.GoldPreviewCore, pedestalShape)
+                if (isSelected) Modifier.border(1.8.dp, theme.previewCore, pedestalShape)
                 else Modifier
             ),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Sculpted champagne-brass pedestal shelf
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
@@ -651,11 +693,9 @@ private fun TrayPedestalSlot(
                 .padding(bottom = 2.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFFE0BC78), Color(0xFF8C693B))
-                    )
+                    Brush.verticalGradient(listOf(theme.pedestalTop, theme.pedestalBottom))
                 )
-                .border(0.8.dp, LondonPalette.BrassLight.copy(alpha = 0.65f), RoundedCornerShape(5.dp))
+                .border(0.8.dp, theme.brassLight.copy(alpha = 0.65f), RoundedCornerShape(5.dp))
         )
 
         if (!piece.isPlaced && !isDragging) {
@@ -668,7 +708,7 @@ private fun TrayPedestalSlot(
                 val cellSize = (size.minDimension / maxDim.toFloat()).coerceAtMost(size.minDimension / 3f)
                 val offsetX = (size.width - piece.shape.width * cellSize) / 2f
                 val offsetY = (size.height - piece.shape.height * cellSize) * 0.65f
-                val style = LondonPalette.styleFor(piece.color)
+                val style = theme.styleFor(piece.color)
 
                 for (cell in piece.shape.cells) {
                     drawGemBlock(
@@ -683,21 +723,20 @@ private fun TrayPedestalSlot(
 }
 
 @Composable
-private fun CornerBracketsOverlay(modifier: Modifier = Modifier) {
+private fun CornerBracketsOverlay(
+    modifier: Modifier = Modifier,
+    theme: CityVisualTheme = CityThemes.LONDON
+) {
     Canvas(modifier = modifier) {
         val len = 18f
         val stroke = 3f
-        val c = LondonPalette.BrassLight.copy(alpha = 0.85f)
-        // Top-left
+        val c = theme.brassLight.copy(alpha = 0.85f)
         drawLine(c, Offset(0f, 0f), Offset(len, 0f), stroke)
         drawLine(c, Offset(0f, 0f), Offset(0f, len), stroke)
-        // Top-right
         drawLine(c, Offset(size.width, 0f), Offset(size.width - len, 0f), stroke)
         drawLine(c, Offset(size.width, 0f), Offset(size.width, len), stroke)
-        // Bottom-left
         drawLine(c, Offset(0f, size.height), Offset(len, size.height), stroke)
         drawLine(c, Offset(0f, size.height), Offset(0f, size.height - len), stroke)
-        // Bottom-right
         drawLine(c, Offset(size.width, size.height), Offset(size.width - len, size.height), stroke)
         drawLine(c, Offset(size.width, size.height), Offset(size.width, size.height - len), stroke)
     }

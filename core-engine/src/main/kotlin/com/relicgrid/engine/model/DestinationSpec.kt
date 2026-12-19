@@ -72,7 +72,9 @@ data class DestinationSpec(
     val landmarkStyle: LandmarkId,
     val particleStyle: ParticleStyle,
     val boardModifier: StageModifier,
-    val signatureRelicId: String
+    val signatureRelicId: String,
+    val twistTitle: String = "",
+    val twistDescription: String = ""
 ) {
     /** Formatted capsule displayed beneath the city name (never contains stage numbers). */
     val tierCapsule: String get() = "${continent.label} · ${difficulty.label}"
@@ -86,11 +88,262 @@ object DestinationCatalog {
         continent = Continent.EUROPE,
         difficulty = DifficultyTier.EASY,
         routeOrder = 1,
-        mapPosition = MapPoint(0.11f, 0.27f),
+        mapPosition = MapPoint(0.045f, 0.360f),
         targetScore = 5000,
         landmarkStyle = LandmarkId.LONDON,
         particleStyle = ParticleStyle.MIST,
         boardModifier = StageModifier.NONE,
-        signatureRelicId = "big_ben_chime"
+        signatureRelicId = "big_ben_chime",
+        twistTitle = "Classic Grid",
+        twistDescription = "Clean 8×8 board with golden clear previews"
     )
+
+    val PARIS = DestinationSpec(
+        id = "paris",
+        displayName = "PARIS",
+        country = "France",
+        continent = Continent.EUROPE,
+        difficulty = DifficultyTier.EASY,
+        routeOrder = 2,
+        mapPosition = MapPoint(0.068f, 0.415f),
+        targetScore = 7000,
+        landmarkStyle = LandmarkId.PARIS,
+        particleStyle = ParticleStyle.SPARKLES,
+        boardModifier = StageModifier.STARLIGHT_CELLS,
+        signatureRelicId = "eiffel_spire",
+        twistTitle = "Starlight Cells",
+        twistDescription = "Clear through glowing stars for ×1.5 flare"
+    )
+
+    val BERLIN = DestinationSpec(
+        id = "berlin",
+        displayName = "BERLIN",
+        country = "Germany",
+        continent = Continent.EUROPE,
+        difficulty = DifficultyTier.EASY,
+        routeOrder = 3,
+        mapPosition = MapPoint(0.095f, 0.355f),
+        targetScore = 9500,
+        landmarkStyle = LandmarkId.BERLIN,
+        particleStyle = ParticleStyle.SPARKLES,
+        boardModifier = StageModifier.ARCHWAY_BONUS,
+        signatureRelicId = "brandenburg_keystone",
+        twistTitle = "Archway Bonus",
+        twistDescription = "Clearing top or bottom row grants +120"
+    )
+
+    val WARSAW = DestinationSpec(
+        id = "warsaw",
+        displayName = "WARSAW",
+        country = "Poland",
+        continent = Continent.EUROPE,
+        difficulty = DifficultyTier.EASY,
+        routeOrder = 4,
+        mapPosition = MapPoint(0.125f, 0.360f),
+        targetScore = 12500,
+        landmarkStyle = LandmarkId.WARSAW,
+        particleStyle = ParticleStyle.LEAVES,
+        boardModifier = StageModifier.MERMAID_SHIELD,
+        signatureRelicId = "warsaw_amber",
+        twistTitle = "Mermaid Shield",
+        twistDescription = "+1 extra free Undo & ×1.25 multi-line clears"
+    )
+
+    val ISTANBUL = DestinationSpec(
+        id = "istanbul",
+        displayName = "ISTANBUL",
+        country = "Türkiye",
+        continent = Continent.EUROPE,
+        difficulty = DifficultyTier.EASY,
+        routeOrder = 5,
+        mapPosition = MapPoint(0.158f, 0.435f),
+        targetScore = 16000,
+        landmarkStyle = LandmarkId.ISTANBUL,
+        particleStyle = ParticleStyle.EMBERS,
+        boardModifier = StageModifier.CROSS_BRIDGE,
+        signatureRelicId = "bosphorus_compass",
+        twistTitle = "Two-Continents Cross",
+        twistDescription = "Clearing row + column together scores ×2"
+    )
+
+    val BAKU = DestinationSpec(
+        id = "baku",
+        displayName = "BAKU",
+        country = "Azerbaijan",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 6,
+        mapPosition = MapPoint(0.215f, 0.435f),
+        targetScore = 20000,
+        landmarkStyle = LandmarkId.BAKU,
+        particleStyle = ParticleStyle.EMBERS,
+        boardModifier = StageModifier.EMBER_CELLS,
+        signatureRelicId = "flame_tower_beacon",
+        twistTitle = "Land of Fire Embers",
+        twistDescription = "Ember clears scorch adjacent cells"
+    )
+
+    val NEW_DELHI = DestinationSpec(
+        id = "new_delhi",
+        displayName = "NEW DELHI",
+        country = "India",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 7,
+        mapPosition = MapPoint(0.285f, 0.515f),
+        targetScore = 24500,
+        landmarkStyle = LandmarkId.NEW_DELHI,
+        particleStyle = ParticleStyle.LANTERNS,
+        boardModifier = StageModifier.DIYA_LAMPS,
+        signatureRelicId = "lotus_medallion",
+        twistTitle = "Festival Lamps",
+        twistDescription = "Light 3 Diya lamps for a +350 burst"
+    )
+
+    val BEIJING = DestinationSpec(
+        id = "beijing",
+        displayName = "BEIJING",
+        country = "China",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 8,
+        mapPosition = MapPoint(0.390f, 0.425f),
+        targetScore = 29500,
+        landmarkStyle = LandmarkId.BEIJING,
+        particleStyle = ParticleStyle.LANTERNS,
+        boardModifier = StageModifier.DRAGON_LINE,
+        signatureRelicId = "jade_dragon_seal",
+        twistTitle = "Dragon Line",
+        twistDescription = "Every 5th turn gilds a ×2 line"
+    )
+
+    val HANOI = DestinationSpec(
+        id = "hanoi",
+        displayName = "HANOI",
+        country = "Vietnam",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 9,
+        mapPosition = MapPoint(0.375f, 0.555f),
+        targetScore = 35000,
+        landmarkStyle = LandmarkId.HANOI,
+        particleStyle = ParticleStyle.MIST,
+        boardModifier = StageModifier.LANTERN_CHAIN,
+        signatureRelicId = "hoan_kiem_lantern",
+        twistTitle = "Lantern Chain",
+        twistDescription = "Clear streaks ramp 20% faster"
+    )
+
+    val BALI = DestinationSpec(
+        id = "bali",
+        displayName = "BALI",
+        country = "Indonesia",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 10,
+        mapPosition = MapPoint(0.405f, 0.675f),
+        targetScore = 41000,
+        landmarkStyle = LandmarkId.BALI,
+        particleStyle = ParticleStyle.PETALS,
+        boardModifier = StageModifier.TIDAL_WAVE,
+        signatureRelicId = "tidal_totem",
+        twistTitle = "Tidal Wave",
+        twistDescription = "3+ line clears wash away 3 crowded cells"
+    )
+
+    val EGYPT = DestinationSpec(
+        id = "egypt",
+        displayName = "EGYPT",
+        country = "Egypt",
+        continent = Continent.AFRICA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 11,
+        mapPosition = MapPoint(0.158f, 0.515f),
+        targetScore = 48000,
+        landmarkStyle = LandmarkId.EGYPT,
+        particleStyle = ParticleStyle.SAND,
+        boardModifier = StageModifier.PHARAOH_STONES,
+        signatureRelicId = "scarab_seal",
+        twistTitle = "Pharaoh Stones",
+        twistDescription = "Clear carved stones for +150 each"
+    )
+
+    val TOKYO = DestinationSpec(
+        id = "tokyo",
+        displayName = "TOKYO",
+        country = "Japan",
+        continent = Continent.ASIA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 12,
+        mapPosition = MapPoint(0.468f, 0.445f),
+        targetScore = 56000,
+        landmarkStyle = LandmarkId.TOKYO,
+        particleStyle = ParticleStyle.PETALS,
+        boardModifier = StageModifier.NEON_OVERDRIVE,
+        signatureRelicId = "sakura_katana",
+        twistTitle = "Neon Overdrive",
+        twistDescription = "Full-tray clear streak triggers ×2"
+    )
+
+    val LOS_ANGELES = DestinationSpec(
+        id = "los_angeles",
+        displayName = "LOS ANGELES",
+        country = "United States",
+        continent = Continent.AMERICA,
+        difficulty = DifficultyTier.HARD,
+        routeOrder = 13,
+        mapPosition = MapPoint(0.768f, 0.470f),
+        targetScore = 66000,
+        landmarkStyle = LandmarkId.LOS_ANGELES,
+        particleStyle = ParticleStyle.SPARKLES,
+        boardModifier = StageModifier.SPOTLIGHT_PRESSURE,
+        signatureRelicId = "golden_reel",
+        twistTitle = "Spotlight Pressure",
+        twistDescription = "Obstacle blocks & ×2.5 spotlight tiles"
+    )
+
+    val NEW_YORK = DestinationSpec(
+        id = "new_york",
+        displayName = "NEW YORK",
+        country = "United States",
+        continent = Continent.AMERICA,
+        difficulty = DifficultyTier.HARD,
+        routeOrder = 14,
+        mapPosition = MapPoint(0.888f, 0.430f),
+        targetScore = 78000,
+        landmarkStyle = LandmarkId.NEW_YORK,
+        particleStyle = ParticleStyle.FIREWORKS,
+        boardModifier = StageModifier.FINALE_RUSH,
+        signatureRelicId = "liberty_crown",
+        twistTitle = "Grand Finale Rush",
+        twistDescription = "Rotating golden line & high combo ceiling"
+    )
+
+    val ALL: List<DestinationSpec> = listOf(
+        LONDON,
+        PARIS,
+        BERLIN,
+        WARSAW,
+        ISTANBUL,
+        BAKU,
+        NEW_DELHI,
+        BEIJING,
+        HANOI,
+        BALI,
+        EGYPT,
+        TOKYO,
+        LOS_ANGELES,
+        NEW_YORK
+    )
+
+    val EUROPE_EASY: List<DestinationSpec> = listOf(LONDON, PARIS, BERLIN, WARSAW, ISTANBUL)
+
+    val PLAYABLE_M2_IDS: Set<String> = setOf("london", "paris", "berlin", "warsaw", "istanbul")
+
+    fun byId(id: String): DestinationSpec = ALL.firstOrNull { it.id == id } ?: LONDON
+
+    fun nextAfter(id: String): DestinationSpec? {
+        val idx = ALL.indexOfFirst { it.id == id }
+        return if (idx in 0 until ALL.lastIndex) ALL[idx + 1] else null
+    }
 }

@@ -13,8 +13,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.GridPos
+import com.relicgrid.game.ui.theme.CityThemes
+import com.relicgrid.game.ui.theme.CityVisualTheme
 import com.relicgrid.game.ui.theme.GemBlockStyle
-import com.relicgrid.game.ui.theme.LondonPalette
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -22,7 +23,11 @@ import kotlin.math.sin
 /**
  * Draws a luminous recessed board slot with top inner glass edge and golden diamond filigree.
  */
-fun DrawScope.drawEmptyBoardCell(topLeft: Offset, size: Float) {
+fun DrawScope.drawEmptyBoardCell(
+    topLeft: Offset,
+    size: Float,
+    theme: CityVisualTheme = CityThemes.LONDON
+) {
     val inset = size * 0.04f
     val cellSize = size - inset * 2f
     val x = topLeft.x + inset
@@ -31,7 +36,7 @@ fun DrawScope.drawEmptyBoardCell(topLeft: Offset, size: Float) {
 
     drawRoundRect(
         brush = Brush.verticalGradient(
-            colors = listOf(LondonPalette.EmptyCellBottom, LondonPalette.EmptyCellTop),
+            colors = listOf(theme.emptyCellBottom, theme.emptyCellTop),
             startY = y,
             endY = y + cellSize
         ),
@@ -41,7 +46,7 @@ fun DrawScope.drawEmptyBoardCell(topLeft: Offset, size: Float) {
     )
 
     drawRoundRect(
-        color = LondonPalette.EmptyCellBorder.copy(alpha = 0.72f),
+        color = theme.emptyCellBorder.copy(alpha = 0.72f),
         topLeft = Offset(x, y),
         size = Size(cellSize, cellSize),
         cornerRadius = corner,
@@ -69,8 +74,62 @@ fun DrawScope.drawEmptyBoardCell(topLeft: Offset, size: Float) {
     }
     drawPath(
         path = motif,
-        color = LondonPalette.BrassLight.copy(alpha = 0.28f),
+        color = theme.brassLight.copy(alpha = 0.28f),
         style = Stroke(width = 1.1f)
+    )
+}
+
+/**
+ * Renders a luminous pulsing Paris Starlight cell purely via additive stars (zero text overlay).
+ */
+fun DrawScope.drawStarlightTile(
+    topLeft: Offset,
+    size: Float,
+    shimmerPhase: Float,
+    theme: CityVisualTheme = CityThemes.PARIS
+) {
+    val cx = topLeft.x + size / 2f
+    val cy = topLeft.y + size / 2f
+    val pulse = 0.70f + 0.30f * sin(shimmerPhase * 2f * PI).toFloat()
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                theme.previewCore.copy(alpha = 0.42f * pulse),
+                theme.previewGlow.copy(alpha = 0.18f * pulse),
+                Color.Transparent
+            ),
+            center = Offset(cx, cy),
+            radius = size * 0.56f
+        ),
+        radius = size * 0.56f,
+        center = Offset(cx, cy),
+        blendMode = BlendMode.Plus
+    )
+
+    drawRoundRect(
+        color = theme.previewCore.copy(alpha = 0.55f * pulse),
+        topLeft = Offset(topLeft.x + size * 0.10f, topLeft.y + size * 0.10f),
+        size = Size(size * 0.80f, size * 0.80f),
+        cornerRadius = CornerRadius(size * 0.14f, size * 0.14f),
+        style = Stroke(width = 1.8f),
+        blendMode = BlendMode.Plus
+    )
+
+    val outer = size * (0.28f + 0.06f * pulse)
+    drawFourPointStar(
+        center = Offset(cx, cy),
+        outerRadius = outer,
+        color = Color.White,
+        alpha = 0.92f * pulse,
+        rotationDeg = shimmerPhase * 36f
+    )
+    drawFourPointStar(
+        center = Offset(cx, cy),
+        outerRadius = outer * 0.70f,
+        color = theme.previewCore,
+        alpha = 0.85f * pulse,
+        rotationDeg = shimmerPhase * 36f + 45f
     )
 }
 
@@ -135,7 +194,6 @@ fun DrawScope.drawGemBlock(
         )
     }
 
-    // Outer border base
     drawRoundRect(
         color = style.darkFacet.copy(alpha = alpha),
         topLeft = Offset(x, y),
@@ -143,7 +201,6 @@ fun DrawScope.drawGemBlock(
         cornerRadius = corner
     )
 
-    // Top bright bevel facet
     val topFacet = Path().apply {
         moveTo(x, y)
         lineTo(x + s, y)
@@ -153,7 +210,6 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(topFacet, color = style.lightFacet.copy(alpha = 0.96f * alpha))
 
-    // Left medium-bright bevel facet
     val leftFacet = Path().apply {
         moveTo(x, y)
         lineTo(x + bevel, y + bevel)
@@ -163,7 +219,6 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(leftFacet, color = style.lightFacet.copy(alpha = 0.64f * alpha))
 
-    // Right shadow bevel facet
     val rightFacet = Path().apply {
         moveTo(x + s, y)
         lineTo(x + s, y + s)
@@ -173,7 +228,6 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(rightFacet, color = style.darkFacet.copy(alpha = 0.78f * alpha))
 
-    // Bottom deep shadow bevel facet
     val bottomFacet = Path().apply {
         moveTo(x, y + s)
         lineTo(x + bevel, y + s - bevel)
@@ -183,7 +237,6 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(bottomFacet, color = style.borderColor.copy(alpha = 0.85f * alpha))
 
-    // Center jewel face with radial inner glow
     val faceSize = s - bevel * 2f
     val fx = x + bevel
     val fy = y + bevel
@@ -200,7 +253,6 @@ fun DrawScope.drawGemBlock(
         size = Size(faceSize, faceSize)
     )
 
-    // Lower-right crystal caustic bounce glow
     drawRect(
         brush = Brush.radialGradient(
             colors = listOf(
@@ -216,7 +268,6 @@ fun DrawScope.drawGemBlock(
         blendMode = BlendMode.Plus
     )
 
-    // Luminous glossy diagonal sheen across top-left corner of jewel face
     val gloss = Path().apply {
         moveTo(fx, fy)
         lineTo(fx + faceSize * 0.88f, fy)
@@ -235,7 +286,6 @@ fun DrawScope.drawGemBlock(
         )
     )
 
-    // Crisp rim outline
     drawRoundRect(
         color = style.borderColor.copy(alpha = 0.82f * alpha),
         topLeft = Offset(x, y),
@@ -244,7 +294,6 @@ fun DrawScope.drawGemBlock(
         style = Stroke(width = 1.4f)
     )
 
-    // Subtle top specular glint line
     drawLine(
         color = Color.White.copy(alpha = 0.62f * alpha),
         start = Offset(x + bevel * 0.75f, y + s * 0.06f),
@@ -252,7 +301,6 @@ fun DrawScope.drawGemBlock(
         strokeWidth = (s * 0.036f).coerceAtLeast(1.2f)
     )
 
-    // Miniature crisp 4-point sparkle glint on top-left bevel corner
     drawFourPointStar(
         center = Offset(x + bevel * 0.9f, y + bevel * 0.9f),
         outerRadius = (s * 0.14f).coerceAtLeast(3.2f),
@@ -268,19 +316,19 @@ fun DrawScope.drawGemBlock(
 fun DrawScope.drawGoldenClearBeam(
     rect: Rect,
     shimmerPhase: Float,
-    intensity: Float = 1f
+    intensity: Float = 1f,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val k = intensity.coerceIn(0f, 1f)
     if (k <= 0.001f) return
     val pulse = 0.74f + 0.26f * sin(shimmerPhase * 2f * PI).toFloat()
 
-    // Soft outer additive glow
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                LondonPalette.GoldPreviewGlow.copy(alpha = 0.38f * pulse * k),
-                LondonPalette.GoldPreviewCore.copy(alpha = 0.26f * pulse * k),
-                LondonPalette.GoldPreviewGlow.copy(alpha = 0.38f * pulse * k)
+                theme.previewGlow.copy(alpha = 0.38f * pulse * k),
+                theme.previewCore.copy(alpha = 0.26f * pulse * k),
+                theme.previewGlow.copy(alpha = 0.38f * pulse * k)
             ),
             startY = rect.top,
             endY = rect.bottom
@@ -291,13 +339,12 @@ fun DrawScope.drawGoldenClearBeam(
         blendMode = BlendMode.Plus
     )
 
-    // Crisp luminous golden frame border
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                LondonPalette.GoldPreviewCore.copy(alpha = 0.98f * pulse * k),
-                LondonPalette.GoldPreviewGlow.copy(alpha = 0.98f * k),
-                LondonPalette.GoldPreviewCore.copy(alpha = 0.98f * pulse * k)
+                theme.previewCore.copy(alpha = 0.98f * pulse * k),
+                theme.previewGlow.copy(alpha = 0.98f * k),
+                theme.previewCore.copy(alpha = 0.98f * pulse * k)
             ),
             start = rect.topLeft,
             end = rect.bottomRight
@@ -309,7 +356,6 @@ fun DrawScope.drawGoldenClearBeam(
         blendMode = BlendMode.Plus
     )
 
-    // Sparkling star motes travelling along the line
     val sparkCount = 6
     val horizontal = rect.width >= rect.height
     for (i in 0 until sparkCount) {
@@ -327,12 +373,7 @@ fun DrawScope.drawGoldenClearBeam(
 }
 
 /**
- * Dazzling 640ms multi-stage shiny line-clear celebration effect (zero text over cells):
- * 1. Incandescent diamond-white + champagne-gold ignition flash (t = 0f..0.24f)
- * 2. Twin-wave sweeping plasma ribbons + pearl-gold edge rails (t = 0f..0.75f)
- * 3. Double-ring cross-clear shockwaves + rotating 8-ray starburst (t = 0f..0.78f)
- * 4. Crystal-flash domino pop + per-cell 4-point diamond glints (t = 0f..0.55f)
- * 5. 5 glinting jewel shards + 4 twinkling 4-point star sparkles per cleared cell (t = 0.10f..1.0f)
+ * Dazzling 640ms multi-stage shiny line-clear & secondary-blast celebration effect (zero text over cells).
  */
 fun DrawScope.drawLineClearBurst(
     cellSize: Float,
@@ -341,7 +382,8 @@ fun DrawScope.drawLineClearBurst(
     clearingCols: Set<Int>,
     clearedCellColors: Map<GridPos, BlockColor>,
     progress: Float,
-    shimmerPhase: Float
+    shimmerPhase: Float,
+    theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val t = progress.coerceIn(0f, 1f)
     val boardSpan = cellSize * boardSize
@@ -354,9 +396,9 @@ fun DrawScope.drawLineClearBurst(
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.52f * flashAlpha),
+                        theme.previewGlow.copy(alpha = 0.52f * flashAlpha),
                         Color.White.copy(alpha = 0.92f * flashAlpha),
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.52f * flashAlpha)
+                        theme.previewGlow.copy(alpha = 0.52f * flashAlpha)
                     ),
                     startY = row * cellSize,
                     endY = (row + 1) * cellSize
@@ -371,9 +413,9 @@ fun DrawScope.drawLineClearBurst(
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.52f * flashAlpha),
+                        theme.previewGlow.copy(alpha = 0.52f * flashAlpha),
                         Color.White.copy(alpha = 0.92f * flashAlpha),
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.52f * flashAlpha)
+                        theme.previewGlow.copy(alpha = 0.52f * flashAlpha)
                     ),
                     startX = col * cellSize,
                     endX = (col + 1) * cellSize
@@ -406,9 +448,9 @@ fun DrawScope.drawLineClearBurst(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.80f * beamFade),
-                        LondonPalette.GoldPreviewCore.copy(alpha = 0.98f * beamFade),
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.80f * beamFade),
+                        theme.previewGlow.copy(alpha = 0.80f * beamFade),
+                        theme.previewCore.copy(alpha = 0.98f * beamFade),
+                        theme.previewGlow.copy(alpha = 0.80f * beamFade),
                         Color.Transparent
                     ),
                     startY = cy - ribbonH / 2f,
@@ -419,7 +461,6 @@ fun DrawScope.drawLineClearBurst(
                 cornerRadius = CornerRadius(ribbonH * 0.3f, ribbonH * 0.3f),
                 blendMode = BlendMode.Plus
             )
-            // White-hot inner core
             drawRoundRect(
                 color = Color.White.copy(alpha = 0.96f * beamFade),
                 topLeft = Offset(left, cy - coreH / 2f),
@@ -427,23 +468,21 @@ fun DrawScope.drawLineClearBurst(
                 cornerRadius = CornerRadius(coreH * 0.5f, coreH * 0.5f),
                 blendMode = BlendMode.Plus
             )
-            // Shimmering pearl-gold edge rails
             val railStroke = (2.4f * beamFade).coerceAtLeast(0.8f)
             drawLine(
-                color = LondonPalette.GoldPreviewCore.copy(alpha = 0.88f * beamFade),
+                color = theme.previewCore.copy(alpha = 0.88f * beamFade),
                 start = Offset(left, top + 2f),
                 end = Offset(left + width, top + 2f),
                 strokeWidth = railStroke,
                 blendMode = BlendMode.Plus
             )
             drawLine(
-                color = LondonPalette.GoldPreviewCore.copy(alpha = 0.88f * beamFade),
+                color = theme.previewCore.copy(alpha = 0.88f * beamFade),
                 start = Offset(left, top + cellSize - 2f),
                 end = Offset(left + width, top + cellSize - 2f),
                 strokeWidth = railStroke,
                 blendMode = BlendMode.Plus
             )
-            // Twin racing specular wave crests outward from center
             for (dir in listOf(-1f, 1f)) {
                 val wx = (center + dir * waveTravel).coerceIn(0f, boardSpan)
                 drawFourPointStar(
@@ -467,9 +506,9 @@ fun DrawScope.drawLineClearBurst(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.80f * beamFade),
-                        LondonPalette.GoldPreviewCore.copy(alpha = 0.98f * beamFade),
-                        LondonPalette.GoldPreviewGlow.copy(alpha = 0.80f * beamFade),
+                        theme.previewGlow.copy(alpha = 0.80f * beamFade),
+                        theme.previewCore.copy(alpha = 0.98f * beamFade),
+                        theme.previewGlow.copy(alpha = 0.80f * beamFade),
                         Color.Transparent
                     ),
                     startX = cx - ribbonW / 2f,
@@ -489,14 +528,14 @@ fun DrawScope.drawLineClearBurst(
             )
             val railStroke = (2.4f * beamFade).coerceAtLeast(0.8f)
             drawLine(
-                color = LondonPalette.GoldPreviewCore.copy(alpha = 0.88f * beamFade),
+                color = theme.previewCore.copy(alpha = 0.88f * beamFade),
                 start = Offset(leftCol + 2f, top),
                 end = Offset(leftCol + 2f, top + height),
                 strokeWidth = railStroke,
                 blendMode = BlendMode.Plus
             )
             drawLine(
-                color = LondonPalette.GoldPreviewCore.copy(alpha = 0.88f * beamFade),
+                color = theme.previewCore.copy(alpha = 0.88f * beamFade),
                 start = Offset(leftCol + cellSize - 2f, top),
                 end = Offset(leftCol + cellSize - 2f, top + height),
                 strokeWidth = railStroke,
@@ -522,15 +561,13 @@ fun DrawScope.drawLineClearBurst(
             for (col in clearingCols) {
                 val ix = (col + 0.5f) * cellSize
                 val iy = (row + 0.5f) * cellSize
-                // Outer champagne-gold shockwave ring
                 drawCircle(
-                    color = LondonPalette.GoldPreviewGlow.copy(alpha = 0.88f * fade),
+                    color = theme.previewGlow.copy(alpha = 0.88f * fade),
                     radius = cellSize * (0.35f + 1.95f * itProgress),
                     center = Offset(ix, iy),
                     style = Stroke(width = (cellSize * 0.16f * fade).coerceAtLeast(1.5f)),
                     blendMode = BlendMode.Plus
                 )
-                // Inner white-hot shockwave ring
                 drawCircle(
                     color = Color.White.copy(alpha = 0.96f * fade),
                     radius = cellSize * (0.18f + 1.15f * itProgress),
@@ -538,7 +575,6 @@ fun DrawScope.drawLineClearBurst(
                     style = Stroke(width = (cellSize * 0.09f * fade).coerceAtLeast(1.2f)),
                     blendMode = BlendMode.Plus
                 )
-                // Rotating 8-ray starburst flare (two overlaid 4-point stars offset by 45°)
                 val flareLen = cellSize * (0.65f + 1.60f * sin(itProgress * PI).toFloat())
                 val spin = itProgress * 45f
                 drawFourPointStar(
@@ -551,7 +587,7 @@ fun DrawScope.drawLineClearBurst(
                 drawFourPointStar(
                     center = Offset(ix, iy),
                     outerRadius = flareLen * 0.76f,
-                    color = LondonPalette.GoldPreviewCore,
+                    color = theme.previewCore,
                     alpha = 0.92f * fade,
                     rotationDeg = spin + 45f
                 )
@@ -568,7 +604,7 @@ fun DrawScope.drawLineClearBurst(
 
             val cx = (pos.col + 0.5f) * cellSize
             val cy = (pos.row + 0.5f) * cellSize
-            val style = LondonPalette.styleFor(blockColor)
+            val style = theme.styleFor(blockColor)
             val rotDir = if ((pos.row + pos.col) % 2 == 0) 1f else -1f
 
             val gemScale: Float
@@ -612,7 +648,6 @@ fun DrawScope.drawLineClearBurst(
                 }
             }
 
-            // Flashing 4-point diamond star glint directly on each popping tile
             val glintAlpha = sin(lt * PI).toFloat()
             drawFourPointStar(
                 center = Offset(cx, cy),
@@ -635,11 +670,10 @@ fun DrawScope.drawLineClearBurst(
 
             val cx = (pos.col + 0.5f) * cellSize
             val cy = (pos.row + 0.5f) * cellSize
-            val style = LondonPalette.styleFor(blockColor)
+            val style = theme.styleFor(blockColor)
             val shardAlpha = (1f - st * st).coerceIn(0f, 1f)
             val sizeScale = (1f - 0.58f * st).coerceAtLeast(0.28f)
 
-            // 5 glinting tinted jewel shards with additive specular edges
             for (i in 0 until 5) {
                 val baseAngle = (i * (2.0 * PI / 5.0)) + ((hash % 11) * 0.14) + ((i * 7 + hash) % 5) * 0.08
                 val speed = cellSize * (1.30f + (((hash + i * 13) % 7) * 0.24f))
@@ -670,17 +704,16 @@ fun DrawScope.drawLineClearBurst(
                 }
             }
 
-            // 4 twinkling 4-point star sparkles with warm additive glow halos
             for (j in 0 until 4) {
                 val sparkAngle = ((hash * 0.7 + j * (PI / 2.0) + shimmerPhase * 0.35) % (2.0 * PI))
                 val sparkSpeed = cellSize * (1.15f + j * 0.55f)
                 val mx = cx + (cos(sparkAngle) * sparkSpeed * st).toFloat()
                 val my = cy + (sin(sparkAngle) * sparkSpeed * st).toFloat() + gravity * st * st * 0.22f
-                val twinkle = 0.45f + 0.55f * ((sin(t * 18f + hash + j * 2.3f) + 1f) * 0.5f).toFloat()
+                val twinkle = 0.45f + 0.55f * ((sin(t * 18f + hash + j * 2.3f) + 1f) * 0.5f)
                 val haloR = (cellSize * (0.11f + (j % 2) * 0.04f) * (1f - st * 0.45f)).coerceAtLeast(2.2f)
 
                 drawCircle(
-                    color = LondonPalette.GoldPreviewCore.copy(alpha = 0.55f * shardAlpha * twinkle),
+                    color = theme.previewCore.copy(alpha = 0.55f * shardAlpha * twinkle),
                     radius = haloR * 1.8f,
                     center = Offset(mx, my),
                     blendMode = BlendMode.Plus
@@ -688,7 +721,7 @@ fun DrawScope.drawLineClearBurst(
                 drawFourPointStar(
                     center = Offset(mx, my),
                     outerRadius = haloR * 1.9f,
-                    color = if (j % 2 == 0) Color.White else LondonPalette.GoldPreviewCore,
+                    color = if (j % 2 == 0) Color.White else theme.previewCore,
                     alpha = 0.96f * shardAlpha * twinkle,
                     rotationDeg = (hash * 13 + j * 45) + st * 90f
                 )
