@@ -37,7 +37,6 @@ enum class MapTierFilter(val label: String) {
 
 data class GameUiState(
     val gameState: GameState,
-    val selectedTrayIndex: Int? = null,
     val preview: ClearPreview? = null,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
@@ -101,7 +100,6 @@ class GameViewModel(
                 _uiState.update {
                     it.copy(
                         gameState = saved.gameState,
-                        selectedTrayIndex = null,
                         preview = null,
                         hasStartedRun = saved.hasStartedRun,
                         unlockedCityIds = saved.unlockedCityIds,
@@ -164,7 +162,6 @@ class GameViewModel(
         updateAndPersist {
             it.copy(
                 gameState = fresh,
-                selectedTrayIndex = null,
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
@@ -249,7 +246,6 @@ class GameViewModel(
             it.copy(
                 gameState = fresh,
                 expeditionRelicIds = relics,
-                selectedTrayIndex = null,
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
@@ -350,7 +346,6 @@ class GameViewModel(
         updateAndPersist {
             it.copy(
                 gameState = result.state,
-                selectedTrayIndex = null,
                 preview = null,
                 lastPopupText = popupText,
                 lastSecondaryCallout = secondaryCallout,
@@ -437,7 +432,6 @@ class GameViewModel(
         updateAndPersist {
             it.copy(
                 gameState = next,
-                selectedTrayIndex = null,
                 preview = null,
                 lastSecondaryCallout = null,
                 lastRelicTriggers = emptyList()
@@ -452,7 +446,7 @@ class GameViewModel(
         haptics?.onPiecePickup()
         sound?.onPiecePickup()
         updateAndPersist {
-            it.copy(gameState = next, selectedTrayIndex = null, preview = null)
+            it.copy(gameState = next, preview = null)
         }
     }
 
@@ -465,7 +459,7 @@ class GameViewModel(
         haptics?.onPiecePickup()
         sound?.onPieceRotate()
         updateAndPersist {
-            it.copy(gameState = next, selectedTrayIndex = null, preview = null)
+            it.copy(gameState = next, preview = null)
         }
     }
 
@@ -478,7 +472,6 @@ class GameViewModel(
         updateAndPersist {
             it.copy(
                 gameState = next,
-                selectedTrayIndex = null,
                 preview = null,
                 lastPopupText = "4×4 BLAST!",
                 lastSecondaryCallout = null,
@@ -499,7 +492,6 @@ class GameViewModel(
         updateAndPersist {
             it.copy(
                 gameState = fresh,
-                selectedTrayIndex = null,
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
@@ -569,12 +561,6 @@ class GameViewModel(
         updateAndPersist { it.copy(hapticsEnabled = next) }
     }
 
-    fun dismissOverlays() {
-        val status = _uiState.value.gameState.status
-        if (status == GameStatus.PLAYING) {
-            _uiState.update { it.copy(isPaused = false, isSettingsOpen = false, isExitConfirmOpen = false) }
-        }
-    }
 
     override fun onCleared() {
         music?.release()

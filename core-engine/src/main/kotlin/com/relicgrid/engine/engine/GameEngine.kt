@@ -10,12 +10,10 @@ import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.MoveEvent
 import com.relicgrid.engine.model.MoveResult
-import com.relicgrid.engine.model.PieceShape
 import com.relicgrid.engine.model.StageModifier
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.engine.model.UndoSnapshot
 import com.relicgrid.engine.seed.SeededRandom
-import kotlin.math.roundToInt
 
 class GameEngine(
     private val trayGenerator: FairTrayGenerator = FairTrayGenerator(),
@@ -222,23 +220,14 @@ class GameEngine(
         )
     }
 
-    fun rotateTrayPiece(state: GameState, trayIndex: Int): GameState =
-        transformTrayPiece(state, trayIndex) { it.rotated90Cw() }
-
-    fun mirrorTrayPiece(state: GameState, trayIndex: Int): GameState =
-        transformTrayPiece(state, trayIndex) { it.mirroredHorizontal() }
-
-    private fun transformTrayPiece(
-        state: GameState,
-        trayIndex: Int,
-        transform: (PieceShape) -> PieceShape
-    ): GameState {
+    /** Rotates an unplaced tray piece 90° clockwise (the only player-driven transform). */
+    fun rotateTrayPiece(state: GameState, trayIndex: Int): GameState {
         if (state.status != GameStatus.PLAYING) return state
         val piece = state.tray.getOrNull(trayIndex) ?: return state
         if (piece.isPlaced) return state
 
         val updatedTray = state.tray.mapIndexed { idx, existing ->
-            if (idx == trayIndex) existing.copy(shape = transform(existing.shape)) else existing
+            if (idx == trayIndex) existing.copy(shape = existing.shape.rotated90Cw()) else existing
         }
         return state.copy(tray = updatedTray)
     }
@@ -285,20 +274,6 @@ class GameEngine(
             undoSnapshot = null,
             lastMoveEvent = null
         )
-    }
-
-    fun computeScore(tilesPlaced: Int, linesCleared: Int, streakAfter: Int): Int {
-        val basePoints = tilesPlaced * POINTS_PER_TILE
-        if (linesCleared <= 0) return basePoints
-        val multiLineBonus = if (linesCleared >= 2) (linesCleared - 1) * MULTI_LINE_BONUS else 0
-        val rawLinePoints = linesCleared * POINTS_PER_LINE + multiLineBonus
-        val streakMultiplier = when {
-            streakAfter <= 1 -> 1.0f
-            streakAfter == 2 -> 1.25f
-            streakAfter == 3 -> 1.5f
-            else -> 1.75f
-        }
-        return basePoints + (rawLinePoints * streakMultiplier).roundToInt()
     }
 
     private fun computeStatus(

@@ -1,11 +1,6 @@
 package com.relicgrid.game.ui.screens
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,13 +27,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.FlightTakeoff
+import com.relicgrid.game.ui.icons.FlightTakeoff
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +62,8 @@ import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.game.R
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
+import com.relicgrid.game.ui.components.drawSpecularSweep
+import com.relicgrid.game.ui.components.rememberLoopingPhase
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -91,16 +87,7 @@ fun WorldMapScreen(
     val vScrollState = rememberScrollState()
     val density = LocalDensity.current
 
-    val pulseTransition = rememberInfiniteTransition(label = "pinPulse")
-    val pulse by pulseTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse"
-    )
+    val pulse = rememberLoopingPhase(1400, "pinPulse", FastOutSlowInEasing)
 
     val selectedCity = DestinationCatalog.byId(selectedCityId)
     val frontierCityId = DestinationCatalog.EUROPE_EASY.firstOrNull {
@@ -534,15 +521,7 @@ fun WorldMapScreen(
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Canvas(modifier = Modifier.matchParentSize()) {
-                                val sx = (pulse * 1.8f - 0.4f) * size.width
-                                drawRect(
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.42f), Color.Transparent),
-                                        start = Offset(sx - 36f, 0f),
-                                        end = Offset(sx + 36f, size.height)
-                                    ),
-                                    blendMode = BlendMode.Plus
-                                )
+                                drawSpecularSweep(phase = pulse, alpha = 0.42f, halfWidth = 36f, overshoot = 0.4f)
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

@@ -1,11 +1,5 @@
 package com.relicgrid.game.ui.screens
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,13 +22,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,9 +44,11 @@ import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
 import com.relicgrid.game.ui.components.BottomNavTab
-import com.relicgrid.game.ui.components.LondonAmbientParticles
+import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.OrnateRelicBar
+import com.relicgrid.game.ui.components.drawSpecularSweep
+import com.relicgrid.game.ui.components.rememberLoopingPhase
 import com.relicgrid.game.ui.theme.CityThemes
 
 /**
@@ -65,16 +59,7 @@ fun RelicCodexScreen(
     equippedRelicIds: List<String>,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
-    val shimmerTransition = rememberInfiniteTransition(label = "codexShimmer")
-    val sheenPhase by shimmerTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "codexSheen"
-    )
+    val sheenPhase = rememberLoopingPhase(2800, "codexShimmer")
 
     Column(
         modifier = Modifier
@@ -101,7 +86,7 @@ fun RelicCodexScreen(
                         )
                     )
             )
-            LondonAmbientParticles(
+            CityAmbientParticles(
                 modifier = Modifier.fillMaxSize(),
                 particleStyle = ParticleStyle.SPARKLES,
                 theme = CityThemes.LONDON
@@ -269,15 +254,7 @@ private fun CodexRelicCard(
         }
         if (isEquipped) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                val sx = (sheenPhase * 1.8f - 0.4f) * size.width
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.24f), Color.Transparent),
-                        start = Offset(sx - 44f, 0f),
-                        end = Offset(sx + 44f, size.height)
-                    ),
-                    blendMode = BlendMode.Plus
-                )
+                drawSpecularSweep(phase = sheenPhase, alpha = 0.24f, halfWidth = 44f, overshoot = 0.4f)
             }
         }
     }

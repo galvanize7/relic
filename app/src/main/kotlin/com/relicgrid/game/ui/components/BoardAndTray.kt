@@ -3,10 +3,6 @@ package com.relicgrid.game.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,8 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Undo
+import com.relicgrid.game.ui.icons.SwapHoriz
+import com.relicgrid.game.ui.icons.Undo
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,16 +106,7 @@ fun PlayableBoardAndTray(
     fun liftPxFor(piece: TrayPiece, cellSize: Float): Float =
         maxOf(baseThumbLiftPx, (piece.shape.height * cellSize) / 2f + extraClearancePx)
 
-    val shimmerTransition = rememberInfiniteTransition(label = "goldenClearBeam")
-    val shimmerPhase by shimmerTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmer"
-    )
+    val shimmerPhase = rememberLoopingPhase(1400, "goldenClearBeam")
 
     val shakeOffsetX = remember { Animatable(0f) }
     val shakeOffsetY = remember { Animatable(0f) }

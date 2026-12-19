@@ -140,6 +140,4 @@ object PieceCatalog {
         Z_4, S_4,
         RECT_2X3, RECT_3X2
     )
-
-    val SMALL_RESCUE: List<PieceShape> = ALL.filter { it.tileCount <= 3 }
 }

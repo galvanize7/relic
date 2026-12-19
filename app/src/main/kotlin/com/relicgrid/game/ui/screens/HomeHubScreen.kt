@@ -1,11 +1,5 @@
 package com.relicgrid.game.ui.screens
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,12 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Explore
+import com.relicgrid.game.ui.icons.Explore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +33,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -61,9 +53,11 @@ import com.relicgrid.game.R
 import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.BrassIconCircle
-import com.relicgrid.game.ui.components.LondonAmbientParticles
+import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawGemBlock
+import com.relicgrid.game.ui.components.drawSpecularSweep
+import com.relicgrid.game.ui.components.rememberLoopingPhase
 import com.relicgrid.game.ui.theme.CityThemes
 
 /**
@@ -81,16 +75,7 @@ fun HomeHubScreen(
     onOpenSettings: () -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
-    val shimmerTransition = rememberInfiniteTransition(label = "homeShimmer")
-    val sheenPhase by shimmerTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "homeSheen"
-    )
+    val sheenPhase = rememberLoopingPhase(2600, "homeShimmer")
     val brightenFilter = ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
@@ -143,7 +128,7 @@ fun HomeHubScreen(
                     )
             )
 
-            LondonAmbientParticles(
+            CityAmbientParticles(
                 modifier = Modifier.fillMaxSize(),
                 particleStyle = ParticleStyle.SPARKLES,
                 theme = CityThemes.LONDON
@@ -256,15 +241,7 @@ fun HomeHubScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.matchParentSize()) {
-                            val sx = (sheenPhase * 1.8f - 0.4f) * size.width
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.50f), Color.Transparent),
-                                    start = Offset(sx - 56f, 0f),
-                                    end = Offset(sx + 56f, size.height)
-                                ),
-                                blendMode = BlendMode.Plus
-                            )
+                            drawSpecularSweep(phase = sheenPhase, alpha = 0.50f, halfWidth = 56f, overshoot = 0.4f)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
