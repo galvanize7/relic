@@ -33,6 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.DestinationCatalog
@@ -129,6 +130,7 @@ private fun CodexRelicCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .height(212.dp)
             .shadow(if (isEquipped) 10.dp else 4.dp, shape)
             .clip(shape)
             .background(
@@ -138,7 +140,7 @@ private fun CodexRelicCard(
                 )
             )
             .border(
-                width = if (isEquipped) 2.dp else 1.dp,
+                width = 1.5.dp,
                 color = if (isEquipped) Color(0xFFFFE599) else accent.copy(alpha = 0.65f),
                 shape = shape
             )
@@ -191,7 +193,8 @@ private fun CodexRelicCard(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = originName,
@@ -206,7 +209,9 @@ private fun CodexRelicCard(
             color = Color(0xFFEDE2CC),
             fontSize = 10.sp,
             lineHeight = 13.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

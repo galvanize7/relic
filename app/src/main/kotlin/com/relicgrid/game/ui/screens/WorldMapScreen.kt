@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,10 +61,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.game.R
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -81,21 +85,9 @@ fun WorldMapScreen(
     onFlyToCity: (String) -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
-    val scrollState = rememberScrollState()
+    val hScrollState = rememberScrollState()
+    val vScrollState = rememberScrollState()
     val density = LocalDensity.current
-    val mapWidthDp = 860.dp
-    val mapHeightDp = 645.dp // exact 4:3 matching bg_world_map.jpg
-    val mapWidthPx = with(density) { mapWidthDp.toPx() }
-    val mapHeightPx = with(density) { mapHeightDp.toPx() }
-
-    LaunchedEffect(selectedFilter) {
-        val target = when (selectedFilter) {
-            MapTierFilter.EUROPE -> 0
-            MapTierFilter.ASIA_AFRICA -> (mapWidthPx * 0.25f).roundToInt()
-            MapTierFilter.AMERICA -> scrollState.maxValue
-        }
-        scrollState.animateScrollTo(target.coerceIn(0, scrollState.maxValue))
-    }
 
     val pulseTransition = rememberInfiniteTransition(label = "pinPulse")
     val pulse by pulseTransition.animateFloat(
@@ -200,167 +192,202 @@ fun WorldMapScreen(
             }
         }
 
-        // Scrollable 14-city Cartographic World Map
-        Box(
+        // Scrollable 14-city Cartographic World Map (locked to exact 4:3 aspect ratio)
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .horizontalScroll(scrollState),
-            contentAlignment = Alignment.CenterStart
         ) {
+            val mapHeightDp = maxOf(maxHeight, 900.dp)
+            val mapWidthDp = mapHeightDp * (4f / 3f)
+            val mapWidthPx = with(density) { mapWidthDp.toPx() }
+            val mapHeightPx = with(density) { mapHeightDp.toPx() }
+            val viewportWidthPx = constraints.maxWidth.toFloat()
+            val viewportHeightPx = constraints.maxHeight.toFloat()
+            val pinHalfWidthPx = with(density) { 42.dp.roundToPx() }
+            val pinCircleCenterYPx = with(density) { 28.dp.roundToPx() }
+
+            LaunchedEffect(selectedFilter, mapWidthPx, mapHeightPx, viewportWidthPx, viewportHeightPx) {
+                val (focusX, focusY) = when (selectedFilter) {
+                    MapTierFilter.EUROPE -> 0.095f to 0.415f
+                    MapTierFilter.ASIA_AFRICA -> 0.305f to 0.515f
+                    MapTierFilter.AMERICA -> 0.855f to 0.455f
+                }
+                val targetX = (focusX * mapWidthPx - viewportWidthPx / 2f)
+                    .roundToInt()
+                    .coerceIn(0, hScrollState.maxValue)
+                val targetY = (focusY * mapHeightPx - viewportHeightPx / 2f)
+                    .roundToInt()
+                    .coerceIn(0, vScrollState.maxValue)
+                launch { hScrollState.animateScrollTo(targetX) }
+                launch { vScrollState.animateScrollTo(targetY) }
+            }
+
             Box(
                 modifier = Modifier
-                    .width(mapWidthDp)
-                    .height(mapHeightDp)
+                    .fillMaxSize()
+                    .horizontalScroll(hScrollState)
+                    .verticalScroll(vScrollState),
+                contentAlignment = Alignment.TopStart
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.bg_world_map),
-                    contentDescription = "World Expedition Map",
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Box(
+                    modifier = Modifier
+                        .width(mapWidthDp)
+                        .height(mapHeightDp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.bg_world_map),
+                        contentDescription = "World Expedition Map",
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-                // Glowing flight arcs connecting all 14 cities in route order
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cities = DestinationCatalog.ALL
-                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                    for (i in 0 until cities.lastIndex) {
-                        val a = cities[i]
-                        val b = cities[i + 1]
-                        val start = Offset(a.mapPosition.xFraction * size.width, a.mapPosition.yFraction * size.height)
-                        val end = Offset(b.mapPosition.xFraction * size.width, b.mapPosition.yFraction * size.height)
-                        val ctrl = Offset((start.x + end.x) / 2f, minOf(start.y, end.y) - 34f)
-                        val path = Path().apply {
-                            moveTo(start.x, start.y)
-                            quadraticTo(ctrl.x, ctrl.y, end.x, end.y)
-                        }
-                        val legDone = a.id in clearedCityBestScores
-                        if (legDone) {
-                            drawPath(
-                                path = path,
-                                color = Color(0x88FFE082),
-                                style = Stroke(width = 7f, cap = StrokeCap.Round),
-                                blendMode = BlendMode.Plus
-                            )
-                            drawPath(
-                                path = path,
-                                color = Color(0xFFFFEEAA),
-                                style = Stroke(width = 3f, cap = StrokeCap.Round)
-                            )
-                        } else {
-                            drawPath(
-                                path = path,
-                                color = Color(0xB8F0CE7D),
-                                style = Stroke(width = 2.6f, cap = StrokeCap.Round, pathEffect = dashEffect)
-                            )
-                        }
-                    }
-                }
-
-                // Interactive 14 city pins
-                DestinationCatalog.ALL.forEach { city ->
-                    val isCleared = city.id in clearedCityBestScores
-                    val isPlayable = city.id in DestinationCatalog.PLAYABLE_M2_IDS
-                    val isUnlocked = isPlayable && city.id in unlockedCityIds
-                    val isSelected = city.id == selectedCityId
-                    val isFrontier = city.id == frontierCityId
-
-                    val px = (city.mapPosition.xFraction * mapWidthPx).roundToInt()
-                    val py = (city.mapPosition.yFraction * mapHeightPx).roundToInt()
-                    val badgeLabel = when {
-                        city.id == DestinationCatalog.LONDON.id && clearedCityBestScores.isEmpty() -> "START"
-                        isFrontier -> "NEXT"
-                        city.id == DestinationCatalog.NEW_YORK.id -> "FINISH"
-                        else -> null
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(px - 42, py - 42) }
-                            .size(width = 84.dp, height = 64.dp)
-                            .clickable { onSelectCity(city.id) },
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (badgeLabel != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(
-                                            when (badgeLabel) {
-                                                "START" -> Color(0xFF39A66B)
-                                                "NEXT" -> Color(0xFFF09D38)
-                                                else -> Color(0xFFE0B445)
-                                            }
-                                        )
-                                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        text = badgeLabel,
-                                        color = Color(0xFF141824),
-                                        fontSize = 7.5.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 0.6.sp
-                                    )
-                                }
-                            } else {
-                                Spacer(modifier = Modifier.height(11.dp))
+                    // Glowing flight arcs connecting all 14 cities in route order
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cities = DestinationCatalog.ALL
+                        val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                        for (i in 0 until cities.lastIndex) {
+                            val a = cities[i]
+                            val b = cities[i + 1]
+                            val start = Offset(a.mapPosition.xFraction * size.width, a.mapPosition.yFraction * size.height)
+                            val end = Offset(b.mapPosition.xFraction * size.width, b.mapPosition.yFraction * size.height)
+                            val ctrl = Offset((start.x + end.x) / 2f, minOf(start.y, end.y) - 34f)
+                            val path = Path().apply {
+                                moveTo(start.x, start.y)
+                                quadraticTo(ctrl.x, ctrl.y, end.x, end.y)
                             }
+                            val legDone = a.id in clearedCityBestScores
+                            if (legDone) {
+                                drawPath(
+                                    path = path,
+                                    color = Color(0x88FFE082),
+                                    style = Stroke(width = 7f, cap = StrokeCap.Round),
+                                    blendMode = BlendMode.Plus
+                                )
+                                drawPath(
+                                    path = path,
+                                    color = Color(0xFFFFEEAA),
+                                    style = Stroke(width = 3f, cap = StrokeCap.Round)
+                                )
+                            } else {
+                                drawPath(
+                                    path = path,
+                                    color = Color(0xB8F0CE7D),
+                                    style = Stroke(width = 2.6f, cap = StrokeCap.Round, pathEffect = dashEffect)
+                                )
+                            }
+                        }
+                    }
 
-                            Box(
-                                modifier = Modifier.size(30.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isSelected || isFrontier) {
-                                    Canvas(modifier = Modifier.fillMaxSize()) {
-                                        drawCircle(
-                                            color = Color(0xFFFFE599).copy(alpha = (1f - pulse) * 0.72f),
-                                            radius = size.minDimension * (0.42f + 0.35f * pulse),
-                                            blendMode = BlendMode.Plus
-                                        )
+                    // Interactive 14 city pins anchored squarely on their exact geographic coordinates
+                    DestinationCatalog.ALL.forEach { city ->
+                        val isCleared = city.id in clearedCityBestScores
+                        val isPlayable = city.id in DestinationCatalog.PLAYABLE_M2_IDS
+                        val isUnlocked = isPlayable && city.id in unlockedCityIds
+                        val isSelected = city.id == selectedCityId
+                        val isFrontier = city.id == frontierCityId
+
+                        val px = (city.mapPosition.xFraction * mapWidthPx).roundToInt()
+                        val py = (city.mapPosition.yFraction * mapHeightPx).roundToInt()
+                        val badgeLabel = when {
+                            city.id == DestinationCatalog.LONDON.id && clearedCityBestScores.isEmpty() -> "START"
+                            isFrontier -> "NEXT"
+                            city.id == DestinationCatalog.NEW_YORK.id -> "FINISH"
+                            else -> null
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .zIndex(if (isSelected) 2f else if (isFrontier) 1f else 0f)
+                                .offset { IntOffset(px - pinHalfWidthPx, py - pinCircleCenterYPx) }
+                                .size(width = 84.dp, height = 58.dp)
+                                .clickable { onSelectCity(city.id) },
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier.height(14.dp),
+                                    contentAlignment = Alignment.BottomCenter
+                                ) {
+                                    if (badgeLabel != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(
+                                                    when (badgeLabel) {
+                                                        "START" -> Color(0xFF39A66B)
+                                                        "NEXT" -> Color(0xFFF09D38)
+                                                        else -> Color(0xFFE0B445)
+                                                    }
+                                                )
+                                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(
+                                                text = badgeLabel,
+                                                color = Color(0xFF141824),
+                                                fontSize = 7.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 0.6.sp
+                                            )
+                                        }
                                     }
                                 }
+
                                 Box(
-                                    modifier = Modifier
-                                        .size(if (isSelected) 22.dp else 16.dp)
-                                        .shadow(if (isSelected) 8.dp else 3.dp, CircleShape)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                isCleared -> Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFF39A66B)))
-                                                isUnlocked -> Brush.verticalGradient(listOf(Color(0xFFFFF2B8), Color(0xFFE09A34)))
-                                                else -> Brush.verticalGradient(listOf(Color(0xFF5A6B8A), Color(0xFF2D3852)))
-                                            }
-                                        )
-                                        .border(
-                                            width = if (isSelected) 2.dp else 1.2.dp,
-                                            color = if (isSelected) Color.White else Color(0xFFFFE4A3),
-                                            shape = CircleShape
-                                        ),
+                                    modifier = Modifier.size(28.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (isCleared) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Check,
-                                            contentDescription = "Cleared",
-                                            tint = Color(0xFF0E2116),
-                                            modifier = Modifier.size(11.dp)
-                                        )
+                                    if (isSelected || isFrontier) {
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            drawCircle(
+                                                color = Color(0xFFFFE599).copy(alpha = (1f - pulse) * 0.72f),
+                                                radius = size.minDimension * (0.42f + 0.35f * pulse),
+                                                blendMode = BlendMode.Plus
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (isSelected) 21.dp else 15.dp)
+                                            .shadow(if (isSelected) 8.dp else 3.dp, CircleShape)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when {
+                                                    isCleared -> Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFF39A66B)))
+                                                    isUnlocked -> Brush.verticalGradient(listOf(Color(0xFFFFF2B8), Color(0xFFE09A34)))
+                                                    else -> Brush.verticalGradient(listOf(Color(0xFF5A6B8A), Color(0xFF2D3852)))
+                                                }
+                                            )
+                                            .border(
+                                                width = if (isSelected) 2.dp else 1.2.dp,
+                                                color = if (isSelected) Color.White else Color(0xFFFFE4A3),
+                                                shape = CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isCleared) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = "Cleared",
+                                                tint = Color(0xFF0E2116),
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            Text(
-                                text = city.displayName,
-                                color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
-                                fontSize = 8.5.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                                maxLines = 1,
-                                style = TextStyle(
-                                    shadow = Shadow(color = Color(0xF0080C17), offset = Offset(0f, 1.5f), blurRadius = 4f)
+                                Text(
+                                    text = city.displayName,
+                                    color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
+                                    fontSize = 8.5.sp,
+                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                    maxLines = 1,
+                                    style = TextStyle(
+                                        shadow = Shadow(color = Color(0xF0080C17), offset = Offset(0f, 1.5f), blurRadius = 4f)
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }

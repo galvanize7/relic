@@ -11,5 +11,6 @@ data class ExpeditionSaveData(
     val expeditionRelicIds: List<String>,
     val activeDraftOffer: RelicDraftOffer?,
     val soundEnabled: Boolean,
-    val hapticsEnabled: Boolean
+    val hapticsEnabled: Boolean,
+    val musicEnabled: Boolean = true
 )
