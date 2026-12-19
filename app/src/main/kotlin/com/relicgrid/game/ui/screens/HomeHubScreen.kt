@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,6 +57,7 @@ import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 
 /**
@@ -184,7 +184,7 @@ fun HomeHubScreen(
                 Text(
                     text = "ATLAS GRID",
                     color = Color(0xFFFFF2C2),
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = AtlasDisplayFont,
                     fontSize = 40.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 3.8.sp,
@@ -220,7 +220,7 @@ fun HomeHubScreen(
                     Text(
                         text = activeCity.displayName,
                         color = Color(0xFFFFF4D6),
-                        fontFamily = FontFamily.Serif,
+                        fontFamily = AtlasDisplayFont,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.4.sp
@@ -310,7 +310,7 @@ fun HomeHubScreen(
                         Text(
                             text = "WORLD PASSPORT",
                             color = Color(0xFFFFF2C2),
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = AtlasDisplayFont,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.4.sp

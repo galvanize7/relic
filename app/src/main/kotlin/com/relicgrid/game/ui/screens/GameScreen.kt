@@ -140,7 +140,7 @@ fun GameScreen(viewModel: GameViewModel) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color(0x181F2D52),
+                        0f to theme.backdropTintTop,
                         0.32f to Color.Transparent,
                         1f to Color.Transparent
                     )
@@ -161,10 +161,10 @@ fun GameScreen(viewModel: GameViewModel) {
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(top = 8.dp, bottom = 8.dp)
+                .padding(top = 8.dp, bottom = 4.dp)
         ) {
             val maxBoardByWidth = (maxWidth - 32.dp).coerceAtMost(460.dp)
-            val maxBoardByHeight = (maxHeight - 360.dp).coerceAtLeast(220.dp)
+            val maxBoardByHeight = (maxHeight - 384.dp).coerceAtLeast(220.dp)
             val boardFrameSize = minOf(maxBoardByWidth, maxBoardByHeight).coerceAtLeast(220.dp)
 
             Column(
@@ -203,7 +203,7 @@ fun GameScreen(viewModel: GameViewModel) {
                     theme = theme
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(0.85f))
 
                 PlayableBoardAndTray(
                     state = game,
@@ -230,7 +230,7 @@ fun GameScreen(viewModel: GameViewModel) {
                     theme = theme
                 )
 
-                Spacer(modifier = Modifier.weight(0.5f))
+                Spacer(modifier = Modifier.weight(0.18f))
             }
         }
 

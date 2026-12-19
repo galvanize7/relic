@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import com.relicgrid.game.ui.theme.BoardFrameStyle
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import com.relicgrid.game.ui.theme.GemBlockStyle
 import kotlin.math.PI
@@ -106,61 +108,197 @@ fun DrawScope.drawOrnateFrameDecor(
 ) {
     val w = size.width
     val h = size.height
-
-    // Subtle wood/metal grain streaks inside the band
-    val grain = theme.brassLight.copy(alpha = 0.07f)
-    for (k in 1..3) {
-        val o = band * k / 4f
-        drawLine(grain, Offset(band, o), Offset(w - band, o), strokeWidth = 0.8f)
-        drawLine(grain, Offset(band, h - o), Offset(w - band, h - o), strokeWidth = 0.8f)
-        drawLine(grain, Offset(o, band), Offset(o, h - band), strokeWidth = 0.8f)
-        drawLine(grain, Offset(w - o, band), Offset(w - o, h - band), strokeWidth = 0.8f)
-    }
+    val mid = band * 0.5f
 
     // Engraved double groove around inner board edge (dark cut + bright lip)
     val inset = band - 2.2f
+    val innerCorner = (band * 0.55f).coerceAtLeast(4f)
     drawRoundRect(
         color = Color.Black.copy(alpha = 0.45f),
         topLeft = Offset(inset, inset),
         size = Size(w - inset * 2f, h - inset * 2f),
-        cornerRadius = CornerRadius(8f, 8f),
+        cornerRadius = CornerRadius(innerCorner, innerCorner),
         style = Stroke(width = 2.2f)
     )
     drawRoundRect(
-        color = theme.brassLight.copy(alpha = 0.55f),
+        color = theme.brassLight.copy(alpha = 0.58f),
         topLeft = Offset(inset - 1.6f, inset - 1.6f),
         size = Size(w - (inset - 1.6f) * 2f, h - (inset - 1.6f) * 2f),
-        cornerRadius = CornerRadius(9f, 9f),
-        style = Stroke(width = 1.1f)
+        cornerRadius = CornerRadius(innerCorner + 1f, innerCorner + 1f),
+        style = Stroke(width = 1.15f)
     )
     // Outer bright bevel lip
     drawRoundRect(
-        color = Color.White.copy(alpha = 0.22f),
+        color = Color.White.copy(alpha = 0.25f),
         topLeft = Offset(1.2f, 1.2f),
         size = Size(w - 2.4f, h - 2.4f),
-        cornerRadius = CornerRadius(10f, 10f),
+        cornerRadius = CornerRadius(innerCorner + 2f, innerCorner + 2f),
         style = Stroke(width = 1.2f)
     )
 
-    // Brass rivets along each side
-    val rivetR = band * 0.17f
-    val mid = band * 0.5f
-    val count = 5
-    for (k in 1..count) {
-        val fx = band + (w - band * 2f) * k / (count + 1f)
-        val fy = band + (h - band * 2f) * k / (count + 1f)
-        drawBrassRivet(Offset(fx, mid), rivetR, theme)
-        drawBrassRivet(Offset(fx, h - mid), rivetR, theme)
-        drawBrassRivet(Offset(mid, fy), rivetR, theme)
-        drawBrassRivet(Offset(w - mid, fy), rivetR, theme)
-    }
+    when (theme.frameStyle) {
+        BoardFrameStyle.VICTORIAN_MAHOGANY -> {
+            val grain = theme.brassLight.copy(alpha = 0.08f)
+            for (k in 1..3) {
+                val o = band * k / 4f
+                drawLine(grain, Offset(band, o), Offset(w - band, o), strokeWidth = 0.8f)
+                drawLine(grain, Offset(band, h - o), Offset(w - band, h - o), strokeWidth = 0.8f)
+                drawLine(grain, Offset(o, band), Offset(o, h - band), strokeWidth = 0.8f)
+                drawLine(grain, Offset(w - o, band), Offset(w - o, h - band), strokeWidth = 0.8f)
+            }
+            val rivetR = band * 0.17f
+            val count = 5
+            for (k in 1..count) {
+                val fx = band + (w - band * 2f) * k / (count + 1f)
+                val fy = band + (h - band * 2f) * k / (count + 1f)
+                drawBrassRivet(Offset(fx, mid), rivetR, theme)
+                drawBrassRivet(Offset(fx, h - mid), rivetR, theme)
+                drawBrassRivet(Offset(mid, fy), rivetR, theme)
+                drawBrassRivet(Offset(w - mid, fy), rivetR, theme)
+            }
+            val rr = band * 0.50f
+            drawCornerRosette(Offset(mid, mid), rr, theme, theme.crimson)
+            drawCornerRosette(Offset(w - mid, mid), rr, theme, theme.sapphire)
+            drawCornerRosette(Offset(mid, h - mid), rr, theme, theme.sapphire)
+            drawCornerRosette(Offset(w - mid, h - mid), rr, theme, theme.crimson)
+        }
 
-    // Jeweled corner rosettes (alternating crimson / sapphire)
-    val rr = band * 0.50f
-    drawCornerRosette(Offset(mid, mid), rr, theme, theme.crimson)
-    drawCornerRosette(Offset(w - mid, mid), rr, theme, theme.sapphire)
-    drawCornerRosette(Offset(mid, h - mid), rr, theme, theme.sapphire)
-    drawCornerRosette(Offset(w - mid, h - mid), rr, theme, theme.crimson)
+        BoardFrameStyle.PARISIENNE_IRON -> {
+            val lace = theme.brassLight.copy(alpha = 0.42f)
+            val step = band * 1.15f
+            var x = band
+            while (x + step <= w - band + 1f) {
+                val cx = x + step * 0.5f
+                drawDiamondTrim(Offset(cx, mid), band * 0.27f, lace)
+                drawDiamondTrim(Offset(cx, h - mid), band * 0.27f, lace)
+                x += step
+            }
+            var y = band
+            while (y + step <= h - band + 1f) {
+                val cy = y + step * 0.5f
+                drawDiamondTrim(Offset(mid, cy), band * 0.27f, lace)
+                drawDiamondTrim(Offset(w - mid, cy), band * 0.27f, lace)
+                y += step
+            }
+            drawFiligreeCorner(Offset(2f, 2f), band * 1.45f, theme, flipX = false, flipY = false)
+            drawFiligreeCorner(Offset(w - 2f, 2f), band * 1.45f, theme, flipX = true, flipY = false)
+            drawFiligreeCorner(Offset(2f, h - 2f), band * 1.45f, theme, flipX = false, flipY = true)
+            drawFiligreeCorner(Offset(w - 2f, h - 2f), band * 1.45f, theme, flipX = true, flipY = true)
+            val pr = band * 0.26f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawCircle(color = theme.brassLight, radius = pr, center = it)
+                drawCircle(color = Color.White, radius = pr * 0.45f, center = it - Offset(pr * 0.25f, pr * 0.25f), blendMode = BlendMode.Plus)
+            }
+        }
+
+        BoardFrameStyle.BERLIN_STONE -> {
+            val fluteDark = Color.Black.copy(alpha = 0.28f)
+            val fluteLight = theme.brassLight.copy(alpha = 0.45f)
+            val step = band * 1.4f
+            var x = band + 4f
+            while (x < w - band - 4f) {
+                drawLine(fluteDark, Offset(x, 2f), Offset(x, band - 3f), strokeWidth = 1.6f)
+                drawLine(fluteLight, Offset(x + 1.5f, 2f), Offset(x + 1.5f, band - 3f), strokeWidth = 1f)
+                drawLine(fluteDark, Offset(x, h - band + 3f), Offset(x, h - 2f), strokeWidth = 1.6f)
+                drawLine(fluteLight, Offset(x + 1.5f, h - band + 3f), Offset(x + 1.5f, h - 2f), strokeWidth = 1f)
+                x += step
+            }
+            var y = band + 4f
+            while (y < h - band - 4f) {
+                drawLine(fluteDark, Offset(2f, y), Offset(band - 3f, y), strokeWidth = 1.6f)
+                drawLine(fluteLight, Offset(2f, y + 1.5f), Offset(band - 3f, y + 1.5f), strokeWidth = 1f)
+                drawLine(fluteDark, Offset(w - band + 3f, y), Offset(w - 2f, y), strokeWidth = 1.6f)
+                drawLine(fluteLight, Offset(w - band + 3f, y + 1.5f), Offset(w - 2f, y + 1.5f), strokeWidth = 1f)
+                y += step
+            }
+            val kp = band * 0.90f
+            listOf(Offset(0f, 0f), Offset(w - kp, 0f), Offset(0f, h - kp), Offset(w - kp, h - kp)).forEach { tl ->
+                drawRect(color = theme.brassMid.copy(alpha = 0.85f), topLeft = tl + Offset(2f, 2f), size = Size(kp - 4f, kp - 4f))
+                drawRect(color = theme.brassLight, topLeft = tl + Offset(2f, 2f), size = Size(kp - 4f, kp - 4f), style = Stroke(width = 1.4f))
+                drawBrassRivet(tl + Offset(kp / 2f, kp / 2f), band * 0.16f, theme)
+            }
+        }
+
+        BoardFrameStyle.WARSAW_AMBER -> {
+            val beadR = band * 0.20f
+            val count = 9
+            for (k in 1..count) {
+                val fx = band + (w - band * 2f) * k / (count + 1f)
+                val fy = band + (h - band * 2f) * k / (count + 1f)
+                drawAmberCabochon(Offset(fx, mid), beadR, theme)
+                drawAmberCabochon(Offset(fx, h - mid), beadR, theme)
+                drawAmberCabochon(Offset(mid, fy), beadR, theme)
+                drawAmberCabochon(Offset(w - mid, fy), beadR, theme)
+            }
+            val sr = band * 0.44f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawHexShield(it, sr, theme)
+            }
+        }
+
+        BoardFrameStyle.ISTANBUL_IZNIK,
+        BoardFrameStyle.BAKU_CARPET -> {
+            val trimColor = theme.brassLight.copy(alpha = 0.72f)
+            val step = band * 0.9f
+            var x = band
+            while (x + step <= w - band + 1f) {
+                val cx = x + step * 0.5f
+                drawChevronTriangle(Offset(cx, mid), step * 0.42f, band * 0.28f, vertical = true, pointInward = true, color = trimColor)
+                drawChevronTriangle(Offset(cx, h - mid), step * 0.42f, band * 0.28f, vertical = true, pointInward = false, color = trimColor)
+                x += step
+            }
+            var y = band
+            while (y + step <= h - band + 1f) {
+                val cy = y + step * 0.5f
+                drawChevronTriangle(Offset(mid, cy), step * 0.42f, band * 0.28f, vertical = false, pointInward = true, color = trimColor)
+                drawChevronTriangle(Offset(w - mid, cy), step * 0.42f, band * 0.28f, vertical = false, pointInward = false, color = trimColor)
+                y += step
+            }
+            val sr = band * 0.44f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawEightPointStar(it, sr, theme)
+            }
+        }
+
+        BoardFrameStyle.CAIRO_SANDSTONE -> {
+            val groove = theme.brassDark.copy(alpha = 0.55f)
+            val step = band * 1.6f
+            var x = band
+            while (x < w - band) {
+                drawLine(groove, Offset(x, 1f), Offset(x, band - 2f), strokeWidth = 1.6f)
+                drawLine(groove, Offset(x, h - band + 2f), Offset(x, h - 1f), strokeWidth = 1.6f)
+                x += step
+            }
+            val sr = band * 0.42f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawCornerRosette(it, sr, theme, theme.gold)
+            }
+        }
+
+        BoardFrameStyle.TOKYO_CEDAR -> {
+            val slat = theme.brassLight.copy(alpha = 0.14f)
+            for (k in 1..2) {
+                val o = band * k / 3f
+                drawLine(slat, Offset(band, o), Offset(w - band, o), strokeWidth = 1f)
+                drawLine(slat, Offset(band, h - o), Offset(w - band, h - o), strokeWidth = 1f)
+            }
+            val sr = band * 0.34f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawCircle(color = theme.brassLight.copy(alpha = 0.9f), radius = sr, center = it)
+                drawCircle(color = theme.crimson.lightFacet, radius = sr * 0.55f, center = it)
+            }
+        }
+
+        BoardFrameStyle.NEW_YORK_DECO -> {
+            val deco = theme.brassLight.copy(alpha = 0.62f)
+            drawRoundRect(deco, Offset(band * 0.35f, band * 0.35f), Size(w - band * 0.7f, h - band * 0.7f), CornerRadius(4f, 4f), style = Stroke(width = 1.2f))
+            val sr = band * 0.44f
+            listOf(Offset(mid, mid), Offset(w - mid, mid), Offset(mid, h - mid), Offset(w - mid, h - mid)).forEach {
+                drawDiamondTrim(it, sr, theme.brassLight)
+                drawBrassRivet(it, sr * 0.32f, theme)
+            }
+        }
+    }
 
     // Travelling specular glint around the frame perimeter
     val perimeter = 2f * (w + h)
@@ -181,6 +319,144 @@ fun DrawScope.drawOrnateFrameDecor(
         center = glintPos,
         blendMode = BlendMode.Plus
     )
+}
+
+/**
+ * Matching architectural trim along the top border of the 3-piece tray.
+ */
+fun DrawScope.drawTrayTrimDecor(theme: CityVisualTheme) {
+    val ry = 9.dp.toPx()
+    val inset = 4.dp.toPx()
+    val corner = (theme.frameCornerDp - 3f).coerceAtLeast(4f).dp.toPx()
+    drawRoundRect(
+        color = theme.brassLight.copy(alpha = 0.38f),
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2f, size.height - inset * 2f),
+        cornerRadius = CornerRadius(corner, corner),
+        style = Stroke(width = 1.15f)
+    )
+    when (theme.frameStyle) {
+        BoardFrameStyle.PARISIENNE_IRON -> {
+            for (k in 0..8) {
+                val rx = size.width * (0.06f + 0.88f * k / 8f)
+                drawDiamondTrim(Offset(rx, ry), 3.4.dp.toPx(), theme.brassLight.copy(alpha = 0.78f))
+            }
+        }
+        BoardFrameStyle.BERLIN_STONE -> {
+            for (k in 0..10) {
+                val rx = size.width * (0.06f + 0.88f * k / 10f)
+                drawLine(Color.Black.copy(alpha = 0.32f), Offset(rx, inset), Offset(rx, 13.dp.toPx()), strokeWidth = 1.4f)
+                drawLine(theme.brassLight.copy(alpha = 0.45f), Offset(rx + 1.5f, inset), Offset(rx + 1.5f, 13.dp.toPx()), strokeWidth = 1f)
+            }
+        }
+        BoardFrameStyle.WARSAW_AMBER -> {
+            for (k in 0..6) {
+                val rx = size.width * (0.06f + 0.88f * k / 6f)
+                drawAmberCabochon(Offset(rx, ry), 3.dp.toPx(), theme)
+            }
+        }
+        BoardFrameStyle.ISTANBUL_IZNIK,
+        BoardFrameStyle.BAKU_CARPET -> {
+            for (k in 0..8) {
+                val rx = size.width * (0.06f + 0.88f * k / 8f)
+                drawChevronTriangle(Offset(rx, ry), 5.5.dp.toPx(), 3.2.dp.toPx(), vertical = true, pointInward = true, color = theme.brassLight.copy(alpha = 0.78f))
+            }
+        }
+        else -> {
+            val rivetR = 2.6.dp.toPx()
+            for (k in 0..6) {
+                val rx = size.width * (0.06f + 0.88f * k / 6f)
+                drawBrassRivet(Offset(rx, ry), rivetR, theme)
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawDiamondTrim(center: Offset, radius: Float, color: Color) {
+    val path = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + radius, center.y)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - radius, center.y)
+        close()
+    }
+    drawPath(path, color = color, style = Stroke(width = 1.4f))
+}
+
+private fun DrawScope.drawAmberCabochon(center: Offset, radius: Float, theme: CityVisualTheme) {
+    drawCircle(color = Color.Black.copy(alpha = 0.35f), radius = radius, center = center + Offset(0.5f, 1f))
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(theme.brassLight, theme.gold.midFace, theme.brassDark),
+            center = center - Offset(radius * 0.3f, radius * 0.3f),
+            radius = radius * 1.4f
+        ),
+        radius = radius,
+        center = center
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.88f),
+        radius = radius * 0.3f,
+        center = center - Offset(radius * 0.3f, radius * 0.3f),
+        blendMode = BlendMode.Plus
+    )
+}
+
+private fun DrawScope.drawHexShield(center: Offset, radius: Float, theme: CityVisualTheme) {
+    val hex = Path().apply {
+        for (k in 0 until 6) {
+            val a = k * PI / 3.0 - PI / 6.0
+            val px = center.x + (cos(a) * radius).toFloat()
+            val py = center.y + (sin(a) * radius).toFloat()
+            if (k == 0) moveTo(px, py) else lineTo(px, py)
+        }
+        close()
+    }
+    drawPath(hex, brush = Brush.linearGradient(listOf(theme.brassLight, theme.brassDark), start = center - Offset(radius, radius), end = center + Offset(radius, radius)))
+    drawPath(hex, color = theme.brassLight, style = Stroke(width = 1.2f))
+    drawAmberCabochon(center, radius * 0.48f, theme)
+}
+
+private fun DrawScope.drawChevronTriangle(
+    center: Offset,
+    halfBase: Float,
+    height: Float,
+    vertical: Boolean,
+    pointInward: Boolean,
+    color: Color
+) {
+    val dir = if (pointInward) 1f else -1f
+    val path = Path().apply {
+        if (vertical) {
+            moveTo(center.x - halfBase, center.y - height * dir * 0.5f)
+            lineTo(center.x, center.y + height * dir * 0.5f)
+            lineTo(center.x + halfBase, center.y - height * dir * 0.5f)
+            close()
+        } else {
+            moveTo(center.x - height * dir * 0.5f, center.y - halfBase)
+            lineTo(center.x + height * dir * 0.5f, center.y)
+            lineTo(center.x - height * dir * 0.5f, center.y + halfBase)
+            close()
+        }
+    }
+    drawPath(path, color = color, style = Stroke(width = 1.2f))
+}
+
+private fun DrawScope.drawEightPointStar(center: Offset, radius: Float, theme: CityVisualTheme) {
+    for (rot in 0..1) {
+        val sq = Path().apply {
+            for (k in 0 until 4) {
+                val a = k * PI / 2.0 + rot * PI / 4.0
+                val px = center.x + (cos(a) * radius).toFloat()
+                val py = center.y + (sin(a) * radius).toFloat()
+                if (k == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
+        }
+        drawPath(sq, color = theme.brassMid.copy(alpha = 0.85f))
+        drawPath(sq, color = theme.brassLight, style = Stroke(width = 1.1f))
+    }
+    drawCircle(color = theme.emerald.lightFacet, radius = radius * 0.28f, center = center)
 }
 
 /**

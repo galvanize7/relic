@@ -52,7 +52,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -64,6 +63,7 @@ import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -109,7 +109,7 @@ fun WorldMapScreen(
             Text(
                 text = "WORLD EXPEDITION",
                 color = Color(0xFFFFF2C2),
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.4.sp
@@ -436,7 +436,7 @@ fun WorldMapScreen(
                     Text(
                         text = "${selectedCity.displayName}, ${selectedCity.country.uppercase()}",
                         color = Color(0xFFFFF4CC),
-                        fontFamily = FontFamily.Serif,
+                        fontFamily = AtlasDisplayFont,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
