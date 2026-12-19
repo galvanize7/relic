@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -50,7 +52,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.GameStatus
+import com.relicgrid.engine.model.RelicCatalog
+import com.relicgrid.engine.model.RelicRarity
+import com.relicgrid.engine.model.RelicSpec
 import com.relicgrid.game.ui.components.LondonAmbientParticles
 import com.relicgrid.game.ui.components.LondonHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
@@ -66,9 +72,11 @@ fun GameScreen(viewModel: GameViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.gameState
     val theme = CityThemes.themeFor(game.destination.id)
+    var inspectedRelicId by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
         when {
+            inspectedRelicId != null -> inspectedRelicId = null
             uiState.isSettingsOpen -> viewModel.setSettingsOpen(false)
             uiState.isPaused -> viewModel.setPaused(false)
             uiState.isExitConfirmOpen -> viewModel.setExitConfirmOpen(false)
@@ -204,6 +212,7 @@ fun GameScreen(viewModel: GameViewModel) {
                     equippedRelicIds = game.equippedRelicIds,
                     lastRelicTriggers = uiState.lastRelicTriggers,
                     lastMoveId = uiState.lastPopupId,
+                    onRelicClick = { inspectedRelicId = it },
                     modifier = Modifier.graphicsLayer {
                         alpha = relicAnim.value
                         val scale = 0.90f + 0.10f * relicAnim.value
@@ -291,6 +300,18 @@ fun GameScreen(viewModel: GameViewModel) {
                         onRetry = viewModel::restartCity,
                         onWorldMap = { viewModel.navigateTo(AppScreen.MAP) }
                     )
+                }
+            }
+            inspectedRelicId != null -> {
+                val relic = inspectedRelicId?.let { RelicCatalog.byId(it) }
+                if (relic != null) {
+                    OrnateModalOverlay(onDismiss = { inspectedRelicId = null }) {
+                        RelicInfoCard(
+                            relic = relic,
+                            theme = theme,
+                            onClose = { inspectedRelicId = null }
+                        )
+                    }
                 }
             }
             uiState.isExitConfirmOpen -> {
@@ -567,6 +588,80 @@ private fun PauseCard(
             GoldenActionButton(text = "WORLD MAP", onClick = onWorldMap, secondary = true, theme = theme)
             Spacer(modifier = Modifier.height(10.dp))
             GoldenActionButton(text = "MAIN MENU", onClick = onMainMenu, secondary = true, theme = theme)
+        }
+    }
+}
+
+@Composable
+private fun RelicInfoCard(
+    relic: RelicSpec,
+    theme: CityVisualTheme,
+    onClose: () -> Unit
+) {
+    val originCity = DestinationCatalog.byId(relic.originCityId).displayName
+    val rarityColor = when (relic.rarity) {
+        RelicRarity.COMMON -> Color(0xFFD4A265)
+        RelicRarity.RARE -> Color(0xFF6BB5FF)
+        RelicRarity.EPIC -> Color(0xFFFFA04D)
+        RelicRarity.LEGENDARY -> Color(0xFFFFE585)
+    }
+    OrnateCard(theme = theme) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(rarityColor.copy(alpha = 0.22f))
+                    .border(1.dp, rarityColor, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = "${relic.rarity.label} · $originCity",
+                    color = rarityColor,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .shadow(10.dp, CircleShape)
+                    .clip(CircleShape)
+                    .border(2.dp, rarityColor, CircleShape)
+            ) {
+                Image(
+                    painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
+                    contentDescription = relic.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.18f
+                            scaleY = 1.18f
+                        }
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = relic.name,
+                color = theme.goldText,
+                fontFamily = FontFamily.Serif,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = relic.shortEffect,
+                color = theme.warmCream,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            GoldenActionButton(text = "GOT IT", onClick = onClose, theme = theme)
         }
     }
 }

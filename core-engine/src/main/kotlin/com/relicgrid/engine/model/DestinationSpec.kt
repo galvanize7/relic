@@ -253,7 +253,7 @@ object DestinationCatalog {
 
     val EGYPT = DestinationSpec(
         id = "egypt",
-        displayName = "EGYPT",
+        displayName = "CAIRO",
         country = "Egypt",
         continent = Continent.AFRICA,
         difficulty = DifficultyTier.MEDIUM,

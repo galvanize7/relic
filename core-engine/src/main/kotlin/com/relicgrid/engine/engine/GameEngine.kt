@@ -275,7 +275,7 @@ class GameEngine(
 
     private fun hasAnyPlayableTrayPiece(board: BoardState, tray: List<TrayPiece>): Boolean =
         tray.any { piece ->
-            !piece.isPlaced && piece.shape.allUniqueOrientations().any { oriented ->
+            !piece.isPlaced && piece.shape.allUniqueRotations().any { oriented ->
                 board.hasAnyLegalPlacement(oriented)
             }
         }

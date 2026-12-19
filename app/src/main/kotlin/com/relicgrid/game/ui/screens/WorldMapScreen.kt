@@ -176,11 +176,7 @@ fun WorldMapScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = when (filter) {
-                                MapTierFilter.EUROPE -> "EUROPE · EASY"
-                                MapTierFilter.ASIA_AFRICA -> "ASIA/AFRICA"
-                                MapTierFilter.AMERICA -> "AMERICA · HARD"
-                            },
+                            text = filter.label,
                             color = if (active) Color(0xFF1E1406) else Color(0xFFEADFC6),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -205,7 +201,9 @@ fun WorldMapScreen(
             val viewportWidthPx = constraints.maxWidth.toFloat()
             val viewportHeightPx = constraints.maxHeight.toFloat()
             val pinHalfWidthPx = with(density) { 42.dp.roundToPx() }
-            val pinCircleCenterYPx = with(density) { 28.dp.roundToPx() }
+            val pinCenterYAbovePx = with(density) { 40.dp.roundToPx() }
+            val pinCenterYBelowPx = with(density) { 27.dp.roundToPx() }
+            val labelAboveCities = setOf("london", "berlin", "beijing")
 
             LaunchedEffect(selectedFilter, mapWidthPx, mapHeightPx, viewportWidthPx, viewportHeightPx) {
                 val (focusX, focusY) = when (selectedFilter) {
@@ -289,6 +287,8 @@ fun WorldMapScreen(
 
                         val px = (city.mapPosition.xFraction * mapWidthPx).roundToInt()
                         val py = (city.mapPosition.yFraction * mapHeightPx).roundToInt()
+                        val placeLabelAbove = city.id in labelAboveCities
+                        val pinCenterYPx = if (placeLabelAbove) pinCenterYAbovePx else pinCenterYBelowPx
                         val badgeLabel = when {
                             city.id == DestinationCatalog.LONDON.id && clearedCityBestScores.isEmpty() -> "START"
                             isFrontier -> "NEXT"
@@ -299,14 +299,14 @@ fun WorldMapScreen(
                         Box(
                             modifier = Modifier
                                 .zIndex(if (isSelected) 2f else if (isFrontier) 1f else 0f)
-                                .offset { IntOffset(px - pinHalfWidthPx, py - pinCircleCenterYPx) }
-                                .size(width = 84.dp, height = 58.dp)
+                                .offset { IntOffset(px - pinHalfWidthPx, py - pinCenterYPx) }
+                                .size(width = 84.dp, height = 56.dp)
                                 .clickable { onSelectCity(city.id) },
                             contentAlignment = Alignment.TopCenter
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
-                                    modifier = Modifier.height(14.dp),
+                                    modifier = Modifier.height(13.dp),
                                     contentAlignment = Alignment.BottomCenter
                                 ) {
                                     if (badgeLabel != null) {
@@ -333,60 +333,77 @@ fun WorldMapScreen(
                                     }
                                 }
 
-                                Box(
-                                    modifier = Modifier.size(28.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (isSelected || isFrontier) {
-                                        Canvas(modifier = Modifier.fillMaxSize()) {
-                                            drawCircle(
-                                                color = Color(0xFFFFE599).copy(alpha = (1f - pulse) * 0.72f),
-                                                radius = size.minDimension * (0.42f + 0.35f * pulse),
-                                                blendMode = BlendMode.Plus
-                                            )
-                                        }
-                                    }
+                                val pinLabelSlot: @Composable () -> Unit = {
                                     Box(
-                                        modifier = Modifier
-                                            .size(if (isSelected) 21.dp else 15.dp)
-                                            .shadow(if (isSelected) 8.dp else 3.dp, CircleShape)
-                                            .clip(CircleShape)
-                                            .background(
-                                                when {
-                                                    isCleared -> Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFF39A66B)))
-                                                    isUnlocked -> Brush.verticalGradient(listOf(Color(0xFFFFF2B8), Color(0xFFE09A34)))
-                                                    else -> Brush.verticalGradient(listOf(Color(0xFF5A6B8A), Color(0xFF2D3852)))
-                                                }
-                                            )
-                                            .border(
-                                                width = if (isSelected) 2.dp else 1.2.dp,
-                                                color = if (isSelected) Color.White else Color(0xFFFFE4A3),
-                                                shape = CircleShape
-                                            ),
+                                        modifier = Modifier.height(13.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (isCleared) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = "Cleared",
-                                                tint = Color(0xFF0E2116),
-                                                modifier = Modifier.size(11.dp)
+                                        Text(
+                                            text = city.displayName,
+                                            color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
+                                            fontSize = 8.5.sp,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                            letterSpacing = 0.5.sp,
+                                            maxLines = 1,
+                                            style = TextStyle(
+                                                shadow = Shadow(color = Color(0xF0080C17), offset = Offset(0f, 1.5f), blurRadius = 4f)
                                             )
+                                        )
+                                    }
+                                }
+
+                                val pinCircleSlot: @Composable () -> Unit = {
+                                    Box(
+                                        modifier = Modifier.size(28.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSelected || isFrontier) {
+                                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                                drawCircle(
+                                                    color = Color(0xFFFFE599).copy(alpha = (1f - pulse) * 0.72f),
+                                                    radius = size.minDimension * (0.42f + 0.35f * pulse),
+                                                    blendMode = BlendMode.Plus
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(if (isSelected) 21.dp else 15.dp)
+                                                .shadow(if (isSelected) 8.dp else 3.dp, CircleShape)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    when {
+                                                        isCleared -> Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFF39A66B)))
+                                                        isUnlocked -> Brush.verticalGradient(listOf(Color(0xFFFFF2B8), Color(0xFFE09A34)))
+                                                        else -> Brush.verticalGradient(listOf(Color(0xFF5A6B8A), Color(0xFF2D3852)))
+                                                    }
+                                                )
+                                                .border(
+                                                    width = if (isSelected) 2.dp else 1.2.dp,
+                                                    color = if (isSelected) Color.White else Color(0xFFFFE4A3),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (isCleared) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = "Cleared",
+                                                    tint = Color(0xFF0E2116),
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
 
-                                Text(
-                                    text = city.displayName,
-                                    color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
-                                    fontSize = 8.5.sp,
-                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
-                                    maxLines = 1,
-                                    style = TextStyle(
-                                        shadow = Shadow(color = Color(0xF0080C17), offset = Offset(0f, 1.5f), blurRadius = 4f)
-                                    )
-                                )
+                                if (placeLabelAbove) {
+                                    pinLabelSlot()
+                                    pinCircleSlot()
+                                } else {
+                                    pinCircleSlot()
+                                    pinLabelSlot()
+                                }
                             }
                         }
                     }
@@ -433,7 +450,7 @@ fun WorldMapScreen(
                             .padding(horizontal = 9.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = selectedCity.tierCapsule,
+                            text = selectedCity.continent.label,
                             color = Color(0xFFFFF0C9),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,

@@ -290,9 +290,17 @@ class RelicPipeline {
                         }
                     }
                 }
-                if (clearedByTrigger.isNotEmpty()) {
-                    val prev = triggers[triggerIndex]
-                    triggers[triggerIndex] = prev.copy(extraClearedCells = clearedByTrigger)
+                val prev = triggers[triggerIndex]
+                val updatedCallout = if (prev.relicId == RelicCatalog.BIG_BEN_CHIME.id) {
+                    if (clearedByTrigger.isNotEmpty()) "BIG BEN · +80 & 1 BLOCK" else "BIG BEN · +80"
+                } else {
+                    prev.callout
+                }
+                if (clearedByTrigger.isNotEmpty() || updatedCallout != prev.callout) {
+                    triggers[triggerIndex] = prev.copy(
+                        callout = updatedCallout,
+                        extraClearedCells = clearedByTrigger
+                    )
                 }
             }
         }

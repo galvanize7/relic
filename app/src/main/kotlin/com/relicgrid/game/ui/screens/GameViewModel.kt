@@ -30,9 +30,9 @@ import java.util.concurrent.atomic.AtomicLong
 enum class AppScreen { HOME, MAP, RELICS, PLAY }
 
 enum class MapTierFilter(val label: String) {
-    EUROPE("EUROPE · EASY"),
-    ASIA_AFRICA("ASIA & AFRICA · MEDIUM"),
-    AMERICA("AMERICA · HARD")
+    EUROPE("EUROPE"),
+    ASIA_AFRICA("ASIA & AFRICA"),
+    AMERICA("AMERICA")
 }
 
 data class GameUiState(
