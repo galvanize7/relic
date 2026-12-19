@@ -1,5 +1,6 @@
 package com.relicgrid.engine
 
+import com.relicgrid.engine.engine.FairTrayGenerator
 import com.relicgrid.engine.engine.GameEngine
 import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.BoardState
@@ -248,5 +249,33 @@ class GameEngineTest {
         val undone = engine.undo(move.state)
         assertEquals(initial.tray, undone.tray)
         assertEquals(initial.nextPieceId, undone.nextPieceId)
+    }
+
+    @Test
+    fun `mirror-only fitting pieces trigger OUT_OF_MOVES under rotation-only rules`() {
+        // Board contains only a Z_4-shaped opening at rows 0..1, cols 0..2.
+        // S_4 cannot match Z_4 through any 90° rotation alone (requires mirror).
+        val zOpeningBoard = BoardState.fromRows(
+            listOf(
+                "..BBBBBB",
+                "B..BBBBB",
+                "BBBBBBBB",
+                "BBBBBBBB",
+                "BBBBBBBB",
+                "BBBBBBBB",
+                "BBBBBBBB",
+                "BBBBBBBB"
+            )
+        )
+        assertFalse(PieceCatalog.S_4.allUniqueRotations().any { zOpeningBoard.hasAnyLegalPlacement(it) })
+        assertTrue(PieceCatalog.S_4.allUniqueOrientations().any { zOpeningBoard.hasAnyLegalPlacement(it) })
+
+        val sOnlyEngine = GameEngine(trayGenerator = FairTrayGenerator(catalog = listOf(PieceCatalog.S_4)))
+        val stuck = sOnlyEngine.newGame(
+            DestinationCatalog.LONDON,
+            seed = 77L,
+            initialBoard = zOpeningBoard
+        )
+        assertEquals(GameStatus.OUT_OF_MOVES, stuck.status)
     }
 }

@@ -8,6 +8,7 @@ import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.tanh
 
 interface MusicController {
     var enabled: Boolean
@@ -53,6 +54,8 @@ private class ActiveVoice {
     var freq: Double = 440.0
     var phase: Double = 0.0
     var phase2: Double = 0.0
+    var phase3: Double = 0.0
+    var subPhase: Double = 0.0
     var ageSec: Double = 0.0
     var durSec: Double = 1.0
     var gain: Double = 0.0
@@ -70,6 +73,8 @@ private class ActiveVoice {
         freq = freqHz
         phase = 0.0
         phase2 = 0.0
+        phase3 = 0.0
+        subPhase = 0.0
         ageSec = 0.0
         durSec = durationSec
         gain = amplitude
@@ -87,6 +92,8 @@ private class ActiveVoice {
         freq = freqHz
         phase = 0.0
         phase2 = 0.0
+        phase3 = 0.0
+        subPhase = 0.0
         ageSec = 0.0
         durSec = durationSec
         gain = amplitude
@@ -159,7 +166,8 @@ class AndroidMusicController : MusicController {
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(CHUNK_SAMPLES * 2)
-        val bufferBytes = maxOf(minBufBytes, CHUNK_SAMPLES * 4)
+        // Full 1-second hardware ring buffer prevents underruns/blinking during GC or Compose frames
+        val bufferBytes = maxOf(minBufBytes * 4, SAMPLE_RATE * 2)
 
         val track = runCatching {
             AudioTrack.Builder()
@@ -186,6 +194,8 @@ class AndroidMusicController : MusicController {
         val delayBuf = DoubleArray(DELAY_BUFFER_SIZE)
         var delayWriteIdx = 0
         var lpState = 0.0
+        var dcPrevIn = 0.0
+        var dcOut = 0.0
 
         var rng = System.nanoTime() xor 0x9E3779B97F4A7C15UL.toLong()
         if (rng == 0L) rng = 0x51A7C3D9E2F104B7L
@@ -229,6 +239,8 @@ class AndroidMusicController : MusicController {
                             voices.forEach { it.active = false }
                             delayBuf.fill(0.0)
                             lpState = 0.0
+                            dcPrevIn = 0.0
+                            dcOut = 0.0
                         }
                         try {
                             lock.wait()
@@ -394,8 +406,14 @@ class AndroidMusicController : MusicController {
                             v.active = false
                             continue
                         }
-                        v.phase += 2.0 * PI * v.freq * dt
-                        v.phase2 += 2.0 * PI * (v.freq * 2.0) * dt
+                        v.phase += TWO_PI * v.freq * dt
+                        if (v.phase >= TWO_PI) v.phase -= TWO_PI
+                        v.phase2 += TWO_PI * (v.freq * 2.0) * dt
+                        if (v.phase2 >= TWO_PI) v.phase2 -= TWO_PI
+                        v.phase3 += TWO_PI * (v.freq * 3.0) * dt
+                        if (v.phase3 >= TWO_PI) v.phase3 -= TWO_PI
+                        v.subPhase += TWO_PI * (v.freq * 0.5) * dt
+                        if (v.subPhase >= TWO_PI) v.subPhase -= TWO_PI
                         val sample = if (v.isPad) {
                             val u = t / dur
                             val env = sin(PI * u) * sin(PI * u)
@@ -403,13 +421,13 @@ class AndroidMusicController : MusicController {
                                 PadTimbre.WARM_STRING ->
                                     sin(v.phase) * 0.80 + sin(v.phase2) * 0.14
                                 PadTimbre.CELLO_VELVET ->
-                                    sin(v.phase) * 0.72 + sin(v.phase2) * 0.20 + sin(v.phase * 0.5) * 0.08
+                                    sin(v.phase) * 0.72 + sin(v.phase2) * 0.20 + sin(v.subPhase) * 0.08
                                 PadTimbre.ACCORDION_SOFT ->
-                                    sin(v.phase) * 0.68 + sin(v.phase2) * 0.22 + sin(v.phase * 3.0) * 0.07
+                                    sin(v.phase) * 0.68 + sin(v.phase2) * 0.22 + sin(v.phase3) * 0.07
                                 PadTimbre.ANALOG_WARM ->
                                     sin(v.phase) * 0.76 + sin(v.phase2 + 0.3) * 0.16
                                 PadTimbre.TANBUR_DRONE ->
-                                    sin(v.phase) * 0.65 + sin(v.phase2) * 0.24 + sin(v.phase * 1.5) * 0.11
+                                    sin(v.phase) * 0.65 + sin(v.phase2) * 0.24 + sin(v.phase3) * 0.07
                             }
                             raw * env * v.gain
                         } else {
@@ -425,16 +443,16 @@ class AndroidMusicController : MusicController {
                                     val e1 = exp(-t * 2.3)
                                     val e2 = exp(-t * 3.9)
                                     sin(v.phase) * 0.72 * e1 + sin(v.phase2) * 0.22 * e2 +
-                                        sin(v.phase * 3.0) * 0.06 * exp(-t * 7.5)
+                                        sin(v.phase3) * 0.06 * exp(-t * 7.5)
                                 }
                                 MelodicTimbre.CAFE_PIANO -> {
                                     val e1 = exp(-t * 1.7)
                                     val e2 = exp(-t * 4.2)
                                     sin(v.phase) * 0.74 * e1 + sin(v.phase2) * 0.20 * e2 +
-                                        sin(v.phase * 3.0) * 0.06 * exp(-t * 6.0)
+                                        sin(v.phase3) * 0.06 * exp(-t * 6.0)
                                 }
                                 MelodicTimbre.RHODES -> {
-                                    val tremolo = 0.88 + 0.12 * sin(2.0 * PI * 3.2 * t)
+                                    val tremolo = 0.88 + 0.12 * sin(TWO_PI * 3.2 * t)
                                     val e1 = exp(-t * 1.5)
                                     (sin(v.phase) * 0.82 + sin(v.phase2) * 0.18 * exp(-t * 3.4)) * e1 * tremolo
                                 }
@@ -447,7 +465,7 @@ class AndroidMusicController : MusicController {
                                     val e1 = exp(-t * 2.8)
                                     val e2 = exp(-t * 6.0)
                                     sin(v.phase) * 0.62 * e1 + sin(v.phase2) * 0.28 * e2 +
-                                        sin(v.phase * 3.0) * 0.10 * exp(-t * 9.0)
+                                        sin(v.phase3) * 0.10 * exp(-t * 9.0)
                                 }
                             }
                             raw * attack * tailFade * v.gain
@@ -459,16 +477,22 @@ class AndroidMusicController : MusicController {
                     // One-pole warm low-pass filter softens all high partials
                     lpState += activeProfile.lowPassAlpha * (mix - lpState)
 
+                    // DC-blocking high-pass filter prevents sub-audible buildup over long sessions
+                    val dcFiltered = lpState - dcPrevIn + 0.995 * dcOut
+                    dcPrevIn = lpState
+                    dcOut = dcFiltered
+
                     // Circular ambient reverb (3 prime-spaced feedback taps: 210ms, 340ms, 510ms)
                     val tap1 = delayBuf[(delayWriteIdx - DELAY_TAP_1 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
                     val tap2 = delayBuf[(delayWriteIdx - DELAY_TAP_2 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
                     val tap3 = delayBuf[(delayWriteIdx - DELAY_TAP_3 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
                     val wet = (tap1 * 0.45 + tap2 * 0.35 + tap3 * 0.20)
-                    delayBuf[delayWriteIdx] = (lpState + wet * 0.34).coerceIn(-1.5, 1.5)
+                    delayBuf[delayWriteIdx] = (dcFiltered + wet * 0.26).coerceIn(-1.2, 1.2)
                     delayWriteIdx = (delayWriteIdx + 1) % DELAY_BUFFER_SIZE
 
-                    val outSample = (lpState * (1.0 - activeProfile.reverbMix) + wet * activeProfile.reverbMix) * currentGain
-                    pcmChunk[i] = (outSample.coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.90).toInt().toShort()
+                    val outSample = (dcFiltered * (1.0 - activeProfile.reverbMix) + wet * activeProfile.reverbMix) * currentGain
+                    val limited = tanh(outSample * 1.15)
+                    pcmChunk[i] = (limited * Short.MAX_VALUE * 0.90).toInt().toShort()
                 }
 
                 if (isReleased) break
@@ -509,9 +533,10 @@ class AndroidMusicController : MusicController {
         PROFILES[locationId] ?: MENU_PROFILE
 
     companion object {
+        private const val TWO_PI = 2.0 * PI
         private const val SAMPLE_RATE = 22_050
-        private const val CHUNK_SAMPLES = 512
-        private const val MAX_VOICES = 16
+        private const val CHUNK_SAMPLES = 2048
+        private const val MAX_VOICES = 32
         private const val MENU_LOCATION_ID = "menu"
         private const val MENU_VOLUME = 0.26
         private const val GAMEPLAY_VOLUME = 0.20

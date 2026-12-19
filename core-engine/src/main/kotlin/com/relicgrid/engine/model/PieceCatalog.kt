@@ -48,6 +48,21 @@ data class PieceShape(
         return result
     }
 
+    /** Unique shapes reachable via 90° CW rotations only (without horizontal mirroring). */
+    fun allUniqueRotations(): List<PieceShape> {
+        val seen = LinkedHashSet<Set<GridPos>>()
+        val result = mutableListOf<PieceShape>()
+        var current = this
+        repeat(4) {
+            val key = current.cells.toSet()
+            if (seen.add(key)) {
+                result.add(current)
+            }
+            current = current.rotated90Cw()
+        }
+        return result
+    }
+
     private fun normalizedCopy(rawCells: List<GridPos>): PieceShape {
         val minRow = rawCells.minOf { it.row }
         val minCol = rawCells.minOf { it.col }

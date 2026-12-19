@@ -58,11 +58,11 @@ class FairTrayGenerator(
         var shape = pickWeightedShape(rng, crowded)
 
         val otherFits = otherPieces.any { piece ->
-            !piece.isPlaced && piece.shape.allUniqueOrientations().any { oriented ->
+            !piece.isPlaced && piece.shape.allUniqueRotations().any { oriented ->
                 board.hasAnyLegalPlacement(oriented)
             }
         }
-        val chosenFits = shape.allUniqueOrientations().any { board.hasAnyLegalPlacement(it) }
+        val chosenFits = shape.allUniqueRotations().any { board.hasAnyLegalPlacement(it) }
         if (!otherFits && !chosenFits) {
             shape = pickWeightedShape(rng, crowded = true)
         }

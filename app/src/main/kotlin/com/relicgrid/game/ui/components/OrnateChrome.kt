@@ -392,6 +392,7 @@ fun OrnateRelicBar(
     modifier: Modifier = Modifier,
     lastRelicTriggers: List<RelicTriggerEvent> = emptyList(),
     lastMoveId: Long = 0L,
+    onRelicClick: ((String) -> Unit)? = null,
     theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val transition = rememberInfiniteTransition(label = "relicGlow")
@@ -490,6 +491,13 @@ fun OrnateRelicBar(
                                 }
                                 .shadow(6.dp, CircleShape)
                                 .clip(CircleShape)
+                                .then(
+                                    if (onRelicClick != null) {
+                                        Modifier.clickable { onRelicClick(relicId) }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .border(
                                     width = if (pulse > 0.05f) 2.5.dp else 2.dp,
                                     color = if (pulse > 0.05f) Color.White else theme.brassLight,
