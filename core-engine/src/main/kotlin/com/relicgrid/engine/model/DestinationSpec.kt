@@ -74,7 +74,9 @@ data class DestinationSpec(
     val boardModifier: StageModifier,
     val signatureRelicId: String,
     val twistTitle: String = "",
-    val twistDescription: String = ""
+    val twistDescription: String = "",
+    /** Number of carved stone obstacles pre-placed on the board (0 for Easy cities). */
+    val obstacleCount: Int = 0
 ) {
     /** Formatted capsule displayed beneath the city name (never contains stage numbers). */
     val tierCapsule: String get() = "${continent.label} · ${difficulty.label}"
@@ -175,6 +177,7 @@ object DestinationCatalog {
         routeOrder = 6,
         mapPosition = MapPoint(0.193f, 0.448f),
         targetScore = 20000,
+        obstacleCount = 2,
         landmarkStyle = LandmarkId.BAKU,
         particleStyle = ParticleStyle.EMBERS,
         boardModifier = StageModifier.EMBER_CELLS,
@@ -192,6 +195,7 @@ object DestinationCatalog {
         routeOrder = 7,
         mapPosition = MapPoint(0.277f, 0.508f),
         targetScore = 24500,
+        obstacleCount = 2,
         landmarkStyle = LandmarkId.NEW_DELHI,
         particleStyle = ParticleStyle.LANTERNS,
         boardModifier = StageModifier.DIYA_LAMPS,
@@ -209,6 +213,7 @@ object DestinationCatalog {
         routeOrder = 8,
         mapPosition = MapPoint(0.398f, 0.440f),
         targetScore = 29500,
+        obstacleCount = 3,
         landmarkStyle = LandmarkId.BEIJING,
         particleStyle = ParticleStyle.LANTERNS,
         boardModifier = StageModifier.DRAGON_LINE,
@@ -226,6 +231,7 @@ object DestinationCatalog {
         routeOrder = 9,
         mapPosition = MapPoint(0.369f, 0.556f),
         targetScore = 35000,
+        obstacleCount = 3,
         landmarkStyle = LandmarkId.HANOI,
         particleStyle = ParticleStyle.MIST,
         boardModifier = StageModifier.LANTERN_CHAIN,
@@ -243,6 +249,7 @@ object DestinationCatalog {
         routeOrder = 10,
         mapPosition = MapPoint(0.405f, 0.672f),
         targetScore = 41000,
+        obstacleCount = 3,
         landmarkStyle = LandmarkId.BALI,
         particleStyle = ParticleStyle.PETALS,
         boardModifier = StageModifier.TIDAL_WAVE,
@@ -260,6 +267,7 @@ object DestinationCatalog {
         routeOrder = 11,
         mapPosition = MapPoint(0.141f, 0.502f),
         targetScore = 48000,
+        obstacleCount = 4,
         landmarkStyle = LandmarkId.EGYPT,
         particleStyle = ParticleStyle.SAND,
         boardModifier = StageModifier.PHARAOH_STONES,
@@ -277,6 +285,7 @@ object DestinationCatalog {
         routeOrder = 12,
         mapPosition = MapPoint(0.468f, 0.464f),
         targetScore = 56000,
+        obstacleCount = 4,
         landmarkStyle = LandmarkId.TOKYO,
         particleStyle = ParticleStyle.PETALS,
         boardModifier = StageModifier.NEON_OVERDRIVE,
@@ -294,6 +303,7 @@ object DestinationCatalog {
         routeOrder = 13,
         mapPosition = MapPoint(0.779f, 0.468f),
         targetScore = 66000,
+        obstacleCount = 5,
         landmarkStyle = LandmarkId.LOS_ANGELES,
         particleStyle = ParticleStyle.SPARKLES,
         boardModifier = StageModifier.SPOTLIGHT_PRESSURE,
@@ -311,6 +321,7 @@ object DestinationCatalog {
         routeOrder = 14,
         mapPosition = MapPoint(0.916f, 0.442f),
         targetScore = 78000,
+        obstacleCount = 6,
         landmarkStyle = LandmarkId.NEW_YORK,
         particleStyle = ParticleStyle.FIREWORKS,
         boardModifier = StageModifier.FINALE_RUSH,

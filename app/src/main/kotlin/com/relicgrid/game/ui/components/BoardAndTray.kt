@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -254,7 +255,15 @@ fun PlayableBoardAndTray(
                             listOf(theme.frameOuter, theme.frameMid, theme.frameInner)
                         )
                     )
-                    .padding(8.dp)
+                    .drawWithContent {
+                        drawContent()
+                        drawOrnateFrameDecor(
+                            band = 13.dp.toPx(),
+                            theme = theme,
+                            glintPhase = shimmerPhase * 0.5f + 0.25f
+                        )
+                    }
+                    .padding(13.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -296,6 +305,15 @@ fun PlayableBoardAndTray(
                         for (r in 0 until BoardState.BOARD_SIZE) {
                             for (c in 0 until BoardState.BOARD_SIZE) {
                                 val blockColor = state.board.cellAt(r, c) ?: continue
+                                if (state.specialTiles[GridPos(r, c)] == SpecialTileType.OBSTACLE) {
+                                    drawObstacleStone(
+                                        topLeft = Offset(c * cellSize, r * cellSize),
+                                        size = cellSize,
+                                        seed = r * 8 + c,
+                                        theme = theme
+                                    )
+                                    continue
+                                }
                                 drawGemBlock(
                                     topLeft = Offset(c * cellSize, r * cellSize),
                                     size = cellSize,
@@ -547,6 +565,23 @@ fun PlayableBoardAndTray(
                             ),
                             shape = RoundedCornerShape(16.dp)
                         )
+                        .drawWithContent {
+                            drawContent()
+                            val inset = 4.dp.toPx()
+                            drawRoundRect(
+                                color = theme.brassLight.copy(alpha = 0.35f),
+                                topLeft = Offset(inset, inset),
+                                size = androidx.compose.ui.geometry.Size(size.width - inset * 2f, size.height - inset * 2f),
+                                cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                                style = Stroke(width = 1.1f)
+                            )
+                            val rivetR = 2.6.dp.toPx()
+                            val ry = 9.dp.toPx()
+                            for (k in 0..6) {
+                                val rx = size.width * (0.06f + 0.88f * k / 6f)
+                                drawBrassRivet(Offset(rx, ry), rivetR, theme)
+                            }
+                        }
                 ) {
                     Box(
                         modifier = Modifier
@@ -761,6 +796,21 @@ private fun TrayPedestalSlot(
         )
 
         if (!piece.isPlaced && !isDragging) {
+            // Soft radiant spotlight pooling on the pedestal beneath each piece
+            Canvas(
+                modifier = Modifier
+                    .padding(bottom = 4.dp)
+                    .size(width = 84.dp, height = 40.dp)
+            ) {
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(theme.previewGlow.copy(alpha = 0.34f), Color.Transparent),
+                        center = Offset(size.width / 2f, size.height * 0.72f),
+                        radius = size.width * 0.5f
+                    ),
+                    blendMode = BlendMode.Plus
+                )
+            }
             Canvas(
                 modifier = Modifier
                     .padding(bottom = 12.dp)

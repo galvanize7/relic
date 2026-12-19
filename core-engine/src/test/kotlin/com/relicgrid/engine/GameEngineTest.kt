@@ -6,7 +6,9 @@ import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.BoardState
 import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.GameStatus
+import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.PieceCatalog
+import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -277,5 +279,58 @@ class GameEngineTest {
             initialBoard = zOpeningBoard
         )
         assertEquals(GameStatus.OUT_OF_MOVES, stuck.status)
+    }
+
+    @Test
+    fun `medium and hard cities start with spread-out stone obstacles while easy cities have none`() {
+        assertTrue(DestinationCatalog.EUROPE_EASY.all { it.obstacleCount == 0 })
+        assertTrue(engine.newGame(DestinationCatalog.LONDON, seed = 5L).specialTiles.isEmpty())
+
+        for (city in listOf(DestinationCatalog.BAKU, DestinationCatalog.EGYPT, DestinationCatalog.NEW_YORK)) {
+            val state = engine.newGame(city, seed = 5L)
+            val stones = state.specialTiles.filterValues { it == SpecialTileType.OBSTACLE }.keys
+            assertEquals(city.obstacleCount, stones.size)
+            assertEquals(city.obstacleCount, state.board.occupiedCount())
+            assertTrue(stones.all { state.board.cellAt(it.row, it.col) != null })
+            assertEquals(stones.size, stones.map { it.row }.toSet().size)
+            assertEquals(stones.size, stones.map { it.col }.toSet().size)
+            assertEquals(GameStatus.PLAYING, state.status)
+        }
+    }
+
+    @Test
+    fun `clearing a line through a stone shatters it and awards the stone bonus`() {
+        val board = BoardState.fromRows(
+            listOf(
+                "RRRBRRR.",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val state = engine.newGame(
+            DestinationCatalog.LONDON,
+            seed = 3L,
+            initialBoard = board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = mapOf(GridPos(0, 3) to SpecialTileType.OBSTACLE),
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.EMERALD)
+            )
+        )
+        assertFalse(state.board.canPlace(PieceCatalog.DOT_1, 0, 3))
+
+        val result = engine.placePiece(state, trayIndex = 0, anchorRow = 0, anchorCol = 7)
+        assertTrue(result.accepted)
+        assertEquals(10 + 100 + 60, result.state.score)
+        assertTrue(result.state.specialTiles.isEmpty())
+        assertEquals("+60 STONE!", result.event?.twistCallout)
     }
 }

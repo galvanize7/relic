@@ -7,7 +7,10 @@ enum class GameStatus {
 }
 
 enum class SpecialTileType {
-    STARLIGHT
+    STARLIGHT,
+
+    /** Carved stone obstacle: blocks placement, counts as filled, shatters when its row/column clears. */
+    OBSTACLE
 }
 
 data class UndoSnapshot(

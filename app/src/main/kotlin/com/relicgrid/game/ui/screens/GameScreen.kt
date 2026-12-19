@@ -70,7 +70,9 @@ import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
+import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.LondonAmbientParticles
+import com.relicgrid.game.ui.components.drawObstacleStone
 import com.relicgrid.game.ui.components.LondonHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.PlayableBoardAndTray
@@ -187,6 +189,7 @@ fun GameScreen(viewModel: GameViewModel) {
             particleStyle = game.destination.particleStyle,
             theme = theme
         )
+        AtmosphericLightRays(modifier = Modifier.fillMaxSize(), theme = theme)
 
         // Layer 4 & 5: Unified ornate HUD + Relic bar + interactive 8x8 board & tray
         BoxWithConstraints(
@@ -335,6 +338,7 @@ fun GameScreen(viewModel: GameViewModel) {
                         targetScore = game.destination.targetScore,
                         twistTitle = game.destination.twistTitle,
                         twistDescription = game.destination.twistDescription,
+                        obstacleCount = game.destination.obstacleCount,
                         equippedRelicIds = game.equippedRelicIds,
                         theme = theme,
                         onPlay = viewModel::dismissCityBriefing
@@ -653,6 +657,7 @@ private fun CityBriefingCard(
     targetScore: Int,
     twistTitle: String,
     twistDescription: String,
+    obstacleCount: Int,
     equippedRelicIds: List<String>,
     theme: CityVisualTheme,
     onPlay: () -> Unit
@@ -685,6 +690,39 @@ private fun CityBriefingCard(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.4.sp
                 )
+            }
+
+            if (obstacleCount > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0x99242733))
+                        .border(1.dp, Color(0xFFB9BDC8).copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Canvas(modifier = Modifier.size(30.dp)) {
+                        drawObstacleStone(topLeft = Offset.Zero, size = size.minDimension, seed = 3, theme = theme)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "STONE OBSTACLES ×$obstacleCount",
+                            color = Color(0xFFE4E7EE),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            text = "Pieces can't be placed on stones. Clear their row or column to shatter them for +60 each.",
+                            color = theme.warmCream,
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp
+                        )
+                    }
+                }
             }
 
             if (twistTitle.isNotBlank()) {
