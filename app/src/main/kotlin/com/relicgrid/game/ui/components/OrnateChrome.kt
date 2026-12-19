@@ -61,13 +61,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.engine.model.RelicTriggerEvent
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.delay
@@ -110,8 +110,8 @@ fun CityHeaderPlaque(
         label = "trophyScale"
     )
     val sheenPhase = rememberLoopingPhase(3600, "plaqueShimmer", FastOutSlowInEasing)
-    val outerShape = RoundedCornerShape(16.dp)
-    val innerShape = RoundedCornerShape(13.dp)
+    val outerShape = RoundedCornerShape(theme.frameCornerDp.dp)
+    val innerShape = RoundedCornerShape((theme.frameCornerDp - 3f).coerceAtLeast(4f).dp)
 
     Box(
         modifier = modifier
@@ -194,7 +194,7 @@ fun CityHeaderPlaque(
                         Text(
                             text = cityName,
                             color = theme.goldText,
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = AtlasDisplayFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 23.sp,
                             letterSpacing = 2.6.sp,
@@ -250,9 +250,9 @@ fun CityHeaderPlaque(
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
-                                        Color(0xFFE09A34),
-                                        Color(0xFFFFD56B),
-                                        Color(0xFFFFF2B8)
+                                        theme.progressStart,
+                                        theme.progressMid,
+                                        theme.progressEnd
                                     )
                                 )
                             )
@@ -344,7 +344,7 @@ fun BrassIconCircle(
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFA67D48), Color(0xFF6B4D29))
+                    listOf(theme.buttonFaceTop, theme.buttonFaceBottom)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -419,7 +419,7 @@ fun OrnateRelicBar(
         }
     }
 
-    val plaqueShape = RoundedCornerShape(14.dp)
+    val plaqueShape = RoundedCornerShape(theme.frameCornerDp.dp)
 
     Box(
         modifier = modifier
@@ -427,7 +427,7 @@ fun OrnateRelicBar(
             .clip(plaqueShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFE0BA74), Color(0xFFA57C3F), Color(0xFF725228))
+                    listOf(theme.relicBarTop, theme.relicBarMid, theme.relicBarBottom)
                 )
             )
             .border(1.5.dp, theme.brassLight.copy(alpha = 0.88f), plaqueShape)
@@ -524,7 +524,7 @@ fun OrnateRelicBar(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF55402E), Color(0xFF73573E))
+                                        listOf(theme.socketEmptyTop, theme.socketEmptyBottom)
                                     )
                                 )
                                 .border(
@@ -582,7 +582,7 @@ fun EmbossedBrassActionButton(
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFFA67D48), Color(0xFF6B4D29))
+                            listOf(theme.buttonFaceTop, theme.buttonFaceBottom)
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -634,15 +634,15 @@ fun EmbossedBrassActionButton(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            color = theme.warmCream.copy(alpha = contentAlpha),
+            color = theme.warmCream.copy(alpha = if (enabled) 1f else 0.72f),
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.1.sp,
             style = TextStyle(
                 shadow = Shadow(
-                    color = Color(0xDD090B12),
+                    color = Color(0xEE090B12),
                     offset = Offset(0f, 1.5f),
-                    blurRadius = 4f
+                    blurRadius = 6f
                 )
             )
         )

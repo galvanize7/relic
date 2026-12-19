@@ -67,6 +67,7 @@ import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.NonCancellable
@@ -215,14 +216,16 @@ fun PlayableBoardAndTray(
                     .padding(horizontal = 16.dp)
             }
 
+            val boardOuterCorner = theme.frameCornerDp.dp
+            val boardInnerCorner = (theme.frameCornerDp - 3f).coerceAtLeast(4f).dp
             Box(
                 modifier = boardSizeModifier
                     .graphicsLayer {
                         translationX = shakeOffsetX.value
                         translationY = shakeOffsetY.value
                     }
-                    .shadow(18.dp, RoundedCornerShape(14.dp))
-                    .clip(RoundedCornerShape(14.dp))
+                    .shadow(18.dp, RoundedCornerShape(boardOuterCorner))
+                    .clip(RoundedCornerShape(boardOuterCorner))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
@@ -236,7 +239,7 @@ fun PlayableBoardAndTray(
                         )
                     )
                     .padding(3.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(boardInnerCorner))
                     .background(
                         Brush.verticalGradient(
                             listOf(theme.frameOuter, theme.frameMid, theme.frameInner)
@@ -460,7 +463,8 @@ fun PlayableBoardAndTray(
                                 Text(
                                     text = lastPopupText,
                                     color = Color(0xFFFFF4BD),
-                                    fontSize = 32.sp,
+                                    fontFamily = AtlasDisplayFont,
+                                    fontSize = 30.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
                                     style = TextStyle(
@@ -526,23 +530,23 @@ fun PlayableBoardAndTray(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Sculpted 3-Piece Tray with UNDO / SWAP straddling bottom edge
-            Box(
+            // Sculpted 3-Piece Tray with UNDO / SWAP positioned cleanly underneath
+            val trayOuterCorner = (theme.frameCornerDp + 2f).coerceAtLeast(6f).dp
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 500.dp)
                     .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.TopCenter
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 34.dp)
-                        .shadow(14.dp, RoundedCornerShape(16.dp))
-                        .clip(RoundedCornerShape(16.dp))
+                        .shadow(14.dp, RoundedCornerShape(trayOuterCorner))
+                        .clip(RoundedCornerShape(trayOuterCorner))
                         .background(
                             Brush.verticalGradient(
-                                listOf(theme.trayTop.copy(alpha = 0.86f), theme.trayBottom.copy(alpha = 0.90f))
+                                listOf(theme.trayTop.copy(alpha = 0.88f), theme.trayBottom.copy(alpha = 0.92f))
                             )
                         )
                         .border(
@@ -550,24 +554,11 @@ fun PlayableBoardAndTray(
                             brush = Brush.verticalGradient(
                                 listOf(theme.brassLight.copy(alpha = 0.88f), theme.brassDark)
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(trayOuterCorner)
                         )
                         .drawWithContent {
                             drawContent()
-                            val inset = 4.dp.toPx()
-                            drawRoundRect(
-                                color = theme.brassLight.copy(alpha = 0.35f),
-                                topLeft = Offset(inset, inset),
-                                size = androidx.compose.ui.geometry.Size(size.width - inset * 2f, size.height - inset * 2f),
-                                cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
-                                style = Stroke(width = 1.1f)
-                            )
-                            val rivetR = 2.6.dp.toPx()
-                            val ry = 9.dp.toPx()
-                            for (k in 0..6) {
-                                val rx = size.width * (0.06f + 0.88f * k / 6f)
-                                drawBrassRivet(Offset(rx, ry), rivetR, theme)
-                            }
+                            drawTrayTrimDecor(theme)
                         }
                 ) {
                     Box(
@@ -583,7 +574,7 @@ fun PlayableBoardAndTray(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 30.dp)
+                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
                             .height(74.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -663,12 +654,13 @@ fun PlayableBoardAndTray(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp)
-                        .align(Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(42.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     EmbossedBrassActionButton(

@@ -15,13 +15,14 @@ import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.GridPos
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
+import com.relicgrid.game.ui.theme.EmptyCellMotif
 import com.relicgrid.game.ui.theme.GemBlockStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Draws a luminous recessed board slot with top inner glass edge and golden diamond filigree.
+ * Draws a luminous recessed board slot with top inner glass edge and city-specific engraved relief.
  */
 fun DrawScope.drawEmptyBoardCell(
     topLeft: Offset,
@@ -32,7 +33,7 @@ fun DrawScope.drawEmptyBoardCell(
     val cellSize = size - inset * 2f
     val x = topLeft.x + inset
     val y = topLeft.y + inset
-    val corner = CornerRadius(cellSize * 0.12f, cellSize * 0.12f)
+    val corner = CornerRadius(cellSize * theme.cellCornerFraction, cellSize * theme.cellCornerFraction)
 
     drawRoundRect(
         brush = Brush.verticalGradient(
@@ -46,11 +47,11 @@ fun DrawScope.drawEmptyBoardCell(
     )
 
     drawRoundRect(
-        color = theme.emptyCellBorder.copy(alpha = 0.72f),
+        color = theme.emptyCellBorder.copy(alpha = 0.76f),
         topLeft = Offset(x, y),
         size = Size(cellSize, cellSize),
         cornerRadius = corner,
-        style = Stroke(width = 1.3f)
+        style = Stroke(width = 1.35f)
     )
 
     // Bright glass top-edge reflection
@@ -61,22 +62,108 @@ fun DrawScope.drawEmptyBoardCell(
         strokeWidth = 1.3f
     )
 
-    // Luminous inlaid golden diamond filigree
     val cx = x + cellSize / 2f
     val cy = y + cellSize / 2f
-    val r = cellSize * 0.18f
-    val motif = Path().apply {
-        moveTo(cx, cy - r)
-        lineTo(cx + r, cy)
-        lineTo(cx, cy + r)
-        lineTo(cx - r, cy)
-        close()
+    val r = cellSize * 0.21f
+    val motifColor = theme.brassLight.copy(alpha = 0.36f)
+    val motifStroke = Stroke(width = 1.25f)
+
+    when (theme.cellMotif) {
+        EmptyCellMotif.DIAMOND_CREST -> {
+            val motif = Path().apply {
+                moveTo(cx, cy - r)
+                lineTo(cx + r, cy)
+                lineTo(cx, cy + r)
+                lineTo(cx - r, cy)
+                close()
+            }
+            drawPath(path = motif, color = motifColor, style = motifStroke)
+            drawCircle(color = motifColor, radius = r * 0.18f, center = Offset(cx, cy))
+        }
+        EmptyCellMotif.FLEUR_STAR -> {
+            val star = Path().apply {
+                moveTo(cx, cy - r * 1.15f)
+                quadraticTo(cx, cy, cx + r * 1.15f, cy)
+                quadraticTo(cx, cy, cx, cy + r * 1.15f)
+                quadraticTo(cx, cy, cx - r * 1.15f, cy)
+                quadraticTo(cx, cy, cx, cy - r * 1.15f)
+                close()
+            }
+            drawPath(path = star, color = motifColor, style = motifStroke)
+        }
+        EmptyCellMotif.KEYSTONE_ARCH -> {
+            val box = r * 1.3f
+            drawRect(
+                color = motifColor,
+                topLeft = Offset(cx - box * 0.7f, cy - box * 0.45f),
+                size = Size(box * 1.4f, box * 1.1f),
+                style = motifStroke
+            )
+            drawArc(
+                color = motifColor,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(cx - box * 0.7f, cy - box * 1.05f),
+                size = Size(box * 1.4f, box * 1.2f),
+                style = motifStroke
+            )
+        }
+        EmptyCellMotif.AMBER_HEX -> {
+            val hex = Path().apply {
+                for (k in 0 until 6) {
+                    val a = k * PI / 3.0 - PI / 6.0
+                    val px = cx + (cos(a) * r).toFloat()
+                    val py = cy + (sin(a) * r).toFloat()
+                    if (k == 0) moveTo(px, py) else lineTo(px, py)
+                }
+                close()
+            }
+            drawPath(path = hex, color = motifColor, style = motifStroke)
+            drawCircle(color = motifColor, radius = r * 0.28f, center = Offset(cx, cy), style = motifStroke)
+        }
+        EmptyCellMotif.OTTOMAN_STAR -> {
+            for (rot in 0..1) {
+                val sq = Path().apply {
+                    for (k in 0 until 4) {
+                        val a = k * PI / 2.0 + rot * PI / 4.0
+                        val px = cx + (cos(a) * r).toFloat()
+                        val py = cy + (sin(a) * r).toFloat()
+                        if (k == 0) moveTo(px, py) else lineTo(px, py)
+                    }
+                    close()
+                }
+                drawPath(path = sq, color = motifColor, style = Stroke(width = 1.05f))
+            }
+        }
+        EmptyCellMotif.SANDSTONE_ANKH -> {
+            drawCircle(color = motifColor, radius = r * 0.42f, center = Offset(cx, cy - r * 0.42f), style = motifStroke)
+            drawLine(motifColor, Offset(cx, cy), Offset(cx, cy + r), strokeWidth = 1.25f)
+            drawLine(motifColor, Offset(cx - r * 0.55f, cy + r * 0.2f), Offset(cx + r * 0.55f, cy + r * 0.2f), strokeWidth = 1.25f)
+        }
+        EmptyCellMotif.SAKURA_PETAL -> {
+            for (k in 0 until 5) {
+                val a = k * (2.0 * PI / 5.0) - PI / 2.0
+                val px = cx + (cos(a) * r * 0.58f).toFloat()
+                val py = cy + (sin(a) * r * 0.58f).toFloat()
+                drawCircle(color = motifColor, radius = r * 0.34f, center = Offset(px, py), style = Stroke(width = 1f))
+            }
+        }
+        EmptyCellMotif.ART_DECO_FAN -> {
+            for (k in 0..2) {
+                val fr = r * (0.55f + k * 0.35f)
+                drawArc(
+                    color = motifColor,
+                    startAngle = 200f,
+                    sweepAngle = 140f,
+                    useCenter = false,
+                    topLeft = Offset(cx - fr, cy + r * 0.5f - fr),
+                    size = Size(fr * 2f, fr * 2f),
+                    style = Stroke(width = 1.1f)
+                )
+            }
+        }
     }
-    drawPath(
-        path = motif,
-        color = theme.brassLight.copy(alpha = 0.38f),
-        style = Stroke(width = 1.25f)
-    )
 }
 
 /**

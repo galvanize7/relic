@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -56,6 +55,7 @@ import com.relicgrid.engine.model.RelicSpec
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.drawObstacleStone
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import java.util.Locale
@@ -205,7 +205,7 @@ internal fun OutOfMovesCard(
                 Text(
                     text = "NO MOVES LEFT",
                     color = theme.goldText,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = AtlasDisplayFont,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp
@@ -257,7 +257,7 @@ internal fun PauseCard(
             Text(
                 text = "PAUSED",
                 color = theme.goldText,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
@@ -331,7 +331,7 @@ internal fun CityBriefingCard(
             Text(
                 text = cityName,
                 color = theme.goldText,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.4.sp
@@ -591,18 +591,36 @@ internal fun RelicInfoCard(
             Text(
                 text = relic.name,
                 color = theme.goldText,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.4.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            if (relic.triggerLabel.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x33FFE08A))
+                        .border(1.dp, Color(0xCCFFE08A), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = relic.triggerLabel,
+                        color = Color(0xFFFFEFA8),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.1.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = relic.shortEffect,
+                text = relic.detailedEffect,
                 color = theme.warmCream,
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp,
+                fontSize = 14.5.sp,
+                lineHeight = 20.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(18.dp))
@@ -623,7 +641,7 @@ fun AppExitConfirmModal(
                 Text(
                     text = "EXIT GAME?",
                     color = theme.goldText,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = AtlasDisplayFont,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
@@ -657,7 +675,7 @@ internal fun ExitToMenuConfirmCard(
             Text(
                 text = "LEAVE GAME?",
                 color = theme.goldText,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
@@ -694,7 +712,7 @@ internal fun SettingsCard(
             Text(
                 text = "SETTINGS",
                 color = theme.goldText,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp

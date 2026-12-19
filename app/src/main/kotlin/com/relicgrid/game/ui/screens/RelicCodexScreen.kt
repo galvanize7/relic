@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +48,7 @@ import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 
 /**
@@ -101,7 +101,7 @@ fun RelicCodexScreen(
                 Text(
                     text = "RELIC CODEX",
                     color = Color(0xFFFFF6D6),
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = AtlasDisplayFont,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.6.sp
@@ -164,7 +164,7 @@ private fun CodexRelicCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(212.dp)
+            .height(232.dp)
             .shadow(if (isEquipped) 12.dp else 5.dp, shape)
             .clip(shape)
             .background(
@@ -227,7 +227,7 @@ private fun CodexRelicCard(
             Text(
                 text = relic.name,
                 color = Color(0xFFFFF6D6),
-                fontFamily = FontFamily.Serif,
+                fontFamily = AtlasDisplayFont,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -241,12 +241,32 @@ private fun CodexRelicCard(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            if (relic.triggerLabel.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x33FFE08A))
+                        .border(0.8.dp, Color(0xBBFFE08A), RoundedCornerShape(50))
+                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                ) {
+                    Text(
+                        text = relic.triggerLabel,
+                        color = Color(0xFFFFEFA8),
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = relic.shortEffect,
                 color = Color(0xFFF3E8D2),
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
+                fontSize = 11.5.sp,
+                lineHeight = 14.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis

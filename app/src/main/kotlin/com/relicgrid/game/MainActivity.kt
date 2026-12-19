@@ -44,6 +44,7 @@ import com.relicgrid.game.ui.screens.HomeHubScreen
 import com.relicgrid.game.ui.screens.RelicCodexScreen
 import com.relicgrid.game.ui.screens.SettingsModalOverlay
 import com.relicgrid.game.ui.screens.WorldMapScreen
+import com.relicgrid.game.ui.theme.AtlasGridTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,7 +117,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            AtlasGridTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
                 AnimatedContent(
                     targetState = uiState.currentScreen,
                     label = "screenTransition",
@@ -192,6 +194,7 @@ class MainActivity : ComponentActivity() {
                         onExitApp = { finish() }
                     )
                 }
+            }
             }
         }
     }
