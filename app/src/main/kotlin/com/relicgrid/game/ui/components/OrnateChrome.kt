@@ -152,6 +152,15 @@ fun LondonHeaderPlaque(
             )
             .border(1.dp, theme.brassLight.copy(alpha = 0.65f), innerShape)
     ) {
+        // Engraved brass filigree scrolls in the four plaque corners
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val span = minOf(size.height * 0.55f, 46.dp.toPx())
+            val m = 3.dp.toPx()
+            drawFiligreeCorner(Offset(m, m), span, theme, flipX = false, flipY = false)
+            drawFiligreeCorner(Offset(size.width - m, m), span, theme, flipX = true, flipY = false)
+            drawFiligreeCorner(Offset(m, size.height - m), span, theme, flipX = false, flipY = true)
+            drawFiligreeCorner(Offset(size.width - m, size.height - m), span, theme, flipX = true, flipY = true)
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()

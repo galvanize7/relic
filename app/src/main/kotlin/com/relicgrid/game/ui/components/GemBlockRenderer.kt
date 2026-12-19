@@ -168,6 +168,98 @@ private fun DrawScope.drawFourPointStar(
 }
 
 /**
+ * Carved granite obstacle stone: beveled slate block, chiselled cracks, engraved brass
+ * compass rune and four iron rivets. Clearly reads as "cannot place here".
+ */
+fun DrawScope.drawObstacleStone(
+    topLeft: Offset,
+    size: Float,
+    seed: Int,
+    theme: CityVisualTheme = CityThemes.LONDON
+) {
+    val pad = size * 0.045f
+    val x = topLeft.x + pad
+    val y = topLeft.y + pad
+    val s = size - pad * 2f
+    val bevel = s * 0.14f
+    val corner = CornerRadius(s * 0.10f, s * 0.10f)
+
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.40f),
+        topLeft = Offset(x + s * 0.04f, y + s * 0.08f),
+        size = Size(s, s),
+        cornerRadius = corner
+    )
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFF9EA3B0), Color(0xFF6E7383), Color(0xFF474B58)),
+            startY = y,
+            endY = y + s
+        ),
+        topLeft = Offset(x, y),
+        size = Size(s, s),
+        cornerRadius = corner
+    )
+    // Light top/left and dark bottom/right bevels
+    val top = Path().apply {
+        moveTo(x, y); lineTo(x + s, y); lineTo(x + s - bevel, y + bevel); lineTo(x + bevel, y + bevel); close()
+    }
+    drawPath(top, color = Color(0xFFD5D8E0).copy(alpha = 0.70f))
+    val left = Path().apply {
+        moveTo(x, y); lineTo(x + bevel, y + bevel); lineTo(x + bevel, y + s - bevel); lineTo(x, y + s); close()
+    }
+    drawPath(left, color = Color(0xFFB9BDC8).copy(alpha = 0.45f))
+    val bottom = Path().apply {
+        moveTo(x, y + s); lineTo(x + bevel, y + s - bevel); lineTo(x + s - bevel, y + s - bevel); lineTo(x + s, y + s); close()
+    }
+    drawPath(bottom, color = Color(0xFF2B2E38).copy(alpha = 0.80f))
+    val right = Path().apply {
+        moveTo(x + s, y); lineTo(x + s, y + s); lineTo(x + s - bevel, y + s - bevel); lineTo(x + s - bevel, y + bevel); close()
+    }
+    drawPath(right, color = Color(0xFF353844).copy(alpha = 0.70f))
+
+    // Deterministic chiselled cracks
+    val crackColor = Color(0xFF22242C).copy(alpha = 0.75f)
+    val r1 = ((seed * 37) % 100) / 100f
+    val r2 = ((seed * 71 + 19) % 100) / 100f
+    val crack = Path().apply {
+        moveTo(x + bevel + (s - bevel * 2f) * r1, y + bevel)
+        lineTo(x + s * 0.48f, y + s * 0.42f)
+        lineTo(x + s * (0.30f + 0.3f * r2), y + s * 0.64f)
+        lineTo(x + s * 0.36f, y + s - bevel)
+    }
+    drawPath(crack, color = crackColor, style = Stroke(width = 1.3f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    drawPath(crack, color = Color.White.copy(alpha = 0.16f), style = Stroke(width = 0.6f))
+
+    // Engraved brass compass rune
+    val cx = x + s / 2f
+    val cy = y + s / 2f
+    val rr = s * 0.17f
+    val rune = Path().apply {
+        moveTo(cx, cy - rr); lineTo(cx + rr * 0.35f, cy); lineTo(cx, cy + rr); lineTo(cx - rr * 0.35f, cy); close()
+        moveTo(cx - rr, cy); lineTo(cx, cy - rr * 0.35f); lineTo(cx + rr, cy); lineTo(cx, cy + rr * 0.35f); close()
+    }
+    drawPath(rune, color = theme.brassMid.copy(alpha = 0.55f), style = Stroke(width = 1.1f))
+    drawCircle(color = theme.brassLight.copy(alpha = 0.6f), radius = rr * 0.18f, center = Offset(cx, cy))
+
+    // Iron rivets
+    val rv = s * 0.055f
+    val ri = bevel * 0.55f
+    for (p in listOf(Offset(x + ri, y + ri), Offset(x + s - ri, y + ri), Offset(x + ri, y + s - ri), Offset(x + s - ri, y + s - ri))) {
+        drawCircle(color = Color(0xFF2A2C33), radius = rv, center = p)
+        drawCircle(color = Color.White.copy(alpha = 0.55f), radius = rv * 0.4f, center = p - Offset(rv * 0.3f, rv * 0.3f))
+    }
+
+    drawRoundRect(
+        color = Color(0xFF1E2028).copy(alpha = 0.85f),
+        topLeft = Offset(x, y),
+        size = Size(s, s),
+        cornerRadius = corner,
+        style = Stroke(width = 1.3f)
+    )
+}
+
+/**
  * Draws a luminous 4-facet chamfered 3D crystal gem block with drop shadow, radial jewel glow,
  * caustic bounce light, diagonal glossy sheen, and top-left 4-point sparkle glint.
  */

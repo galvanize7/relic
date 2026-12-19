@@ -1,6 +1,9 @@
 package com.relicgrid.engine.engine
 
+import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.BoardState
+import com.relicgrid.engine.model.GridPos
+import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.ClearPreview
 import com.relicgrid.engine.model.DestinationSpec
 import com.relicgrid.engine.model.GameState
@@ -28,18 +31,19 @@ class GameEngine(
         initialFreeRevives: Int = INITIAL_FREE_REVIVES
     ): GameState {
         val rng = SeededRandom(seed)
-        val (tray, nextId) = trayGenerator.generateTray(initialBoard, rng, nextInstanceId = 1L)
-        val specialTiles = relicPipeline.spawnInitialSpecialTiles(destination, initialBoard, rng)
+        val (startBoard, obstacleTiles) = placeObstacles(initialBoard, destination.obstacleCount, rng)
+        val (tray, nextId) = trayGenerator.generateTray(startBoard, rng, nextInstanceId = 1L)
+        val specialTiles = relicPipeline.spawnInitialSpecialTiles(destination, startBoard, rng) + obstacleTiles
         val freeUndos = if (destination.boardModifier == StageModifier.MERMAID_SHIELD) {
             initialFreeUndos + 1
         } else {
             initialFreeUndos
         }
-        val status = computeStatus(initialBoard, tray, score = 0, targetScore = destination.targetScore)
+        val status = computeStatus(startBoard, tray, score = 0, targetScore = destination.targetScore)
 
         return GameState(
             destination = destination,
-            board = initialBoard,
+            board = startBoard,
             tray = tray,
             score = 0,
             streak = 0,
@@ -56,6 +60,37 @@ class GameEngine(
             lastMoveEvent = null,
             specialTiles = specialTiles
         )
+    }
+
+    /**
+     * Places [count] carved stone obstacles on empty interior cells, never sharing a row or column,
+     * so no line is pre-completed and the board stays fair. Consumes no RNG when [count] is 0.
+     */
+    private fun placeObstacles(
+        board: BoardState,
+        count: Int,
+        rng: SeededRandom
+    ): Pair<BoardState, Map<GridPos, SpecialTileType>> {
+        if (count <= 0) return board to emptyMap()
+        val cells = board.cells.toMutableList()
+        val placed = linkedMapOf<GridPos, SpecialTileType>()
+        val usedRows = mutableSetOf<Int>()
+        val usedCols = mutableSetOf<Int>()
+        val candidates = mutableListOf<GridPos>()
+        for (r in 1 until BoardState.BOARD_SIZE - 1) {
+            for (c in 1 until BoardState.BOARD_SIZE - 1) {
+                if (board.cellAt(r, c) == null) candidates.add(GridPos(r, c))
+            }
+        }
+        while (placed.size < count && candidates.isNotEmpty()) {
+            val pick = candidates.removeAt(rng.nextInt(candidates.size))
+            if (pick.row in usedRows || pick.col in usedCols) continue
+            usedRows.add(pick.row)
+            usedCols.add(pick.col)
+            cells[pick.row * BoardState.BOARD_SIZE + pick.col] = OBSTACLE_COLOR
+            placed[pick] = SpecialTileType.OBSTACLE
+        }
+        return BoardState(cells) to placed
     }
 
     fun previewPlacement(
@@ -235,9 +270,13 @@ class GameEngine(
             trayGenerator.generateTray(blasted, rng, state.nextPieceId)
         }
         val nextStatus = computeStatus(blasted, nextTray, state.score, state.destination.targetScore)
+        val survivingSpecials = state.specialTiles.filter { (pos, type) ->
+            type != SpecialTileType.OBSTACLE || blasted.cellAt(pos.row, pos.col) != null
+        }
 
         return state.copy(
             board = blasted,
+            specialTiles = survivingSpecials,
             tray = nextTray,
             status = nextStatus,
             freeRevivesRemaining = state.freeRevivesRemaining - 1,
@@ -287,5 +326,6 @@ class GameEngine(
         const val INITIAL_FREE_UNDOS = 1
         const val INITIAL_FREE_SWAPS = 1
         const val INITIAL_FREE_REVIVES = 1
+        val OBSTACLE_COLOR = BlockColor.SAPPHIRE
     }
 }

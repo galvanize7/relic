@@ -306,17 +306,29 @@ class RelicPipeline {
         }
 
         val finalBoard = if (extraBlasted.isEmpty()) outcome.boardAfter else BoardState(nextCells)
-        val nextSpecialTiles = if (destination.boardModifier == StageModifier.STARLIGHT_CELLS) {
-            val surviving = specialTiles - clearedStarlightPositions
+
+        // Stone obstacles shatter once their cell is cleared (by a line or a Relic blast)
+        val stoneTiles = specialTiles.filterValues { it == SpecialTileType.OBSTACLE }
+        val survivingStones = stoneTiles.filterKeys { finalBoard.cellAt(it.row, it.col) != null }
+        val shatteredStones = stoneTiles.size - survivingStones.size
+        val stoneBonus = shatteredStones * STONE_SHATTER_BONUS
+        if (shatteredStones > 0) {
+            twistCallouts.add("+$stoneBonus STONE!")
+        }
+
+        val starlightTiles = if (destination.boardModifier == StageModifier.STARLIGHT_CELLS) {
+            val surviving = specialTiles.filterValues { it == SpecialTileType.STARLIGHT } - clearedStarlightPositions
             refillStarlightTiles(existing = surviving, board = finalBoard, rng = rng)
         } else {
             emptyMap()
         }
+        val nextSpecialTiles = starlightTiles + survivingStones
+        val finalPoints = (totalPoints + stoneBonus).coerceIn(0, MAX_POINTS_PER_MOVE)
 
         return PipelineResult(
             boardAfter = finalBoard,
             specialTilesAfter = nextSpecialTiles,
-            pointsAwarded = totalPoints,
+            pointsAwarded = finalPoints,
             relicTriggers = triggers,
             twistCallout = twistCallouts.firstOrNull(),
             extraBlastedCells = extraBlasted,
@@ -365,6 +377,7 @@ class RelicPipeline {
 
     companion object {
         const val STARLIGHT_TARGET_COUNT = 2
+        const val STONE_SHATTER_BONUS = 60
         const val MAX_RELIC_MULTIPLIER = 25.0f
         const val MAX_POINTS_PER_MOVE = 1_000_000
     }

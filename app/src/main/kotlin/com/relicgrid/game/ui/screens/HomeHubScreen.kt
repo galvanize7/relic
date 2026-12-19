@@ -58,6 +58,7 @@ import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.DestinationSpec
 import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.game.R
+import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.BrassIconCircle
 import com.relicgrid.game.ui.components.LondonAmbientParticles
@@ -147,6 +148,7 @@ fun HomeHubScreen(
                 particleStyle = ParticleStyle.SPARKLES,
                 theme = CityThemes.LONDON
             )
+            AtmosphericLightRays(modifier = Modifier.fillMaxSize(), theme = CityThemes.LONDON, intensity = 1.2f)
 
             Column(
                 modifier = Modifier

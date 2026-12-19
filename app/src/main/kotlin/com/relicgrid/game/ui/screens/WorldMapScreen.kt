@@ -479,6 +479,15 @@ fun WorldMapScreen(
                     color = Color(0xFFD9D0BC),
                     fontSize = 11.sp
                 )
+                if (selectedCity.obstacleCount > 0) {
+                    Text(
+                        text = "◆ ${selectedCity.obstacleCount} STONE OBSTACLES ON THE BOARD",
+                        color = Color(0xFFC9CDD8),
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 

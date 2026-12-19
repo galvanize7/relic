@@ -61,6 +61,7 @@ import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
+import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.LondonAmbientParticles
 import com.relicgrid.game.ui.theme.CityThemes
 
@@ -145,6 +146,7 @@ fun RelicDraftModal(
             particleStyle = ParticleStyle.SPARKLES,
             theme = nextTheme
         )
+        AtmosphericLightRays(modifier = Modifier.fillMaxSize(), theme = nextTheme, intensity = 1.3f)
 
         Column(
             modifier = Modifier
