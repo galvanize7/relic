@@ -193,11 +193,12 @@ fun HomeHubScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "${activeCity.displayName} · ${activeCity.tierCapsule}",
+                        text = activeCity.displayName,
                         color = Color(0xFFFFF4D6),
-                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.6.sp
+                        letterSpacing = 2.4.sp
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))

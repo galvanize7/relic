@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Flip
-import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.Text
@@ -80,23 +78,20 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Interactive 8x8 architectural board coordinated with the sculpted 3-piece tray & 4 brass buttons.
+ * Interactive 8x8 architectural board coordinated with the sculpted 3-piece tray & 2 brass buttons.
  */
 @Composable
 fun PlayableBoardAndTray(
     state: GameState,
-    selectedTrayIndex: Int?,
     preview: ClearPreview?,
     lastPopupText: String?,
     lastPopupId: Long,
-    onSelectTrayPiece: (Int?) -> Unit,
+    onRotateTrayPiece: (Int) -> Unit,
     onHoverPreview: (Int, Int, Int) -> Unit,
     onClearPreview: () -> Unit,
     onPlacePiece: (Int, Int, Int) -> Unit,
     onPickupHaptic: () -> Unit,
     onUndo: () -> Unit,
-    onRotatePiece: () -> Unit,
-    onMirrorPiece: () -> Unit,
     onSwap: () -> Unit,
     modifier: Modifier = Modifier,
     boardFrameSize: Dp? = null,
@@ -129,6 +124,8 @@ fun PlayableBoardAndTray(
     var clearingRows by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var clearingCols by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var clearingCellColors by remember { mutableStateOf<Map<GridPos, BlockColor>>(emptyMap()) }
+    var lastPopupWasClear by remember { mutableStateOf(false) }
+    var lastPopupLinesCleared by remember { mutableStateOf(0) }
 
     LaunchedEffect(lastPopupId) {
         if (lastPopupId > 0L) {
@@ -136,6 +133,9 @@ fun PlayableBoardAndTray(
             val event = state.lastMoveEvent
             val hasLineClear = event != null && event.linesCleared >= 1
             val hasExtraBlast = event != null && event.extraBlastedCells.isNotEmpty()
+            val isClearPopup = hasLineClear || hasExtraBlast || lastPopupText == "4×4 BLAST!"
+            lastPopupWasClear = isClearPopup
+            lastPopupLinesCleared = event?.linesCleared ?: 0
             if (hasLineClear || hasExtraBlast) {
                 clearingRows = event.clearingRows
                 clearingCols = event.clearingCols
@@ -158,7 +158,13 @@ fun PlayableBoardAndTray(
                     shakeOffsetY.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
                 }
             }
-            popupProgress.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+            popupProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = if (isClearPopup) 1850 else 1050,
+                    easing = LinearEasing
+                )
+            )
         }
     }
 
@@ -168,7 +174,7 @@ fun PlayableBoardAndTray(
     var dragFingerInRoot by remember { mutableStateOf(Offset.Zero) }
     var lastSnappedAnchor by remember { mutableStateOf<GridPos?>(null) }
 
-    val currentSelectedTrayIndex by rememberUpdatedState(selectedTrayIndex)
+    val currentOnRotateTrayPiece by rememberUpdatedState(onRotateTrayPiece)
     val currentBoardBounds by rememberUpdatedState(boardBoundsInRoot)
     val currentTray by rememberUpdatedState(state.tray)
 
@@ -252,21 +258,6 @@ fun PlayableBoardAndTray(
                         .onGloballyPositioned { coords ->
                             boardBoundsInRoot = coords.boundsInRoot()
                         }
-                        .pointerInput(selectedTrayIndex, state.tray, state.board) {
-                            detectTapGestures { tapOffset ->
-                                val idx = selectedTrayIndex ?: return@detectTapGestures
-                                val piece = state.tray.getOrNull(idx) ?: return@detectTapGestures
-                                if (piece.isPlaced) return@detectTapGestures
-                                val cellSize = size.width / BoardState.BOARD_SIZE.toFloat()
-                                val targetRow = ((tapOffset.y / cellSize) - (piece.shape.height / 2f))
-                                    .roundToInt()
-                                    .coerceIn(0, BoardState.BOARD_SIZE - piece.shape.height)
-                                val targetCol = ((tapOffset.x / cellSize) - (piece.shape.width / 2f))
-                                    .roundToInt()
-                                    .coerceIn(0, BoardState.BOARD_SIZE - piece.shape.width)
-                                onPlacePiece(idx, targetRow, targetCol)
-                            }
-                        }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val cellSize = size.width / BoardState.BOARD_SIZE.toFloat()
@@ -323,7 +314,7 @@ fun PlayableBoardAndTray(
 
                         // Layer C: Translucent ghost placement preview
                         val activePreview = preview
-                        val previewIdx = draggingTrayIndex ?: selectedTrayIndex
+                        val previewIdx = draggingTrayIndex
                         val previewPiece = previewIdx?.let { state.tray.getOrNull(it) }
                         if (activePreview != null && activePreview.isValid && previewPiece != null) {
                             val ghostStyle = theme.styleFor(previewPiece.color)
@@ -402,17 +393,28 @@ fun PlayableBoardAndTray(
                     CornerBracketsOverlay(modifier = Modifier.fillMaxSize(), theme = theme)
                 }
 
-                // Floating score popup + Relic/Twist secondary callout
+                // Floating score popup + Relic/Twist secondary callout (non-interactive)
                 if (lastPopupText != null && popupProgress.value < 0.99f) {
                     val p = popupProgress.value
-                    val alpha = (1f - p).coerceIn(0f, 1f)
-                    val liftY = -(p * 58f).roundToInt()
-                    val popScale = if (p < 0.18f) {
-                        0.72f + (p / 0.18f) * 0.48f
+                    val alpha = if (p <= 0.68f) {
+                        1f
                     } else {
-                        1.2f - ((p - 0.18f) / 0.82f).coerceIn(0f, 1f) * 0.2f
+                        (1f - (p - 0.68f) / 0.32f).coerceIn(0f, 1f)
                     }
-                    Column(
+                    val liftY = -(p * 42f).roundToInt()
+                    val popScale = when {
+                        p < 0.09f -> 0.55f + (p / 0.09f) * 0.61f
+                        p < 0.17f -> 1.16f - ((p - 0.09f) / 0.08f) * 0.16f
+                        else -> 1f
+                    }
+                    val clearSubtitle = when {
+                        lastPopupLinesCleared >= 4 -> "MEGA CLEAR!"
+                        lastPopupLinesCleared == 3 -> "TRIPLE CLEAR!"
+                        lastPopupLinesCleared == 2 -> "DOUBLE CLEAR!"
+                        lastPopupLinesCleared == 1 -> "LINE CLEAR!"
+                        else -> null
+                    }
+                    Box(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset { IntOffset(0, liftY) }
@@ -420,40 +422,91 @@ fun PlayableBoardAndTray(
                                 this.alpha = alpha
                                 scaleX = popScale
                                 scaleY = popScale
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            }
                     ) {
-                        Text(
-                            text = lastPopupText,
-                            color = theme.previewCore,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp,
-                            style = TextStyle(
-                                shadow = Shadow(
-                                    color = Color(0xDD0A0D16),
-                                    offset = Offset(0f, 3f),
-                                    blurRadius = 8f
-                                )
-                            )
-                        )
-                        if (!secondaryCalloutText.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = secondaryCalloutText,
-                                color = theme.brassLight,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.1.sp,
-                                textAlign = TextAlign.Center,
-                                style = TextStyle(
-                                    shadow = Shadow(
-                                        color = Color(0xEE0A0D16),
-                                        offset = Offset(0f, 2f),
-                                        blurRadius = 6f
+                        if (lastPopupWasClear) {
+                            val badgeShape = RoundedCornerShape(18.dp)
+                            Column(
+                                modifier = Modifier
+                                    .shadow(16.dp, badgeShape, ambientColor = Color.Black, spotColor = Color.Black)
+                                    .clip(badgeShape)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xF215203D), Color(0xF50B1124))
+                                        )
+                                    )
+                                    .border(
+                                        width = 2.dp,
+                                        brush = Brush.verticalGradient(
+                                            listOf(Color(0xFFFFF4C2), theme.brassLight, theme.brassMid)
+                                        ),
+                                        shape = badgeShape
+                                    )
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = lastPopupText,
+                                    color = Color(0xFFFFF4BD),
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.sp,
+                                    style = TextStyle(
+                                        shadow = Shadow(
+                                            color = Color(0xEE050812),
+                                            offset = Offset(0f, 3f),
+                                            blurRadius = 10f
+                                        )
                                     )
                                 )
-                            )
+                                if (clearSubtitle != null) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = clearSubtitle,
+                                        color = theme.brassLight,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 1.6.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                if (!secondaryCalloutText.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = secondaryCalloutText,
+                                        color = theme.warmCream,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.1.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        } else {
+                            val pillShape = RoundedCornerShape(12.dp)
+                            Box(
+                                modifier = Modifier
+                                    .clip(pillShape)
+                                    .background(Color(0xC4131D36))
+                                    .border(1.dp, theme.brassLight.copy(alpha = 0.55f), pillShape)
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = lastPopupText,
+                                    color = theme.previewCore,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.8.sp,
+                                    style = TextStyle(
+                                        shadow = Shadow(
+                                            color = Color(0xDD0A0D16),
+                                            offset = Offset(0f, 2f),
+                                            blurRadius = 6f
+                                        )
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -461,7 +514,7 @@ fun PlayableBoardAndTray(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Sculpted 3-Piece Tray with UNDO / ROTATE / MIRROR / SWAP straddling bottom edge
+            // Sculpted 3-Piece Tray with UNDO / SWAP straddling bottom edge
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -507,13 +560,11 @@ fun PlayableBoardAndTray(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         state.tray.forEachIndexed { index, piece ->
-                            val isSelected = selectedTrayIndex == index
                             val isDragging = draggingTrayIndex == index
                             var slotOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
                             TrayPedestalSlot(
                                 piece = piece,
-                                isSelected = isSelected,
                                 isDragging = isDragging,
                                 theme = theme,
                                 modifier = Modifier
@@ -524,10 +575,9 @@ fun PlayableBoardAndTray(
                                         slotOriginInRoot = Offset(b.left, b.top)
                                     }
                                     .pointerInput(piece.instanceId, piece.isPlaced, state.status) {
-                                        if (piece.isPlaced) return@pointerInput
+                                        if (piece.isPlaced || state.status != GameStatus.PLAYING) return@pointerInput
                                         detectTapGestures {
-                                            onPickupHaptic()
-                                            onSelectTrayPiece(if (currentSelectedTrayIndex == index) null else index)
+                                            currentOnRotateTrayPiece(index)
                                         }
                                     }
                                     .pointerInput(piece.instanceId, piece.isPlaced, state.board) {
@@ -536,9 +586,6 @@ fun PlayableBoardAndTray(
                                             onDragStart = { startOffset ->
                                                 val activePiece = currentTray.getOrNull(index) ?: piece
                                                 draggingTrayIndex = index
-                                                if (currentSelectedTrayIndex != null) {
-                                                    onSelectTrayPiece(null)
-                                                }
                                                 onPickupHaptic()
                                                 val fingerRoot = slotOriginInRoot + startOffset
                                                 dragFingerInRoot = fingerRoot
@@ -587,13 +634,12 @@ fun PlayableBoardAndTray(
                     }
                 }
 
-                val canTransformPiece = state.status == GameStatus.PLAYING && state.tray.any { !it.isPlaced }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
                         .align(Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     EmbossedBrassActionButton(
@@ -602,25 +648,7 @@ fun PlayableBoardAndTray(
                         chargesRemaining = state.freeUndosRemaining,
                         enabled = state.canUndo,
                         onClick = onUndo,
-                        buttonSize = 44.dp,
-                        theme = theme
-                    )
-                    EmbossedBrassActionButton(
-                        icon = Icons.Rounded.RotateRight,
-                        label = "ROTATE",
-                        chargesRemaining = 0,
-                        enabled = canTransformPiece,
-                        onClick = onRotatePiece,
-                        buttonSize = 44.dp,
-                        theme = theme
-                    )
-                    EmbossedBrassActionButton(
-                        icon = Icons.Rounded.Flip,
-                        label = "MIRROR",
-                        chargesRemaining = 0,
-                        enabled = canTransformPiece,
-                        onClick = onMirrorPiece,
-                        buttonSize = 44.dp,
+                        buttonSize = 48.dp,
                         theme = theme
                     )
                     EmbossedBrassActionButton(
@@ -629,7 +657,7 @@ fun PlayableBoardAndTray(
                         chargesRemaining = state.freeSwapsRemaining,
                         enabled = state.canSwap,
                         onClick = onSwap,
-                        buttonSize = 44.dp,
+                        buttonSize = 48.dp,
                         theme = theme
                     )
                 }
@@ -664,26 +692,39 @@ fun PlayableBoardAndTray(
 @Composable
 private fun TrayPedestalSlot(
     piece: TrayPiece,
-    isSelected: Boolean,
     isDragging: Boolean,
     theme: CityVisualTheme,
     modifier: Modifier = Modifier
 ) {
+    val spawnScale = remember { Animatable(1f) }
+    val spawnAlpha = remember { Animatable(1f) }
+    val rotateKick = remember { Animatable(0f) }
+    var lastInstanceId by remember { mutableStateOf(piece.instanceId) }
+
+    LaunchedEffect(piece.instanceId) {
+        if (piece.instanceId != lastInstanceId) {
+            lastInstanceId = piece.instanceId
+            rotateKick.snapTo(0f)
+            spawnAlpha.snapTo(0f)
+            spawnScale.snapTo(0.45f)
+            launch { spawnAlpha.animateTo(1f, tween(170, easing = FastOutSlowInEasing)) }
+            spawnScale.animateTo(1.06f, tween(150, easing = FastOutSlowInEasing))
+            spawnScale.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
+        }
+    }
+
+    LaunchedEffect(piece.shape) {
+        if (piece.instanceId == lastInstanceId) {
+            rotateKick.snapTo(-32f)
+            spawnScale.snapTo(1.12f)
+            launch { rotateKick.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
+            spawnScale.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+        }
+    }
+
     val pedestalShape = RoundedCornerShape(10.dp)
     Box(
-        modifier = modifier
-            .clip(pedestalShape)
-            .background(
-                if (isSelected) {
-                    Brush.verticalGradient(listOf(theme.trayTop, theme.trayBottom))
-                } else {
-                    Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                }
-            )
-            .then(
-                if (isSelected) Modifier.border(1.8.dp, theme.previewCore, pedestalShape)
-                else Modifier
-            ),
+        modifier = modifier.clip(pedestalShape),
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
@@ -703,6 +744,12 @@ private fun TrayPedestalSlot(
                 modifier = Modifier
                     .padding(bottom = 12.dp)
                     .size(60.dp)
+                    .graphicsLayer {
+                        scaleX = spawnScale.value
+                        scaleY = spawnScale.value
+                        alpha = spawnAlpha.value
+                        rotationZ = rotateKick.value
+                    }
             ) {
                 val maxDim = maxOf(piece.shape.width, piece.shape.height).coerceAtLeast(3)
                 val cellSize = (size.minDimension / maxDim.toFloat()).coerceAtMost(size.minDimension / 3f)
