@@ -36,6 +36,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -76,23 +78,44 @@ fun GameScreen(viewModel: GameViewModel) {
             .fillMaxSize()
             .background(LondonPalette.TwilightDeep)
     ) {
-        // Layer 1 & 2: Painterly illustrated twilight London skyline (.webp)
+        // Layer 1 & 2: Luminous illustrated twilight London skyline (+14% warmth & brightness lift)
+        val brightenFilter = ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    1.14f, 0f, 0f, 0f, 18f,
+                    0f, 1.12f, 0f, 0f, 14f,
+                    0f, 0f, 1.10f, 0f, 10f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
         Image(
             painter = painterResource(id = R.drawable.bg_london),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            colorFilter = brightenFilter,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Subtle vertical vignette to let warm twilight sky and Thames reflections shine brightly
+        // Luminous champagne-gold atmospheric glow behind the board + minimal top tint
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0x34FFEBA8), Color.Transparent),
+                        radius = 900f
+                    )
+                )
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color(0x281B2542),
-                        0.45f to Color.Transparent,
-                        1f to Color(0x1E1A1624)
+                        0f to Color(0x181F2D52),
+                        0.32f to Color.Transparent,
+                        1f to Color.Transparent
                     )
                 )
         )
@@ -145,6 +168,8 @@ fun GameScreen(viewModel: GameViewModel) {
                     onPlacePiece = viewModel::placePiece,
                     onPickupHaptic = viewModel::onPickupHaptic,
                     onUndo = viewModel::undo,
+                    onRotatePiece = viewModel::rotateSelectedPiece,
+                    onMirrorPiece = viewModel::mirrorSelectedPiece,
                     onSwap = viewModel::swapTray,
                     boardFrameSize = boardFrameSize,
                     isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal

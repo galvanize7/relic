@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Flip
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.Text
@@ -65,6 +67,7 @@ import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.BoardState
 import com.relicgrid.engine.model.ClearPreview
 import com.relicgrid.engine.model.GameState
+import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.game.ui.theme.LondonPalette
@@ -92,6 +95,8 @@ fun PlayableBoardAndTray(
     onPlacePiece: (Int, Int, Int) -> Unit,
     onPickupHaptic: () -> Unit,
     onUndo: () -> Unit,
+    onRotatePiece: () -> Unit,
+    onMirrorPiece: () -> Unit,
     onSwap: () -> Unit,
     modifier: Modifier = Modifier,
     boardFrameSize: Dp? = null,
@@ -135,7 +140,7 @@ fun PlayableBoardAndTray(
                 val punch = if (event.linesCleared >= 2) 11f else 6f
                 launch {
                     clearAnimProgress.snapTo(0f)
-                    clearAnimProgress.animateTo(1f, tween(540, easing = LinearEasing))
+                    clearAnimProgress.animateTo(1f, tween(640, easing = LinearEasing))
                 }
                 launch {
                     shakeOffsetX.snapTo(punch)
@@ -213,8 +218,15 @@ fun PlayableBoardAndTray(
                     .shadow(18.dp, RoundedCornerShape(14.dp))
                     .clip(RoundedCornerShape(14.dp))
                     .background(
-                        Brush.verticalGradient(
-                            listOf(LondonPalette.BrassLight, LondonPalette.BrassMid, LondonPalette.BrassDark)
+                        Brush.linearGradient(
+                            colors = listOf(
+                                LondonPalette.BrassLight,
+                                Color.White.copy(alpha = 0.88f),
+                                LondonPalette.BrassMid,
+                                LondonPalette.BrassDark
+                            ),
+                            start = Offset(shimmerPhase * 1200f - 400f, 0f),
+                            end = Offset(shimmerPhase * 1200f + 220f, 460f)
                         )
                     )
                     .padding(3.dp)
@@ -426,21 +438,32 @@ fun PlayableBoardAndTray(
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFF634930).copy(alpha = 0.88f), Color(0xFF3B2B1F).copy(alpha = 0.92f))
+                                listOf(Color(0xFF7D5E40).copy(alpha = 0.86f), Color(0xFF513B2A).copy(alpha = 0.90f))
                             )
                         )
                         .border(
                             width = 1.5.dp,
                             brush = Brush.verticalGradient(
-                                listOf(LondonPalette.BrassLight.copy(alpha = 0.72f), LondonPalette.BrassDark)
+                                listOf(LondonPalette.BrassLight.copy(alpha = 0.88f), LondonPalette.BrassDark)
                             ),
                             shape = RoundedCornerShape(16.dp)
                         )
-                        .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 30.dp)
                 ) {
+                    // Subtle glossy highlight along top edge of tray
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
+                                )
+                            )
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 30.dp)
                             .height(74.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -525,9 +548,13 @@ fun PlayableBoardAndTray(
                     }
                 }
 
+                val canTransformPiece = state.status == GameStatus.PLAYING && state.tray.any { !it.isPlaced }
                 Row(
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .align(Alignment.BottomCenter),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     EmbossedBrassActionButton(
@@ -535,14 +562,32 @@ fun PlayableBoardAndTray(
                         label = "UNDO",
                         chargesRemaining = state.freeUndosRemaining,
                         enabled = state.canUndo,
-                        onClick = onUndo
+                        onClick = onUndo,
+                        buttonSize = 44.dp
+                    )
+                    EmbossedBrassActionButton(
+                        icon = Icons.Rounded.RotateRight,
+                        label = "ROTATE",
+                        chargesRemaining = 0,
+                        enabled = canTransformPiece,
+                        onClick = onRotatePiece,
+                        buttonSize = 44.dp
+                    )
+                    EmbossedBrassActionButton(
+                        icon = Icons.Rounded.Flip,
+                        label = "MIRROR",
+                        chargesRemaining = 0,
+                        enabled = canTransformPiece,
+                        onClick = onMirrorPiece,
+                        buttonSize = 44.dp
                     )
                     EmbossedBrassActionButton(
                         icon = Icons.Rounded.SwapHoriz,
                         label = "SWAP",
                         chargesRemaining = state.freeSwapsRemaining,
                         enabled = state.canSwap,
-                        onClick = onSwap
+                        onClick = onSwap,
+                        buttonSize = 44.dp
                     )
                 }
             }
@@ -587,18 +632,18 @@ private fun TrayPedestalSlot(
             .clip(pedestalShape)
             .background(
                 if (isSelected) {
-                    Brush.verticalGradient(listOf(Color(0xFF5A4223), Color(0xFF332212)))
+                    Brush.verticalGradient(listOf(Color(0xFF7D5C32), Color(0xFF4F371D)))
                 } else {
                     Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                 }
             )
             .then(
-                if (isSelected) Modifier.border(1.5.dp, LondonPalette.BrassLight, pedestalShape)
+                if (isSelected) Modifier.border(1.8.dp, LondonPalette.GoldPreviewCore, pedestalShape)
                 else Modifier
             ),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Sculpted antique-brass pedestal shelf
+        // Sculpted champagne-brass pedestal shelf
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
@@ -607,10 +652,10 @@ private fun TrayPedestalSlot(
                 .clip(RoundedCornerShape(5.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFFC49D5F), Color(0xFF6D502E))
+                        listOf(Color(0xFFE0BC78), Color(0xFF8C693B))
                     )
                 )
-                .border(0.8.dp, LondonPalette.BrassLight.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
+                .border(0.8.dp, LondonPalette.BrassLight.copy(alpha = 0.65f), RoundedCornerShape(5.dp))
         )
 
         if (!piece.isPlaced && !isDragging) {
@@ -622,7 +667,7 @@ private fun TrayPedestalSlot(
                 val maxDim = maxOf(piece.shape.width, piece.shape.height).coerceAtLeast(3)
                 val cellSize = (size.minDimension / maxDim.toFloat()).coerceAtMost(size.minDimension / 3f)
                 val offsetX = (size.width - piece.shape.width * cellSize) / 2f
-                val offsetY = size.height - piece.shape.height * cellSize
+                val offsetY = (size.height - piece.shape.height * cellSize) * 0.65f
                 val style = LondonPalette.styleFor(piece.color)
 
                 for (cell in piece.shape.cells) {
@@ -642,7 +687,7 @@ private fun CornerBracketsOverlay(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val len = 18f
         val stroke = 3f
-        val c = LondonPalette.BrassLight.copy(alpha = 0.6f)
+        val c = LondonPalette.BrassLight.copy(alpha = 0.85f)
         // Top-left
         drawLine(c, Offset(0f, 0f), Offset(len, 0f), stroke)
         drawLine(c, Offset(0f, 0f), Offset(0f, len), stroke)

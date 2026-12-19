@@ -12,59 +12,59 @@ data class GemBlockStyle(
 )
 
 object LondonPalette {
-    // Brightened antique brass & warm mahogany tokens matching docs/mockups/03_gameplay_london.jpg
-    val TwilightDeep = Color(0xFF1A223B)
-    val PlaqueNavyTop = Color(0xFF2D395E)
-    val PlaqueNavyBottom = Color(0xFF1D2642)
+    // Luminous sunlit-twilight champagne brass & warm mahogany palette
+    val TwilightDeep = Color(0xFF233054)
+    val PlaqueNavyTop = Color(0xFF3B4E80)
+    val PlaqueNavyBottom = Color(0xFF293860)
 
-    val BrassLight = Color(0xFFFFE9A8)
-    val BrassMid = Color(0xFFD4A455)
-    val BrassDark = Color(0xFF7C582B)
-    val BrassRim = Color(0xFFF2CA7B)
+    val BrassLight = Color(0xFFFFF3C4)
+    val BrassMid = Color(0xFFE5B962)
+    val BrassDark = Color(0xFF946D35)
+    val BrassRim = Color(0xFFFFDF94)
 
-    val MahoganyOuter = Color(0xFF6B462D)
-    val MahoganyMid = Color(0xFF4B301F)
-    val MahoganyInner = Color(0xFF2E2228)
+    val MahoganyOuter = Color(0xFF875C3B)
+    val MahoganyMid = Color(0xFF65432B)
+    val MahoganyInner = Color(0xFF43343E)
 
-    val EmptyCellTop = Color(0xFF3E3A4D)
-    val EmptyCellBottom = Color(0xFF2E2B3D)
-    val EmptyCellBorder = Color(0xFF756252)
+    val EmptyCellTop = Color(0xFF57526B)
+    val EmptyCellBottom = Color(0xFF464159)
+    val EmptyCellBorder = Color(0xFF9A846E)
 
-    val GoldText = Color(0xFFFFECB5)
-    val WarmCream = Color(0xFFF4E6C8)
-    val GoldPreviewCore = Color(0xFFFFF2BE)
-    val GoldPreviewGlow = Color(0xFFF5B83D)
+    val GoldText = Color(0xFFFFF4CC)
+    val WarmCream = Color(0xFFFFF4DF)
+    val GoldPreviewCore = Color(0xFFFFF9DA)
+    val GoldPreviewGlow = Color(0xFFFFCA4D)
 
     val Crimson = GemBlockStyle(
-        lightFacet = Color(0xFFF58894),
-        midFace = Color(0xFFD64556),
-        darkFacet = Color(0xFF8B2432),
-        innerGlow = Color(0xFFF26375),
-        borderColor = Color(0xFF5E1621)
+        lightFacet = Color(0xFFFF9CA8),
+        midFace = Color(0xFFE64B5E),
+        darkFacet = Color(0xFF9E2838),
+        innerGlow = Color(0xFFFF7082),
+        borderColor = Color(0xFF6E1A27)
     )
 
     val Sapphire = GemBlockStyle(
-        lightFacet = Color(0xFF80B8F2),
-        midFace = Color(0xFF3E7BC2),
-        darkFacet = Color(0xFF234B80),
-        innerGlow = Color(0xFF5EA0EB),
-        borderColor = Color(0xFF173259)
+        lightFacet = Color(0xFF99CCFF),
+        midFace = Color(0xFF498CE0),
+        darkFacet = Color(0xFF295899),
+        innerGlow = Color(0xFF6EB2FF),
+        borderColor = Color(0xFF1A3C6E)
     )
 
     val Gold = GemBlockStyle(
-        lightFacet = Color(0xFFFFE89E),
-        midFace = Color(0xFFE6B044),
-        darkFacet = Color(0xFF9C7022),
-        innerGlow = Color(0xFFFFD46E),
-        borderColor = Color(0xFF664715)
+        lightFacet = Color(0xFFFFF2B5),
+        midFace = Color(0xFFF5BF4A),
+        darkFacet = Color(0xFFB38024),
+        innerGlow = Color(0xFFFFDF7A),
+        borderColor = Color(0xFF785316)
     )
 
     val Emerald = GemBlockStyle(
-        lightFacet = Color(0xFF82E3B2),
-        midFace = Color(0xFF3AA670),
-        darkFacet = Color(0xFF1F6644),
-        innerGlow = Color(0xFF57CC91),
-        borderColor = Color(0xFF14452D)
+        lightFacet = Color(0xFF99F2C4),
+        midFace = Color(0xFF42BA7E),
+        darkFacet = Color(0xFF22784E),
+        innerGlow = Color(0xFF66DF9F),
+        borderColor = Color(0xFF165235)
     )
 
     fun styleFor(color: BlockColor): GemBlockStyle = when (color) {

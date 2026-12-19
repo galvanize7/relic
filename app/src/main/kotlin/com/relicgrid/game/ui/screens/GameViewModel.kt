@@ -127,6 +127,33 @@ class GameViewModel(
         }
     }
 
+    fun rotateSelectedPiece() {
+        transformSelectedPiece(engine::rotateTrayPiece)
+    }
+
+    fun mirrorSelectedPiece() {
+        transformSelectedPiece(engine::mirrorTrayPiece)
+    }
+
+    private fun transformSelectedPiece(transform: (GameState, Int) -> GameState) {
+        val current = _uiState.value
+        if (current.gameState.status != GameStatus.PLAYING) return
+        val selected = current.selectedTrayIndex
+        val targetIndex = if (selected != null && current.gameState.tray.getOrNull(selected)?.isPlaced == false) {
+            selected
+        } else {
+            current.gameState.tray.indexOfFirst { !it.isPlaced }
+        }
+        if (targetIndex < 0) return
+
+        val next = transform(current.gameState, targetIndex)
+        repository.save(next)
+        haptics?.onPiecePickup()
+        _uiState.update {
+            it.copy(gameState = next, selectedTrayIndex = targetIndex, preview = null)
+        }
+    }
+
     fun reviveCenterBlast() {
         val current = _uiState.value
         if (!current.gameState.canRevive) return

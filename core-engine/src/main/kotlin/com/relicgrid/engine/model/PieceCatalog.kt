@@ -19,6 +19,43 @@ data class PieceShape(
     val tileCount: Int = cells.size
     val height: Int = cells.maxOf { it.row } + 1
     val width: Int = cells.maxOf { it.col } + 1
+
+    fun rotated90Cw(): PieceShape = normalizedCopy(
+        cells.map { GridPos(row = it.col, col = height - 1 - it.row) }
+    )
+
+    fun mirroredHorizontal(): PieceShape = normalizedCopy(
+        cells.map { GridPos(row = it.row, col = width - 1 - it.col) }
+    )
+
+    fun allUniqueOrientations(): List<PieceShape> {
+        val seen = LinkedHashSet<Set<GridPos>>()
+        val result = mutableListOf<PieceShape>()
+
+        fun addCycle(start: PieceShape) {
+            var current = start
+            repeat(4) {
+                val key = current.cells.toSet()
+                if (seen.add(key)) {
+                    result.add(current)
+                }
+                current = current.rotated90Cw()
+            }
+        }
+
+        addCycle(this)
+        addCycle(mirroredHorizontal())
+        return result
+    }
+
+    private fun normalizedCopy(rawCells: List<GridPos>): PieceShape {
+        val minRow = rawCells.minOf { it.row }
+        val minCol = rawCells.minOf { it.col }
+        val normalized = rawCells
+            .map { GridPos(it.row - minRow, it.col - minCol) }
+            .sortedWith(compareBy<GridPos> { it.row }.thenBy { it.col })
+        return copy(cells = normalized)
+    }
 }
 
 data class TrayPiece(
