@@ -1,29 +1,27 @@
 package com.relicgrid.data
 
-import com.relicgrid.engine.model.GameState
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-
 /**
- * Persistence boundary for active Expedition runs.
- * M1 uses an in-memory implementation; M4 (#15) swaps in DataStore offline persistence.
+ * Persistence boundary for active Expedition runs, Passport progress, Relics, and settings.
  */
-interface RunStateRepository {
-    val activeRun: StateFlow<GameState?>
-    fun save(state: GameState)
+interface ExpeditionRepository {
+    suspend fun load(): ExpeditionSaveData?
+    fun save(data: ExpeditionSaveData)
     fun clear()
 }
 
-class InMemoryRunStateRepository : RunStateRepository {
-    private val _activeRun = MutableStateFlow<GameState?>(null)
-    override val activeRun: StateFlow<GameState?> = _activeRun.asStateFlow()
+class InMemoryExpeditionRepository(
+    initialData: ExpeditionSaveData? = null
+) : ExpeditionRepository {
+    @Volatile
+    private var cached: ExpeditionSaveData? = initialData
 
-    override fun save(state: GameState) {
-        _activeRun.value = state
+    override suspend fun load(): ExpeditionSaveData? = cached
+
+    override fun save(data: ExpeditionSaveData) {
+        cached = data
     }
 
     override fun clear() {
-        _activeRun.value = null
+        cached = null
     }
 }

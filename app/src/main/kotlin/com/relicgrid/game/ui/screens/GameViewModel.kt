@@ -1,8 +1,10 @@
 package com.relicgrid.game.ui.screens
 
 import androidx.lifecycle.ViewModel
-import com.relicgrid.data.InMemoryRunStateRepository
-import com.relicgrid.data.RunStateRepository
+import androidx.lifecycle.viewModelScope
+import com.relicgrid.data.ExpeditionRepository
+import com.relicgrid.data.ExpeditionSaveData
+import com.relicgrid.data.InMemoryExpeditionRepository
 import com.relicgrid.engine.engine.GameEngine
 import com.relicgrid.engine.engine.RelicDraftEngine
 import com.relicgrid.engine.engine.RelicDraftOffer
@@ -20,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 
 enum class AppScreen { HOME, MAP, RELICS, PLAY }
@@ -56,13 +60,14 @@ data class GameUiState(
 class GameViewModel(
     private val engine: GameEngine = GameEngine(),
     private val draftEngine: RelicDraftEngine = RelicDraftEngine(),
-    private val repository: RunStateRepository = InMemoryRunStateRepository(),
+    private val repository: ExpeditionRepository = InMemoryExpeditionRepository(),
     private val haptics: HapticsController? = null,
     private val sound: SoundController? = null
 ) : ViewModel() {
 
     private val popupCounter = AtomicLong(0L)
     private var runCounter = System.currentTimeMillis()
+    private var hasUserMutated = false
 
     private val _uiState = MutableStateFlow(
         GameUiState(
@@ -70,12 +75,58 @@ class GameViewModel(
                 destination = DestinationCatalog.LONDON,
                 seed = runCounter,
                 initialRelics = listOf(RelicCatalog.BIG_BEN_CHIME.id)
-            ).also {
-                repository.save(it)
-            }
+            )
         )
     )
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val saved = repository.load()
+            if (saved != null && !hasUserMutated) {
+                sound?.enabled = saved.soundEnabled
+                haptics?.enabled = saved.hapticsEnabled
+                val activeFilter = when (saved.gameState.destination.continent) {
+                    Continent.EUROPE -> MapTierFilter.EUROPE
+                    Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
+                    Continent.AMERICA -> MapTierFilter.AMERICA
+                }
+                _uiState.update {
+                    it.copy(
+                        gameState = saved.gameState,
+                        selectedTrayIndex = null,
+                        preview = null,
+                        hasStartedRun = saved.hasStartedRun,
+                        unlockedCityIds = saved.unlockedCityIds,
+                        clearedCityBestScores = saved.clearedCityBestScores,
+                        expeditionRelicIds = saved.expeditionRelicIds,
+                        activeDraftOffer = saved.activeDraftOffer,
+                        soundEnabled = saved.soundEnabled,
+                        hapticsEnabled = saved.hapticsEnabled,
+                        selectedMapCityId = saved.gameState.destination.id,
+                        selectedMapFilter = activeFilter
+                    )
+                }
+            }
+        }
+    }
+
+    private fun GameUiState.toSaveData(): ExpeditionSaveData = ExpeditionSaveData(
+        gameState = gameState,
+        hasStartedRun = hasStartedRun,
+        unlockedCityIds = unlockedCityIds,
+        clearedCityBestScores = clearedCityBestScores,
+        expeditionRelicIds = expeditionRelicIds,
+        activeDraftOffer = activeDraftOffer,
+        soundEnabled = soundEnabled,
+        hapticsEnabled = hapticsEnabled
+    )
+
+    private fun updateAndPersist(transform: (GameUiState) -> GameUiState) {
+        hasUserMutated = true
+        val updated = _uiState.updateAndGet(transform)
+        repository.save(updated.toSaveData())
+    }
 
     fun navigateTo(screen: AppScreen) {
         _uiState.update {
@@ -95,8 +146,7 @@ class GameViewModel(
             seed = runCounter,
             initialRelics = startingRelics
         )
-        repository.save(fresh)
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = fresh,
                 selectedTrayIndex = null,
@@ -118,13 +168,17 @@ class GameViewModel(
     }
 
     fun continueExpedition() {
-        if (_uiState.value.hasStartedRun && _uiState.value.gameState.status == GameStatus.PLAYING) {
-            navigateTo(AppScreen.PLAY)
-        } else if (_uiState.value.hasStartedRun && _uiState.value.activeDraftOffer != null) {
+        val current = _uiState.value
+        val canResumeActiveCity = current.hasStartedRun && (
+            current.gameState.status == GameStatus.PLAYING ||
+                current.gameState.status == GameStatus.OUT_OF_MOVES ||
+                current.activeDraftOffer != null
+            )
+        if (canResumeActiveCity) {
             navigateTo(AppScreen.PLAY)
         } else {
             val frontier = DestinationCatalog.EUROPE_EASY
-                .lastOrNull { it.id in _uiState.value.unlockedCityIds }
+                .lastOrNull { it.id in current.unlockedCityIds }
                 ?: DestinationCatalog.LONDON
             flyToCity(frontier.id)
         }
@@ -171,8 +225,7 @@ class GameViewModel(
             seed = runCounter,
             initialRelics = relics
         )
-        repository.save(fresh)
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = fresh,
                 expeditionRelicIds = relics,
@@ -238,8 +291,6 @@ class GameViewModel(
                 else -> haptics?.onPiecePlaced()
             }
         }
-        repository.save(result.state)
-
         val popupText = when {
             event == null -> null
             event.linesCleared >= 2 && event.streakAfter >= 2 -> "+${event.pointsAwarded}  ×${event.streakAfter}!"
@@ -274,7 +325,7 @@ class GameViewModel(
             )
         }
 
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = result.state,
                 selectedTrayIndex = null,
@@ -323,7 +374,7 @@ class GameViewModel(
         val rng = SeededRandom(current.gameState.rngState + popupCounter.incrementAndGet())
         val rerolled = draftEngine.rerollOffer(offer, current.expeditionRelicIds, rng)
         sound?.onPieceRotate()
-        _uiState.update {
+        updateAndPersist {
             it.copy(activeDraftOffer = rerolled, pendingReplaceRelicId = null)
         }
     }
@@ -340,7 +391,7 @@ class GameViewModel(
         if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
             flyToCity(nextCity.id, relicsOverride = updatedRelics)
         } else {
-            _uiState.update {
+            updateAndPersist {
                 it.copy(
                     expeditionRelicIds = updatedRelics,
                     activeDraftOffer = null,
@@ -357,10 +408,9 @@ class GameViewModel(
         val current = _uiState.value
         if (!current.gameState.canUndo) return
         val next = engine.undo(current.gameState)
-        repository.save(next)
         haptics?.onPiecePickup()
         sound?.onPiecePickup()
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = next,
                 selectedTrayIndex = null,
@@ -375,10 +425,9 @@ class GameViewModel(
         val current = _uiState.value
         if (!current.gameState.canSwap) return
         val next = engine.swapTray(current.gameState)
-        repository.save(next)
         haptics?.onPiecePickup()
         sound?.onPiecePickup()
-        _uiState.update {
+        updateAndPersist {
             it.copy(gameState = next, selectedTrayIndex = null, preview = null)
         }
     }
@@ -389,10 +438,9 @@ class GameViewModel(
         if (current.gameState.tray.getOrNull(index)?.isPlaced != false) return
 
         val next = engine.rotateTrayPiece(current.gameState, index)
-        repository.save(next)
         haptics?.onPiecePickup()
         sound?.onPieceRotate()
-        _uiState.update {
+        updateAndPersist {
             it.copy(gameState = next, selectedTrayIndex = null, preview = null)
         }
     }
@@ -401,10 +449,9 @@ class GameViewModel(
         val current = _uiState.value
         if (!current.gameState.canRevive) return
         val next = engine.reviveCenterBlast(current.gameState)
-        repository.save(next)
         haptics?.onLineCleared(3)
         sound?.onLineCleared(lines = 3, streak = 1)
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = next,
                 selectedTrayIndex = null,
@@ -425,8 +472,7 @@ class GameViewModel(
             seed = runCounter,
             initialRelics = current.expeditionRelicIds
         )
-        repository.save(fresh)
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = fresh,
                 selectedTrayIndex = null,
@@ -453,13 +499,13 @@ class GameViewModel(
     fun toggleSound() {
         val next = !_uiState.value.soundEnabled
         sound?.enabled = next
-        _uiState.update { it.copy(soundEnabled = next) }
+        updateAndPersist { it.copy(soundEnabled = next) }
     }
 
     fun toggleHaptics() {
         val next = !_uiState.value.hapticsEnabled
         haptics?.enabled = next
-        _uiState.update { it.copy(hapticsEnabled = next) }
+        updateAndPersist { it.copy(hapticsEnabled = next) }
     }
 
     fun dismissOverlays() {
