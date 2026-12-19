@@ -279,15 +279,26 @@ fun PlayableBoardAndTray(
                             }
                         }
 
-                        // Layer A2: Unoccupied special tiles (e.g. Paris Starlight stars — zero text)
+                        // Layer A2: Unoccupied special tiles + active golden bonus row (zero text overlays)
+                        val activeGoldenRow = state.activeGoldenRow()
+                        if (activeGoldenRow != null) {
+                            drawGoldenBonusRow(
+                                row = activeGoldenRow,
+                                boardWidth = size.width,
+                                cellSize = cellSize,
+                                shimmerPhase = shimmerPhase,
+                                theme = theme
+                            )
+                        }
                         for ((pos, type) in state.specialTiles) {
-                            if (type == SpecialTileType.STARLIGHT && state.board.cellAt(pos.row, pos.col) == null) {
-                                drawStarlightTile(
-                                    topLeft = Offset(pos.col * cellSize, pos.row * cellSize),
-                                    size = cellSize,
-                                    shimmerPhase = shimmerPhase,
-                                    theme = theme
-                                )
+                            if (state.board.cellAt(pos.row, pos.col) != null) continue
+                            val tl = Offset(pos.col * cellSize, pos.row * cellSize)
+                            when (type) {
+                                SpecialTileType.STARLIGHT -> drawStarlightTile(tl, cellSize, shimmerPhase, theme)
+                                SpecialTileType.EMBER -> drawEmberTile(tl, cellSize, shimmerPhase, theme)
+                                SpecialTileType.DIYA_LAMP -> drawDiyaLampTile(tl, cellSize, shimmerPhase, theme)
+                                SpecialTileType.SPOTLIGHT -> drawSpotlightTile(tl, cellSize, shimmerPhase, theme)
+                                SpecialTileType.OBSTACLE -> Unit
                             }
                         }
 

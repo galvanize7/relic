@@ -414,9 +414,11 @@ object CityThemes {
     )
 
     val BAKU = ISTANBUL.copy(
+        backdropRes = R.drawable.bg_baku,
         twilightDeep = Color(0xFF2B1C24),
         plaqueTop = Color(0xFF7A3832),
         plaqueBottom = Color(0xFF4A1F1E),
+        capsuleBg = Color(0xFF612A26),
         troughBg = Color(0xFF381619),
         brassLight = Color(0xFFFFEDC2),
         brassMid = Color(0xFFE89B48),
@@ -429,6 +431,9 @@ object CityThemes {
         emptyCellBorder = Color(0xFFD6A97E),
         trayTop = Color(0xFFB37B54),
         trayBottom = Color(0xFF69422B),
+        previewCore = Color(0xFFFFF4D1),
+        previewGlow = Color(0xFFFF9E45),
+        ambientHalo = Color(0x52FFBD78),
         frameStyle = BoardFrameStyle.BAKU_CARPET,
         cellMotif = EmptyCellMotif.OTTOMAN_STAR,
         frameCornerDp = 10f,
@@ -446,10 +451,172 @@ object CityThemes {
         backdropTintTop = Color(0x284A1E24)
     )
 
+    val NEW_DELHI = WARSAW.copy(
+        backdropRes = R.drawable.bg_new_delhi,
+        twilightDeep = Color(0xFF331B26),
+        plaqueTop = Color(0xFF8F3E3A),
+        plaqueBottom = Color(0xFF572226),
+        capsuleBg = Color(0xFF6E2E2E),
+        troughBg = Color(0xFF42181E),
+        brassLight = Color(0xFFFFF0C7),
+        brassMid = Color(0xFFF5AA3D),
+        brassDark = Color(0xFF9C5916),
+        frameOuter = Color(0xFFBF6345),
+        frameMid = Color(0xFF8C412B),
+        frameInner = Color(0xFF4D2622),
+        emptyCellTop = Color(0xFF6E4742),
+        emptyCellBottom = Color(0xFF543330),
+        emptyCellBorder = Color(0xFFE8A46F),
+        trayTop = Color(0xFFA85139),
+        trayBottom = Color(0xFF662E22),
+        previewCore = Color(0xFFFFF4C9),
+        previewGlow = Color(0xFFFFB842),
+        ambientHalo = Color(0x52FFD27A),
+        frameStyle = BoardFrameStyle.WARSAW_AMBER,
+        cellMotif = EmptyCellMotif.FLEUR_STAR,
+        frameCornerDp = 15f,
+        cellCornerFraction = 0.17f,
+        buttonFaceTop = Color(0xFFD98438),
+        buttonFaceBottom = Color(0xFF85461B),
+        relicBarTop = Color(0xFFFFCC78),
+        relicBarMid = Color(0xFFC9782C),
+        relicBarBottom = Color(0xFF7D4216),
+        socketEmptyTop = Color(0xFF4F271E),
+        socketEmptyBottom = Color(0xFF703B2C),
+        progressStart = Color(0xFFFF7A26),
+        progressMid = Color(0xFFFFC14D),
+        progressEnd = Color(0xFFFFF5CC),
+        backdropTintTop = Color(0x2659242B)
+    )
+
+    val BEIJING = WARSAW.copy(
+        backdropRes = R.drawable.bg_beijing,
+        twilightDeep = Color(0xFF2B1218),
+        plaqueTop = Color(0xFF7D1F28),
+        plaqueBottom = Color(0xFF4D1018),
+        capsuleBg = Color(0xFF611720),
+        troughBg = Color(0xFF380C12),
+        brassLight = Color(0xFFFFF0BD),
+        brassMid = Color(0xFFEBBA42),
+        brassDark = Color(0xFF996B16),
+        frameOuter = Color(0xFF9C2D30),
+        frameMid = Color(0xFF6E1D21),
+        frameInner = Color(0xFF3D171B),
+        emptyCellTop = Color(0xFF5E393C),
+        emptyCellBottom = Color(0xFF47292C),
+        emptyCellBorder = Color(0xFFD9B266),
+        trayTop = Color(0xFF8A292E),
+        trayBottom = Color(0xFF52161B),
+        emerald = GemBlockStyle(
+            lightFacet = Color(0xFFA6F5D4),
+            midFace = Color(0xFF28B584),
+            darkFacet = Color(0xFF126E50),
+            innerGlow = Color(0xFF63DBB2),
+            borderColor = Color(0xFF0A4532)
+        ),
+        frameStyle = BoardFrameStyle.BAKU_CARPET,
+        cellMotif = EmptyCellMotif.DIAMOND_CREST,
+        frameCornerDp = 11f,
+        cellCornerFraction = 0.12f,
+        buttonFaceTop = Color(0xFFC4493B),
+        buttonFaceBottom = Color(0xFF73211D),
+        relicBarTop = Color(0xFFF2C86B),
+        relicBarMid = Color(0xFFB37D2B),
+        relicBarBottom = Color(0xFF694316),
+        socketEmptyTop = Color(0xFF42191C),
+        socketEmptyBottom = Color(0xFF63282C),
+        progressStart = Color(0xFFD93829),
+        progressMid = Color(0xFFFFC13D),
+        progressEnd = Color(0xFFFFF5CC),
+        backdropTintTop = Color(0x2A471219)
+    )
+
+    val HANOI = ISTANBUL.copy(
+        backdropRes = R.drawable.bg_hanoi,
+        twilightDeep = Color(0xFF102924),
+        plaqueTop = Color(0xFF1B574B),
+        plaqueBottom = Color(0xFF0F3830),
+        capsuleBg = Color(0xFF15473E),
+        troughBg = Color(0xFF0C2B25),
+        brassLight = Color(0xFFFFF4C9),
+        brassMid = Color(0xFFE3B959),
+        brassDark = Color(0xFF8C6720),
+        frameOuter = Color(0xFF4F6B4E),
+        frameMid = Color(0xFF334A34),
+        frameInner = Color(0xFF1E3022),
+        emptyCellTop = Color(0xFF325449),
+        emptyCellBottom = Color(0xFF233D35),
+        emptyCellBorder = Color(0xFF9AC2A6),
+        trayTop = Color(0xFF436145),
+        trayBottom = Color(0xFF263B29),
+        previewCore = Color(0xFFFFF8D6),
+        previewGlow = Color(0xFFFFC95C),
+        ambientHalo = Color(0x4CB3FFD9),
+        frameStyle = BoardFrameStyle.VICTORIAN_MAHOGANY,
+        cellMotif = EmptyCellMotif.AMBER_HEX,
+        frameCornerDp = 14f,
+        cellCornerFraction = 0.16f,
+        buttonFaceTop = Color(0xFF3E7866),
+        buttonFaceBottom = Color(0xFF1E4539),
+        relicBarTop = Color(0xFF8AB598),
+        relicBarMid = Color(0xFF47735B),
+        relicBarBottom = Color(0xFF234233),
+        socketEmptyTop = Color(0xFF1A362C),
+        socketEmptyBottom = Color(0xFF2D5447),
+        progressStart = Color(0xFF2EB58A),
+        progressMid = Color(0xFF9EE8C2),
+        progressEnd = Color(0xFFFFF4C4),
+        backdropTintTop = Color(0x260F382F)
+    )
+
+    val BALI = ISTANBUL.copy(
+        backdropRes = R.drawable.bg_bali,
+        twilightDeep = Color(0xFF1C2338),
+        plaqueTop = Color(0xFF2D6673),
+        plaqueBottom = Color(0xFF19404A),
+        capsuleBg = Color(0xFF22505C),
+        troughBg = Color(0xFF123038),
+        brassLight = Color(0xFFFFF0D4),
+        brassMid = Color(0xFFED9E66),
+        brassDark = Color(0xFF965331),
+        frameOuter = Color(0xFF876450),
+        frameMid = Color(0xFF5C4438),
+        frameInner = Color(0xFF382A2B),
+        emptyCellTop = Color(0xFF43636B),
+        emptyCellBottom = Color(0xFF314B52),
+        emptyCellBorder = Color(0xFF9AC9CF),
+        trayTop = Color(0xFF7A5645),
+        trayBottom = Color(0xFF473129),
+        crimson = GemBlockStyle(
+            lightFacet = Color(0xFFFFBDA8),
+            midFace = Color(0xFFFF6B57),
+            darkFacet = Color(0xFFB33229),
+            innerGlow = Color(0xFFFF9680),
+            borderColor = Color(0xFF751D17)
+        ),
+        frameStyle = BoardFrameStyle.CAIRO_SANDSTONE,
+        cellMotif = EmptyCellMotif.SAKURA_PETAL,
+        frameCornerDp = 16f,
+        cellCornerFraction = 0.19f,
+        buttonFaceTop = Color(0xFFBA7C56),
+        buttonFaceBottom = Color(0xFF6B4330),
+        relicBarTop = Color(0xFFE0B28F),
+        relicBarMid = Color(0xFF996B52),
+        relicBarBottom = Color(0xFF593B2F),
+        socketEmptyTop = Color(0xFF2C3E42),
+        socketEmptyBottom = Color(0xFF425C61),
+        progressStart = Color(0xFFFF7A5C),
+        progressMid = Color(0xFFFFCA73),
+        progressEnd = Color(0xFFFFF4D6),
+        backdropTintTop = Color(0x261B3845)
+    )
+
     val CAIRO = LONDON.copy(
+        backdropRes = R.drawable.bg_egypt,
         twilightDeep = Color(0xFF382716),
         plaqueTop = Color(0xFF9C7240),
         plaqueBottom = Color(0xFF634522),
+        capsuleBg = Color(0xFF78562C),
         troughBg = Color(0xFF473018),
         brassLight = Color(0xFFFFF4C9),
         brassMid = Color(0xFFE6B555),
@@ -480,9 +647,11 @@ object CityThemes {
     )
 
     val TOKYO = PARIS.copy(
+        backdropRes = R.drawable.bg_tokyo,
         twilightDeep = Color(0xFF291B2E),
         plaqueTop = Color(0xFF6B3654),
         plaqueBottom = Color(0xFF3E1D33),
+        capsuleBg = Color(0xFF522841),
         troughBg = Color(0xFF301628),
         brassLight = Color(0xFFFFECF2),
         brassMid = Color(0xFFF09EB5),
@@ -495,6 +664,13 @@ object CityThemes {
         emptyCellBorder = Color(0xFFDE9EB3),
         trayTop = Color(0xFF734440),
         trayBottom = Color(0xFF452627),
+        sapphire = GemBlockStyle(
+            lightFacet = Color(0xFFB0F8FF),
+            midFace = Color(0xFF38C9E0),
+            darkFacet = Color(0xFF19788F),
+            innerGlow = Color(0xFF75EBFF),
+            borderColor = Color(0xFF0E4A59)
+        ),
         frameStyle = BoardFrameStyle.TOKYO_CEDAR,
         cellMotif = EmptyCellMotif.SAKURA_PETAL,
         frameCornerDp = 15f,
@@ -512,10 +688,50 @@ object CityThemes {
         backdropTintTop = Color(0x264D1E3B)
     )
 
+    val LOS_ANGELES = PARIS.copy(
+        backdropRes = R.drawable.bg_los_angeles,
+        twilightDeep = Color(0xFF281938),
+        plaqueTop = Color(0xFF6E3563),
+        plaqueBottom = Color(0xFF3D1C3D),
+        capsuleBg = Color(0xFF54284E),
+        troughBg = Color(0xFF2E142E),
+        brassLight = Color(0xFFFFF2CF),
+        brassMid = Color(0xFFFFB36B),
+        brassDark = Color(0xFFA85633),
+        frameOuter = Color(0xFF8C5A73),
+        frameMid = Color(0xFF5E3852),
+        frameInner = Color(0xFF361F36),
+        emptyCellTop = Color(0xFF593E63),
+        emptyCellBottom = Color(0xFF432D4D),
+        emptyCellBorder = Color(0xFFE3A8C4),
+        trayTop = Color(0xFF7A4B63),
+        trayBottom = Color(0xFF47293D),
+        previewCore = Color(0xFFFFF5D4),
+        previewGlow = Color(0xFFFF9BD6),
+        ambientHalo = Color(0x52FFC78C),
+        frameStyle = BoardFrameStyle.NEW_YORK_DECO,
+        cellMotif = EmptyCellMotif.ART_DECO_FAN,
+        frameCornerDp = 12f,
+        cellCornerFraction = 0.14f,
+        buttonFaceTop = Color(0xFFD9846B),
+        buttonFaceBottom = Color(0xFF80423B),
+        relicBarTop = Color(0xFFFFC999),
+        relicBarMid = Color(0xFFBF6E5C),
+        relicBarBottom = Color(0xFF753B38),
+        socketEmptyTop = Color(0xFF3D2238),
+        socketEmptyBottom = Color(0xFF5C3454),
+        progressStart = Color(0xFFFF5E9A),
+        progressMid = Color(0xFFFFB86B),
+        progressEnd = Color(0xFFFFF4CC),
+        backdropTintTop = Color(0x284A1E47)
+    )
+
     val NEW_YORK = LONDON.copy(
+        backdropRes = R.drawable.bg_new_york,
         twilightDeep = Color(0xFF141E2B),
         plaqueTop = Color(0xFF283B52),
         plaqueBottom = Color(0xFF162233),
+        capsuleBg = Color(0xFF1F2F42),
         troughBg = Color(0xFF111A26),
         brassLight = Color(0xFFFFF4C4),
         brassMid = Color(0xFFE3B952),
@@ -528,6 +744,13 @@ object CityThemes {
         emptyCellBorder = Color(0xFFD4BA78),
         trayTop = Color(0xFF4D5663),
         trayBottom = Color(0xFF2B313B),
+        emerald = GemBlockStyle(
+            lightFacet = Color(0xFFA8F2DE),
+            midFace = Color(0xFF40B59A),
+            darkFacet = Color(0xFF1F705E),
+            innerGlow = Color(0xFF73DEC6),
+            borderColor = Color(0xFF11473B)
+        ),
         frameStyle = BoardFrameStyle.NEW_YORK_DECO,
         cellMotif = EmptyCellMotif.ART_DECO_FAN,
         frameCornerDp = 6f,
@@ -551,11 +774,14 @@ object CityThemes {
         "warsaw" -> WARSAW
         "istanbul" -> ISTANBUL
         "baku" -> BAKU
+        "new_delhi" -> NEW_DELHI
+        "beijing" -> BEIJING
+        "hanoi" -> HANOI
+        "bali" -> BALI
         "egypt" -> CAIRO
         "tokyo" -> TOKYO
-        "new_york", "los_angeles" -> NEW_YORK
-        "new_delhi", "beijing", "hanoi" -> WARSAW
-        "bali" -> ISTANBUL
+        "los_angeles" -> LOS_ANGELES
+        "new_york" -> NEW_YORK
         else -> LONDON
     }
 
@@ -564,6 +790,15 @@ object CityThemes {
         "berlin" -> R.drawable.bg_berlin
         "warsaw" -> R.drawable.bg_warsaw
         "istanbul" -> R.drawable.bg_istanbul
+        "baku" -> R.drawable.bg_baku
+        "new_delhi" -> R.drawable.bg_new_delhi
+        "beijing" -> R.drawable.bg_beijing
+        "hanoi" -> R.drawable.bg_hanoi
+        "bali" -> R.drawable.bg_bali
+        "egypt" -> R.drawable.bg_egypt
+        "tokyo" -> R.drawable.bg_tokyo
+        "los_angeles" -> R.drawable.bg_los_angeles
+        "new_york" -> R.drawable.bg_new_york
         else -> R.drawable.bg_london
     }
 
@@ -573,8 +808,14 @@ object CityThemes {
         "warsaw_amber" -> R.drawable.relic_warsaw_amber
         "bosphorus_compass" -> R.drawable.relic_bosphorus_compass
         "flame_tower_beacon" -> R.drawable.relic_flame_tower_beacon
+        "lotus_medallion" -> R.drawable.relic_lotus_medallion
+        "jade_dragon_seal" -> R.drawable.relic_jade_dragon_seal
+        "hoan_kiem_lantern" -> R.drawable.relic_hoan_kiem_lantern
         "tidal_totem" -> R.drawable.relic_tidal_totem
         "scarab_seal" -> R.drawable.relic_scarab_seal
+        "sakura_katana" -> R.drawable.relic_sakura_katana
+        "golden_reel" -> R.drawable.relic_golden_reel
+        "liberty_crown" -> R.drawable.relic_liberty_crown
         else -> R.drawable.relic_big_ben_chime
     }
 }

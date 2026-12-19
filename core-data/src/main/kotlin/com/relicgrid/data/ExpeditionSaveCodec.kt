@@ -46,6 +46,7 @@ object ExpeditionSaveCodec {
     private const val KEY_NEXT_ID = "nextId"
     private const val KEY_UNDO_SNAP = "undoSnap"
     private const val KEY_SPECIAL_TILES = "specials"
+    private const val KEY_CLEAR_TURNS = "clearTurns"
 
     private const val KEY_PIECE_ID = "id"
     private const val KEY_SHAPE_ID = "shapeId"
@@ -128,6 +129,7 @@ object ExpeditionSaveCodec {
         put(KEY_NEXT_ID, state.nextPieceId)
         state.undoSnapshot?.let { put(KEY_UNDO_SNAP, encodeUndoSnapshot(it)) }
         put(KEY_SPECIAL_TILES, encodeSpecialTiles(state.specialTiles))
+        put(KEY_CLEAR_TURNS, state.clearTurnsCount)
     }
 
     private fun decodeGameState(obj: JSONObject): GameState? {
@@ -159,7 +161,8 @@ object ExpeditionSaveCodec {
             nextPieceId = obj.optLong(KEY_NEXT_ID, 1L),
             undoSnapshot = undoSnapshot,
             lastMoveEvent = null,
-            specialTiles = specialTiles
+            specialTiles = specialTiles,
+            clearTurnsCount = obj.optInt(KEY_CLEAR_TURNS, 0)
         )
     }
 
@@ -174,6 +177,7 @@ object ExpeditionSaveCodec {
         put(KEY_NEXT_ID, snapshot.nextPieceId)
         put(KEY_STATUS, snapshot.status.name)
         put(KEY_SPECIAL_TILES, encodeSpecialTiles(snapshot.specialTiles))
+        put(KEY_CLEAR_TURNS, snapshot.clearTurnsCount)
     }
 
     private fun decodeUndoSnapshot(obj: JSONObject): UndoSnapshot? {
@@ -193,7 +197,8 @@ object ExpeditionSaveCodec {
             rngState = obj.optLong(KEY_RNG, 0L),
             nextPieceId = obj.optLong(KEY_NEXT_ID, 1L),
             status = status,
-            specialTiles = specialTiles
+            specialTiles = specialTiles,
+            clearTurnsCount = obj.optInt(KEY_CLEAR_TURNS, 0)
         )
     }
 

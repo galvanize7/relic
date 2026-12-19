@@ -90,9 +90,9 @@ fun WorldMapScreen(
     val pulse = rememberLoopingPhase(1400, "pinPulse", FastOutSlowInEasing)
 
     val selectedCity = DestinationCatalog.byId(selectedCityId)
-    val frontierCityId = DestinationCatalog.EUROPE_EASY.firstOrNull {
+    val frontierCityId = DestinationCatalog.ALL.firstOrNull {
         it.id in unlockedCityIds && it.id !in clearedCityBestScores
-    }?.id ?: DestinationCatalog.BAKU.id
+    }?.id ?: DestinationCatalog.NEW_YORK.id
 
     Column(
         modifier = Modifier
@@ -280,7 +280,7 @@ fun WorldMapScreen(
                     // Interactive 14 city pins anchored squarely on their exact geographic coordinates
                     DestinationCatalog.ALL.forEach { city ->
                         val isCleared = city.id in clearedCityBestScores
-                        val isPlayable = city.id in DestinationCatalog.PLAYABLE_M2_IDS
+                        val isPlayable = city.id in DestinationCatalog.PLAYABLE_IDS
                         val isUnlocked = isPlayable && city.id in unlockedCityIds
                         val isSelected = city.id == selectedCityId
                         val isFrontier = city.id == frontierCityId
@@ -412,7 +412,7 @@ fun WorldMapScreen(
         }
 
         // Bottom City Preview Card matching docs/mockups/02_world_map.jpg
-        val isPlayable = selectedCity.id in DestinationCatalog.PLAYABLE_M2_IDS
+        val isPlayable = selectedCity.id in DestinationCatalog.PLAYABLE_IDS
         val isUnlocked = isPlayable && selectedCity.id in unlockedCityIds
         val bestScore = clearedCityBestScores[selectedCity.id]
         val prevCity = DestinationCatalog.ALL.getOrNull(selectedCity.routeOrder - 2)

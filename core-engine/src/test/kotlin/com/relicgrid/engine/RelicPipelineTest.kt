@@ -367,4 +367,309 @@ class RelicPipelineTest {
         assertEquals("scarab_seal", equipped[1])
         assertNotNull(RelicCatalog.byId(equipped[1]))
     }
+
+    @Test
+    fun `baku ember scorch, new delhi diya diwali burst, and la spotlight multiplier fire cleanly`() {
+        val row0Almost = BoardState.fromRows(
+            listOf(
+                "RRR.RRR.",
+                ".B......",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+
+        // Baku: clearing row 0 through Ember(0,3) grants +75 and scorches adjacent occupied neighbor
+        val bakuInit = engine.newGame(
+            DestinationCatalog.BAKU,
+            seed = 1L,
+            initialBoard = row0Almost,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = mapOf(GridPos(0, 3) to SpecialTileType.EMBER),
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOMINO_H, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        // Wait: dot at (0,3) and dot at (0,7) -> use 1-row board with only (0,7) missing
+        val singleGapRow = BoardState.fromRows(
+            listOf(
+                "RRRBRRR.",
+                "...G....",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val bakuState = bakuInit.copy(
+            board = singleGapRow,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val bakuRes = engine.placePiece(bakuState, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(185, bakuRes.state.score) // 10 + (100 + 75)
+        assertEquals("+75 EMBER!", bakuRes.event?.twistCallout)
+        assertTrue(bakuRes.event!!.extraBlastedCells.contains(GridPos(1, 3)))
+        assertEquals(2, bakuRes.state.specialTiles.count { it.value == SpecialTileType.EMBER })
+
+        // New Delhi: lighting final Diya lamp triggers +80 + 350 Diwali burst and respawns 3 fresh lamps
+        val delhiState = engine.newGame(
+            DestinationCatalog.NEW_DELHI,
+            seed = 2L,
+            initialBoard = singleGapRow,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = mapOf(GridPos(0, 2) to SpecialTileType.DIYA_LAMP),
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val delhiRes = engine.placePiece(delhiState, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(540, delhiRes.state.score) // 10 + (100 + 80 + 350)
+        assertEquals("+350 DIWALI!", delhiRes.event?.twistCallout)
+        assertEquals(3, delhiRes.state.specialTiles.count { it.value == SpecialTileType.DIYA_LAMP })
+
+        // Los Angeles: clearing through Spotlight gives ×2.5
+        val laState = engine.newGame(
+            DestinationCatalog.LOS_ANGELES,
+            seed = 3L,
+            initialBoard = singleGapRow,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = mapOf(GridPos(0, 4) to SpecialTileType.SPOTLIGHT),
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val laRes = engine.placePiece(laState, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(260, laRes.state.score) // 10 + (100 * 2.5)
+        assertEquals("×2.5 SPOTLIGHT!", laRes.event?.twistCallout)
+    }
+
+    @Test
+    fun `beijing dragon line, cairo pharaoh stones, tokyo overdrive, hanoi chain, and ny finale row fire accurately`() {
+        // Beijing golden row activates on move 5 (movesCount = 4 -> row ((4/5)*3 + 2) % 8 = 2)
+        val row2Board = BoardState.fromRows(
+            listOf(
+                "........",
+                "........",
+                "RRRBRRR.",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val beijingInit = engine.newGame(
+            DestinationCatalog.BEIJING,
+            seed = 4L,
+            initialBoard = row2Board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = emptyMap(),
+            movesCount = 4,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        assertEquals(2, beijingInit.activeGoldenRow())
+        val beijingRes = engine.placePiece(beijingInit, 0, anchorRow = 2, anchorCol = 7)
+        assertEquals(210, beijingRes.state.score) // 10 + 100 * 2.0
+        assertEquals("×2 DRAGON!", beijingRes.event?.twistCallout)
+
+        // Cairo pharaoh stone yields +150 instead of +60
+        val row0Board = BoardState.fromRows(
+            listOf(
+                "RRRBRRR.",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val cairoInit = engine.newGame(
+            DestinationCatalog.EGYPT,
+            seed = 5L,
+            initialBoard = row0Board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = mapOf(GridPos(0, 3) to SpecialTileType.OBSTACLE),
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val cairoRes = engine.placePiece(cairoInit, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(260, cairoRes.state.score) // 10 + 100 + 150
+        assertEquals("+150 PHARAOH!", cairoRes.event?.twistCallout)
+
+        // Hanoi Lantern Chain adds +0.20× streak ramp when streakAfter = 2 (1.25 + 0.20 = 1.45)
+        val hanoiInit = engine.newGame(
+            DestinationCatalog.HANOI,
+            seed = 6L,
+            initialBoard = row0Board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = emptyMap(),
+            streak = 1,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val hanoiRes = engine.placePiece(hanoiInit, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(155, hanoiRes.state.score) // 10 + round(100 * 1.45)
+        assertEquals("LANTERN CHAIN!", hanoiRes.event?.twistCallout)
+
+        // Tokyo Neon Overdrive multiplies by ×2 at streak 3 (10 + 100 * 2.0 * 1.5 = 310)
+        val tokyoInit = engine.newGame(
+            DestinationCatalog.TOKYO,
+            seed = 7L,
+            initialBoard = row0Board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = emptyMap(),
+            streak = 2,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val tokyoRes = engine.placePiece(tokyoInit, 0, anchorRow = 0, anchorCol = 7)
+        assertEquals(310, tokyoRes.state.score)
+        assertEquals("×2 OVERDRIVE!", tokyoRes.event?.twistCallout)
+
+        // New York rotating golden row at movesCount = 0 is row 3
+        val row3Board = BoardState.fromRows(
+            listOf(
+                "........",
+                "........",
+                "........",
+                "RRRBRRR.",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val nyInit = engine.newGame(
+            DestinationCatalog.NEW_YORK,
+            seed = 8L,
+            initialBoard = row3Board,
+            initialRelics = emptyList()
+        ).copy(
+            specialTiles = emptyMap(),
+            movesCount = 0,
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        assertEquals(3, nyInit.activeGoldenRow())
+        val nyRes = engine.placePiece(nyInit, 0, anchorRow = 3, anchorCol = 7)
+        assertEquals(210, nyRes.state.score)
+        assertEquals("×2 FINALE!", nyRes.event?.twistCallout)
+    }
+
+    @Test
+    fun `all 6 new relics trigger cleanly and golden reel counts other triggered relics`() {
+        assertEquals(14, RelicCatalog.ALL.size)
+
+        val row0AndCrowded = BoardState.fromRows(
+            listOf(
+                "RRRR....",
+                "GGGGY...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val init = engine.newGame(
+            DestinationCatalog.LONDON,
+            seed = 99L,
+            initialBoard = row0AndCrowded,
+            initialRelics = listOf(
+                RelicCatalog.LOTUS_MEDALLION.id,
+                RelicCatalog.JADE_DRAGON_SEAL.id,
+                RelicCatalog.LIBERTY_CROWN.id,
+                RelicCatalog.GOLDEN_REEL.id
+            )
+        ).copy(
+            clearTurnsCount = 2, // next clear = 3rd clear -> Lotus blooms!
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.LINE_4_H, BlockColor.SAPPHIRE),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.EMERALD)
+            )
+        )
+        val res = engine.placePiece(init, 0, anchorRow = 0, anchorCol = 4)
+        // Base = 40; Jade Dragon = +40 placement & +40 line; Lotus = +200; Liberty = +0.5x; Golden Reel = +1.5x (3 other relics)
+        // Line mult = 1.0 + 0.5 + 1.5 = 3.0; line subtotal = (100 + 200 + 40) * 3.0 = 1020; total = 80 + 1020 = 1100
+        assertEquals(1100, res.state.score)
+        assertEquals(3, res.state.clearTurnsCount)
+        assertEquals(4, res.event?.relicTriggers?.size)
+        assertTrue(res.event!!.relicTriggers.any { it.relicId == RelicCatalog.GOLDEN_REEL.id && it.callout == "+1.5× REEL!" })
+
+        // Sakura Katana slices fullest row/col (>= 4 blocks) & +120 pts at streak 3
+        val katanaInit = engine.newGame(
+            DestinationCatalog.LONDON,
+            seed = 100L,
+            initialBoard = BoardState.fromRows(
+                listOf(
+                    "RRRBRRR.",
+                    "YYYYG...",
+                    "........",
+                    "........",
+                    "........",
+                    "........",
+                    "........",
+                    "........"
+                )
+            ),
+            initialRelics = listOf(
+                RelicCatalog.SAKURA_KATANA.id,
+                RelicCatalog.HOAN_KIEM_LANTERN.id
+            )
+        ).copy(
+            streak = 2, // next streak = 3
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.GOLD),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE)
+            )
+        )
+        val katanaRes = engine.placePiece(katanaInit, 0, anchorRow = 0, anchorCol = 7)
+        // Base = 10; line = 100 + 120 = 220; streak = 1.5 + 0.5 = 2.0 -> total = 10 + 440 = 450
+        assertEquals(450, katanaRes.state.score)
+        assertEquals(0, katanaRes.state.board.occupiedCount())
+    }
 }

@@ -88,7 +88,7 @@ fun RelicDraftModal(
     }
 
     val nextCity = offer.nextCity
-    val backdropId = if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+    val backdropId = if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
         nextCity.id
     } else {
         offer.clearedCity.id
@@ -192,10 +192,10 @@ fun RelicDraftModal(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                val headline = if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+                val headline = if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
                     "NEXT: ${nextCity.displayName}"
                 } else {
-                    "EUROPE COMPLETE"
+                    "EXPEDITION COMPLETE!"
                 }
 
                 Text(

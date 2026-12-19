@@ -772,7 +772,7 @@ fun CityAmbientParticles(
             val seedX = ((i * 73 + 19) % 100) / 100f
             val baseY = ((i * 41 + 11) % 100) / 100f
             val speed = 0.24f + (i % 3) * 0.08f
-            val y = if (particleStyle == ParticleStyle.LEAVES) {
+            val y = if (particleStyle == ParticleStyle.LEAVES || particleStyle == ParticleStyle.PETALS) {
                 (baseY + phase * speed) % 1f
             } else {
                 (baseY - phase * speed + 2f) % 1f
@@ -798,6 +798,74 @@ fun CityAmbientParticles(
                             close()
                         }
                         drawPath(leaf, color = leafColor.copy(alpha = 0.58f))
+                    }
+                }
+
+                ParticleStyle.LANTERNS -> {
+                    val glowColor = if (i % 2 == 0) Color(0xFFFF8C3A) else Color(0xFFFFD86B)
+                    drawCircle(
+                        color = glowColor.copy(alpha = alpha * 0.65f),
+                        radius = radius * 3.6f,
+                        center = center,
+                        blendMode = BlendMode.Plus
+                    )
+                    drawRoundRect(
+                        color = glowColor.copy(alpha = (alpha + 0.25f).coerceAtMost(0.92f)),
+                        topLeft = Offset(center.x - radius * 1.1f, center.y - radius * 1.4f),
+                        size = androidx.compose.ui.geometry.Size(radius * 2.2f, radius * 2.8f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius * 0.9f, radius * 0.9f)
+                    )
+                }
+
+                ParticleStyle.PETALS -> {
+                    val petalColor = if (i % 2 == 0) Color(0xFFFFB5D1) else Color(0xFFFFEAF2)
+                    val angle = (phase * 220f + i * 53f) % 360f
+                    withTransform({
+                        rotate(degrees = angle, pivot = center)
+                    }) {
+                        drawOval(
+                            color = petalColor.copy(alpha = 0.62f),
+                            topLeft = Offset(center.x - 4.5f, center.y - 2.6f),
+                            size = androidx.compose.ui.geometry.Size(9f, 5.2f)
+                        )
+                    }
+                }
+
+                ParticleStyle.SAND -> {
+                    val sx = (x + phase * 80f) % size.width
+                    drawCircle(
+                        color = Color(0xFFFFE19E).copy(alpha = alpha * 0.72f),
+                        radius = radius * 1.1f,
+                        center = Offset(sx, center.y),
+                        blendMode = BlendMode.Plus
+                    )
+                }
+
+                ParticleStyle.FIREWORKS -> {
+                    if (center.y < size.height * 0.42f && i % 4 == 0) {
+                        val burst = ((phase * 3f + i * 0.37f) % 1f)
+                        val br = (10f + burst * 34f)
+                        val ba = (1f - burst).coerceAtLeast(0f) * 0.85f
+                        val fc = if (i % 8 == 0) Color(0xFFFFE68F) else Color(0xFF8FE8FF)
+                        for (k in 0 until 8) {
+                            val a = k * (kotlin.math.PI / 4.0)
+                            drawCircle(
+                                color = fc.copy(alpha = ba),
+                                radius = 2.6f,
+                                center = Offset(
+                                    center.x + (kotlin.math.cos(a) * br).toFloat(),
+                                    center.y + (sin(a) * br).toFloat()
+                                ),
+                                blendMode = BlendMode.Plus
+                            )
+                        }
+                    } else {
+                        drawCircle(
+                            color = theme.previewCore.copy(alpha = alpha * 0.65f),
+                            radius = radius * 2.0f,
+                            center = center,
+                            blendMode = BlendMode.Plus
+                        )
                     }
                 }
 
