@@ -68,6 +68,7 @@ import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
+import com.relicgrid.game.ui.theme.BlockRenderStyle
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.NonCancellable
@@ -318,7 +319,8 @@ fun PlayableBoardAndTray(
                                 drawGemBlock(
                                     topLeft = Offset(c * cellSize, r * cellSize),
                                     size = cellSize,
-                                    style = theme.styleFor(blockColor)
+                                    style = theme.styleFor(blockColor),
+                                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
                                 )
                             }
                         }
@@ -350,7 +352,8 @@ fun PlayableBoardAndTray(
                                     size = cellSize,
                                     style = ghostStyle,
                                     alpha = 0.56f,
-                                    withShadow = false
+                                    withShadow = false,
+                                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
                                 )
                             }
 
@@ -713,7 +716,8 @@ fun PlayableBoardAndTray(
                         topLeft = Offset(topLeftX + cell.col * cellSize, topLeftY + cell.row * cellSize),
                         size = cellSize,
                         style = style,
-                        alpha = 0.96f
+                        alpha = 0.96f,
+                        penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
                     )
                 }
             }
@@ -822,7 +826,8 @@ private fun TrayPedestalSlot(
                     drawGemBlock(
                         topLeft = Offset(offsetX + cell.col * cellSize, offsetY + cell.row * cellSize),
                         size = cellSize,
-                        style = style
+                        style = style,
+                        penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
                     )
                 }
             }

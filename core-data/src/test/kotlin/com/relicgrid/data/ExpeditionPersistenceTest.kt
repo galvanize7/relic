@@ -191,4 +191,21 @@ class ExpeditionPersistenceTest {
         assertEquals(7, decoded!!.gameState.clearTurnsCount)
         assertEquals(withM3.gameState.specialTiles, decoded.gameState.specialTiles)
     }
+
+    @Test
+    fun `codec round-trips selectedThemeId, dailyStreak, lastDailyClearedDateKey, and dailyBestScores`() {
+        val sample = buildRichSampleData().copy(
+            selectedThemeId = "oled_obsidian",
+            dailyStreak = 6,
+            lastDailyClearedDateKey = 20261220,
+            dailyBestScores = mapOf(20261219 to 14250, 20261220 to 19800)
+        )
+        val encoded = ExpeditionSaveCodec.encode(sample)
+        val decoded = ExpeditionSaveCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals("oled_obsidian", decoded!!.selectedThemeId)
+        assertEquals(6, decoded.dailyStreak)
+        assertEquals(20261220, decoded.lastDailyClearedDateKey)
+        assertEquals(sample.dailyBestScores, decoded.dailyBestScores)
+    }
 }

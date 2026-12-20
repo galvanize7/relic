@@ -12,5 +12,9 @@ data class ExpeditionSaveData(
     val activeDraftOffer: RelicDraftOffer?,
     val soundEnabled: Boolean,
     val hapticsEnabled: Boolean,
-    val musicEnabled: Boolean = true
+    val musicEnabled: Boolean = true,
+    val selectedThemeId: String = "expedition",
+    val dailyStreak: Int = 0,
+    val lastDailyClearedDateKey: Int = 0,
+    val dailyBestScores: Map<Int, Int> = emptyMap()
 )

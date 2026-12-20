@@ -23,7 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import com.relicgrid.game.ui.icons.CalendarToday
 import com.relicgrid.game.ui.icons.Explore
+import com.relicgrid.game.ui.icons.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.DestinationSpec
 import com.relicgrid.engine.model.ParticleStyle
+import com.relicgrid.engine.seed.DailyChallengeSpec
 import com.relicgrid.game.R
 import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.BottomNavTab
@@ -71,8 +75,13 @@ fun HomeHubScreen(
     activeCity: DestinationSpec,
     hasStartedRun: Boolean,
     clearedCityBestScores: Map<String, Int>,
+    todayDaily: DailyChallengeSpec,
+    dailyStreak: Int,
+    isDailyClearedToday: Boolean,
+    todayDailyBestScore: Int?,
     onContinueClick: () -> Unit,
     onNewExpeditionClick: () -> Unit,
+    onPlayDailyClick: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
@@ -193,7 +202,123 @@ fun HomeHubScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.weight(0.65f))
+
+                // Frosted-gold Daily Seed challenge strip (real streak only, zero fake clutter)
+                val dailyShape = RoundedCornerShape(18.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(14.dp, dailyShape)
+                        .clip(dailyShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xDD2B3D6B), Color(0xDD1A284A))
+                            )
+                        )
+                        .border(1.6.dp, Color(0xFFFFE18A), dailyShape)
+                        .clickable(onClick = onPlayDailyClick)
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarToday,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFFE18A),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "DAILY SEED · ${todayDaily.displayDate}",
+                                    color = Color(0xFFFFEEAA),
+                                    fontFamily = AtlasDisplayFont,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                )
+                                if (dailyStreak > 0) {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(Brush.horizontalGradient(listOf(Color(0xFFFF9838), Color(0xFFD94A1E))))
+                                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.LocalFireDepartment,
+                                            contentDescription = null,
+                                            tint = Color(0xFFFFF6CC),
+                                            modifier = Modifier.size(10.dp)
+                                        )
+                                        Text(
+                                            text = "${dailyStreak}D",
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = if (isDailyClearedToday && todayDailyBestScore != null) {
+                                    "${todayDaily.destination.displayName} · Best ${String.format(java.util.Locale.US, "%,d", todayDailyBestScore)}"
+                                } else {
+                                    "${todayDaily.destination.displayName} · ${todayDaily.destination.twistTitle}"
+                                },
+                                color = Color(0xFFF3E8D2),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (isDailyClearedToday) {
+                                        Brush.verticalGradient(listOf(Color(0xFF42BA7E), Color(0xFF22784E)))
+                                    } else {
+                                        Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFFD9952B)))
+                                    }
+                                )
+                                .border(1.dp, Color(0xFFFFF6D6), RoundedCornerShape(50))
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (isDailyClearedToday) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                            Text(
+                                text = if (isDailyClearedToday) "REPLAY" else "PLAY",
+                                color = if (isDailyClearedToday) Color.White else Color(0xFF1F1406),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.1.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Main Expedition Card
                 val cardShape = RoundedCornerShape(20.dp)
@@ -212,12 +337,12 @@ fun HomeHubScreen(
                             ),
                             shape = cardShape
                         )
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MiniatureGridCrest()
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = activeCity.displayName,
@@ -228,7 +353,7 @@ fun HomeHubScreen(
                         letterSpacing = 2.4.sp
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     val ctaShape = RoundedCornerShape(50)
                     Box(
@@ -291,10 +416,11 @@ fun HomeHubScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // WORLD PASSPORT Card (Europe Easy 5-stamp gallery)
+                // WORLD PASSPORT Card
                 val passportShape = RoundedCornerShape(16.dp)
+                val totalCities = DestinationCatalog.ALL.size
                 val stampCount = clearedCityBestScores.size
-                val stampProgress = (stampCount / 14f).coerceIn(0f, 1f)
+                val stampProgress = (stampCount.toFloat() / totalCities.coerceAtLeast(1)).coerceIn(0f, 1f)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,7 +445,7 @@ fun HomeHubScreen(
                         )
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "$stampCount / 14 STAMPS",
+                                text = "$stampCount / $totalCities STAMPS",
                                 color = Color(0xFFF0DFBF),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,

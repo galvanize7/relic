@@ -181,6 +181,72 @@ object RelicCatalog {
         detailedEffect = "Adds +0.5× to every line clear multiplier (stacking with all Relics) and grants +250 bonus points on multi-line clears."
     )
 
+    val BENIN_BRONZE_MASK = RelicSpec(
+        id = "benin_bronze_mask",
+        name = "BENIN BRONZE MASK",
+        rarity = RelicRarity.RARE,
+        shortEffect = "Horizontal row clears score ×1.8",
+        originCityId = "nigeria",
+        synergyModifiers = setOf(StageModifier.LAGOS_RHYTHM, StageModifier.DRAGON_LINE),
+        triggerLabel = "HORIZONTAL ROW",
+        detailedEffect = "Whenever you complete a full horizontal row, that line clear earns ×1.8 points."
+    )
+
+    val CONGO_EMERALD_TOTEM = RelicSpec(
+        id = "congo_emerald_totem",
+        name = "CONGO EMERALD TOTEM",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "2+ lines: +180 pts & zaps 1 block",
+        originCityId = "dr_congo",
+        synergyModifiers = setOf(StageModifier.RAINFOREST_CANOPY, StageModifier.TIDAL_WAVE),
+        triggerLabel = "2+ LINES AT ONCE",
+        detailedEffect = "Clearing 2 or more lines at once blooms with +180 bonus points and clears 1 extra crowded block."
+    )
+
+    val KIMBERLEY_DIAMOND = RelicSpec(
+        id = "kimberley_diamond",
+        name = "KIMBERLEY DIAMOND",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "5+ tile pieces ×2.5 & +140 on clear",
+        originCityId = "south_africa",
+        synergyModifiers = setOf(StageModifier.DIAMOND_REEF, StageModifier.FINALE_RUSH),
+        triggerLabel = "5+ BLOCK PIECE",
+        detailedEffect = "Placing a large 5+ block piece awards ×2.5 placement points plus +140 bonus points when it clears a line."
+    )
+
+    val BAOBAB_HEARTWOOD = RelicSpec(
+        id = "baobab_heartwood",
+        name = "BAOBAB HEARTWOOD",
+        rarity = RelicRarity.RARE,
+        shortEffect = "Every 3rd move +100 pts; col +80",
+        originCityId = "madagascar",
+        synergyModifiers = setOf(StageModifier.BAOBAB_GROVE, StageModifier.ARCHWAY_BONUS),
+        triggerLabel = "EVERY 3RD MOVE",
+        detailedEffect = "Every 3rd move grants +100 heartwood points, plus +80 extra points whenever you clear a vertical column."
+    )
+
+    val HARBOR_SAIL_OPAL = RelicSpec(
+        id = "harbor_sail_opal",
+        name = "HARBOR SAIL OPAL",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "Cross-clear +220 pts & blasts 2 blocks",
+        originCityId = "sydney",
+        synergyModifiers = setOf(StageModifier.HARBOR_SAILS, StageModifier.CROSS_BRIDGE),
+        triggerLabel = "ROW + COLUMN",
+        detailedEffect = "Clearing a row and column together grants +220 bonus points and washes away 2 extra blocks."
+    )
+
+    val AURORA_PENGUIN_CHARM = RelicSpec(
+        id = "aurora_penguin_charm",
+        name = "AURORA PENGUIN",
+        rarity = RelicRarity.LEGENDARY,
+        shortEffect = "Every clear +150 pts & +0.4× mult",
+        originCityId = "antarctica",
+        synergyModifiers = setOf(StageModifier.GLACIER_MARCH, StageModifier.NEON_OVERDRIVE),
+        triggerLabel = "ANY LINE CLEAR",
+        detailedEffect = "Every line clear dances with aurora magic: grants +150 bonus points and +0.4× extra clear multiplier."
+    )
+
     val ALL: List<RelicSpec> = listOf(
         BIG_BEN_CHIME,
         EIFFEL_SPIRE,
@@ -193,6 +259,12 @@ object RelicCatalog {
         HOAN_KIEM_LANTERN,
         TIDAL_TOTEM,
         SCARAB_SEAL,
+        BENIN_BRONZE_MASK,
+        CONGO_EMERALD_TOTEM,
+        KIMBERLEY_DIAMOND,
+        BAOBAB_HEARTWOOD,
+        AURORA_PENGUIN_CHARM,
+        HARBOR_SAIL_OPAL,
         SAKURA_KATANA,
         GOLDEN_REEL,
         LIBERTY_CROWN

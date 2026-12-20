@@ -383,3 +383,104 @@ val Icons.Rounded.Undo: ImageVector by lazy {
         }
     }
 }
+
+val Icons.Rounded.Palette: ImageVector by lazy {
+    materialIcon(name = "Rounded.Palette") {
+        materialPath {
+            moveTo(12.0f, 2.0f)
+            curveTo(6.49f, 2.0f, 2.0f, 6.49f, 2.0f, 12.0f)
+            reflectiveCurveToRelative(4.49f, 10.0f, 10.0f, 10.0f)
+            curveToRelative(1.38f, 0.0f, 2.5f, -1.12f, 2.5f, -2.5f)
+            curveToRelative(0.0f, -0.61f, -0.23f, -1.2f, -0.64f, -1.67f)
+            curveToRelative(-0.08f, -0.1f, -0.13f, -0.21f, -0.13f, -0.33f)
+            curveToRelative(0.0f, -0.28f, 0.22f, -0.5f, 0.5f, -0.5f)
+            horizontalLineTo(16.0f)
+            curveToRelative(3.31f, 0.0f, 6.0f, -2.69f, 6.0f, -6.0f)
+            curveTo(22.0f, 6.04f, 17.51f, 2.0f, 12.0f, 2.0f)
+            close()
+            moveTo(6.5f, 12.0f)
+            curveTo(5.67f, 12.0f, 5.0f, 11.33f, 5.0f, 10.5f)
+            reflectiveCurveTo(5.67f, 9.0f, 6.5f, 9.0f)
+            reflectiveCurveTo(8.0f, 9.67f, 8.0f, 10.5f)
+            reflectiveCurveTo(7.33f, 12.0f, 6.5f, 12.0f)
+            close()
+            moveTo(9.5f, 8.0f)
+            curveTo(8.67f, 8.0f, 8.0f, 7.33f, 8.0f, 6.5f)
+            reflectiveCurveTo(8.67f, 5.0f, 9.5f, 5.0f)
+            reflectiveCurveTo(11.0f, 5.67f, 11.0f, 6.5f)
+            reflectiveCurveTo(10.33f, 8.0f, 9.5f, 8.0f)
+            close()
+            moveTo(14.5f, 8.0f)
+            curveTo(13.67f, 8.0f, 13.0f, 7.33f, 13.0f, 6.5f)
+            reflectiveCurveTo(13.67f, 5.0f, 14.5f, 5.0f)
+            reflectiveCurveTo(16.0f, 5.67f, 16.0f, 6.5f)
+            reflectiveCurveTo(15.33f, 8.0f, 14.5f, 8.0f)
+            close()
+            moveTo(17.5f, 12.0f)
+            curveToRelative(-0.83f, 0.0f, -1.5f, -0.67f, -1.5f, -1.5f)
+            reflectiveCurveTo(16.67f, 9.0f, 17.5f, 9.0f)
+            reflectiveCurveTo(19.0f, 9.67f, 19.0f, 10.5f)
+            reflectiveCurveTo(18.33f, 12.0f, 17.5f, 12.0f)
+            close()
+        }
+    }
+}
+
+val Icons.Rounded.LocalFireDepartment: ImageVector by lazy {
+    materialIcon(name = "Rounded.LocalFireDepartment") {
+        materialPath {
+            moveTo(13.5f, 0.67f)
+            reflectiveCurveToRelative(0.74f, 2.65f, 0.74f, 4.8f)
+            curveToRelative(0.0f, 2.06f, -1.35f, 3.73f, -3.41f, 3.73f)
+            curveToRelative(-2.07f, 0.0f, -3.63f, -1.67f, -3.63f, -3.73f)
+            lineToRelative(0.03f, -0.36f)
+            curveTo(5.21f, 7.51f, 4.0f, 10.62f, 4.0f, 14.0f)
+            curveToRelative(0.0f, 4.42f, 3.58f, 8.0f, 8.0f, 8.0f)
+            reflectiveCurveToRelative(8.0f, -3.58f, 8.0f, -8.0f)
+            curveTo(20.0f, 8.61f, 17.41f, 3.8f, 13.5f, 0.67f)
+            close()
+            moveTo(11.71f, 19.0f)
+            curveToRelative(-1.78f, 0.0f, -3.22f, -1.4f, -3.22f, -3.14f)
+            curveToRelative(0.0f, -1.62f, 1.05f, -2.76f, 2.81f, -3.12f)
+            curveToRelative(1.77f, -0.36f, 3.6f, -1.21f, 4.62f, -2.58f)
+            curveToRelative(0.39f, 1.29f, 0.59f, 2.65f, 0.59f, 4.04f)
+            curveTo(16.51f, 16.85f, 14.36f, 19.0f, 11.71f, 19.0f)
+            close()
+        }
+    }
+}
+
+val Icons.Rounded.CalendarToday: ImageVector by lazy {
+    materialIcon(name = "Rounded.CalendarToday") {
+        materialPath {
+            moveTo(20.0f, 3.0f)
+            horizontalLineToRelative(-1.0f)
+            verticalLineTo(2.0f)
+            curveToRelative(0.0f, -0.55f, -0.45f, -1.0f, -1.0f, -1.0f)
+            reflectiveCurveToRelative(-1.0f, 0.45f, -1.0f, 1.0f)
+            verticalLineToRelative(1.0f)
+            horizontalLineTo(7.0f)
+            verticalLineTo(2.0f)
+            curveToRelative(0.0f, -0.55f, -0.45f, -1.0f, -1.0f, -1.0f)
+            reflectiveCurveTo(5.0f, 1.45f, 5.0f, 2.0f)
+            verticalLineToRelative(1.0f)
+            horizontalLineTo(4.0f)
+            curveTo(2.9f, 3.0f, 2.0f, 3.9f, 2.0f, 5.0f)
+            verticalLineToRelative(16.0f)
+            curveToRelative(0.0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
+            horizontalLineToRelative(16.0f)
+            curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
+            verticalLineTo(5.0f)
+            curveTo(22.0f, 3.9f, 21.1f, 3.0f, 20.0f, 3.0f)
+            close()
+            moveTo(19.0f, 21.0f)
+            horizontalLineTo(5.0f)
+            curveToRelative(-0.55f, 0.0f, -1.0f, -0.45f, -1.0f, -1.0f)
+            verticalLineTo(8.0f)
+            horizontalLineToRelative(16.0f)
+            verticalLineToRelative(12.0f)
+            curveTo(20.0f, 20.55f, 19.55f, 21.0f, 19.0f, 21.0f)
+            close()
+        }
+    }
+}
