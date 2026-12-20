@@ -63,6 +63,7 @@ import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -89,6 +90,7 @@ fun WorldMapScreen(
 
     val pulse = rememberLoopingPhase(1400, "pinPulse", FastOutSlowInEasing)
 
+    val s = LocalStrings.current
     val selectedCity = DestinationCatalog.byId(selectedCityId)
     val frontierCityId = DestinationCatalog.ALL.firstOrNull {
         it.id in unlockedCityIds && it.id !in clearedCityBestScores
@@ -107,7 +109,7 @@ fun WorldMapScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "WORLD EXPEDITION",
+                text = s.worldExpedition,
                 color = Color(0xFFFFF2C2),
                 fontFamily = AtlasDisplayFont,
                 fontSize = 23.sp,
@@ -125,7 +127,7 @@ fun WorldMapScreen(
                     .padding(horizontal = 14.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "${clearedCityBestScores.size} / ${DestinationCatalog.ALL.size} STAMPS",
+                    text = "${clearedCityBestScores.size} / ${DestinationCatalog.ALL.size} ${s.stampsSuffix}",
                     color = Color(0xFFFFF4D6),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -165,11 +167,11 @@ fun WorldMapScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = filter.label,
+                            text = s.mapFilterLabel(filter),
                             color = if (active) Color(0xFF1E1406) else Color(0xFFEADFC6),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.7.sp,
+                            letterSpacing = 0.5.sp,
                             maxLines = 1
                         )
                     }
@@ -242,7 +244,59 @@ fun WorldMapScreen(
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    // Glowing flight arcs connecting all 14 cities in route order
+                    // Painterly snow-and-glacier Antarctic continent along the southern polar edge
+                    // (styled with matching antique-gold coastline trim so Antarctica sits on real ice)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        val antarcticaPath = Path().apply {
+                            moveTo(w * 0.14f, h * 1.00f)
+                            cubicTo(w * 0.16f, h * 0.945f, w * 0.21f, h * 0.905f, w * 0.27f, h * 0.892f)
+                            cubicTo(w * 0.31f, h * 0.884f, w * 0.34f, h * 0.870f, w * 0.39f, h * 0.872f)
+                            cubicTo(w * 0.45f, h * 0.874f, w * 0.50f, h * 0.888f, w * 0.56f, h * 0.896f)
+                            cubicTo(w * 0.63f, h * 0.904f, w * 0.68f, h * 0.885f, w * 0.74f, h * 0.896f)
+                            cubicTo(w * 0.80f, h * 0.908f, w * 0.85f, h * 0.945f, w * 0.88f, h * 1.00f)
+                            close()
+                        }
+                        // Soft icy sea-shelf halo around Antarctica
+                        drawPath(
+                            path = antarcticaPath,
+                            color = Color(0x4589D4E8),
+                            style = Stroke(width = 16f)
+                        )
+                        // Frosted polar ice landmass gradient
+                        drawPath(
+                            path = antarcticaPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFFDFF4FC),
+                                    Color(0xFFA9D6EA),
+                                    Color(0xFF7BB3CE)
+                                ),
+                                startY = h * 0.865f,
+                                endY = h * 1.00f
+                            )
+                        )
+                        // Subtle inner glacial ice ridge highlight
+                        val ridgePath = Path().apply {
+                            moveTo(w * 0.23f, h * 0.965f)
+                            cubicTo(w * 0.32f, h * 0.910f, w * 0.45f, h * 0.908f, w * 0.54f, h * 0.935f)
+                            cubicTo(w * 0.63f, h * 0.960f, w * 0.71f, h * 0.922f, w * 0.78f, h * 0.965f)
+                        }
+                        drawPath(
+                            path = ridgePath,
+                            color = Color(0x88FFFFFF),
+                            style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+                        )
+                        // Antique-gold coastline border matching the rest of bg_world_map
+                        drawPath(
+                            path = antarcticaPath,
+                            color = Color(0xFFD8B768),
+                            style = Stroke(width = 2.6f)
+                        )
+                    }
+
+                    // Glowing flight arcs connecting all 20 cities in route order
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val cities = DestinationCatalog.ALL
                         val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
@@ -341,7 +395,7 @@ fun WorldMapScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = city.displayName,
+                                            text = s.cityName(city.id),
                                             color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
                                             fontSize = 8.5.sp,
                                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
@@ -435,11 +489,7 @@ fun WorldMapScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val titleText = when {
-                        selectedCity.displayName.equals(selectedCity.country, ignoreCase = true) -> selectedCity.displayName
-                        selectedCity.id == "dr_congo" -> "DR CONGO"
-                        else -> "${selectedCity.displayName}, ${selectedCity.country.uppercase()}"
-                    }
+                    val titleText = s.mapCardTitle(selectedCity)
                     Text(
                         text = titleText,
                         color = Color(0xFFFFF4CC),
@@ -457,7 +507,7 @@ fun WorldMapScreen(
                             .padding(horizontal = 9.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = selectedCity.continent.label,
+                            text = s.continentLabel(selectedCity.continent),
                             color = Color(0xFFFFF0C9),
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -469,13 +519,13 @@ fun WorldMapScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${selectedCity.twistTitle}: ${selectedCity.twistDescription}",
+                    text = "${s.twistTitle(selectedCity)}: ${s.twistDescription(selectedCity)}",
                     color = Color(0xFFD9D0BC),
                     fontSize = 11.sp
                 )
                 if (selectedCity.obstacleCount > 0) {
                     Text(
-                        text = "◆ ${selectedCity.obstacleCount} STONE OBSTACLES ON THE BOARD",
+                        text = "${s.stoneObstaclesPrefix} ${selectedCity.obstacleCount} ${s.stoneObstaclesSuffix}",
                         color = Color(0xFFC9CDD8),
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -500,7 +550,7 @@ fun WorldMapScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = String.format(Locale.US, "TARGET: %,d", selectedCity.targetScore),
+                                text = String.format(Locale.US, "%s: %,d", s.targetLabel, selectedCity.targetScore),
                                 color = Color(0xFFFFF4CC),
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -508,7 +558,7 @@ fun WorldMapScreen(
                         }
                         if (bestScore != null) {
                             Text(
-                                text = String.format(Locale.US, "BEST: %,d", bestScore),
+                                text = String.format(Locale.US, "★ %,d", bestScore),
                                 color = Color(0xFF8CE6B4),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -541,7 +591,7 @@ fun WorldMapScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "FLY TO ${selectedCity.displayName}",
+                                    text = "${s.flyToPrefix} ${s.cityName(selectedCity.id)}",
                                     color = Color(0xFF1E1406),
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -558,11 +608,11 @@ fun WorldMapScreen(
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
                             Text(
-                                text = "CLEAR ${prevCity?.displayName ?: "PREVIOUS"}",
+                                text = s.cityLockedHint,
                                 color = Color(0xFFC2B7A1),
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp
+                                letterSpacing = 0.5.sp
                             )
                         }
 

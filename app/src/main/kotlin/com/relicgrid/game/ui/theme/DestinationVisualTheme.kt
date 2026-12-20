@@ -29,7 +29,26 @@ enum class EmptyCellMotif {
 
 enum class BlockRenderStyle {
     GEM,
-    PENGUIN
+    CROWN,
+    EIFFEL,
+    GATE,
+    SHIELD,
+    TULIP,
+    FLAME,
+    LOTUS,
+    LANTERN,
+    PAGODA_STAR,
+    WAVE_FLOWER,
+    PYRAMID,
+    MASK,
+    LEAF,
+    DIAMOND,
+    BAOBAB,
+    PENGUIN,
+    OPERA_SAILS,
+    SAKURA,
+    STAR_REEL,
+    TORCH
 }
 
 data class CityVisualTheme(
@@ -1036,27 +1055,54 @@ object CityThemes {
         blockRenderStyle = BlockRenderStyle.PENGUIN
     )
 
-    fun themeFor(destinationId: String): CityVisualTheme = when (destinationId) {
-        "paris" -> PARIS
-        "berlin" -> BERLIN
-        "warsaw" -> WARSAW
-        "istanbul" -> ISTANBUL
-        "baku" -> BAKU
-        "new_delhi" -> NEW_DELHI
-        "beijing" -> BEIJING
-        "hanoi" -> HANOI
-        "bali" -> BALI
-        "egypt" -> CAIRO
-        "nigeria" -> NIGERIA
-        "dr_congo" -> DR_CONGO
-        "south_africa" -> SOUTH_AFRICA
-        "madagascar" -> MADAGASCAR
-        "antarctica" -> ANTARCTICA
-        "sydney" -> SYDNEY
-        "tokyo" -> TOKYO
-        "los_angeles" -> LOS_ANGELES
-        "new_york" -> NEW_YORK
-        else -> LONDON
+    fun blockStyleFor(destinationId: String): BlockRenderStyle = when (destinationId) {
+        "london" -> BlockRenderStyle.CROWN
+        "paris" -> BlockRenderStyle.EIFFEL
+        "berlin" -> BlockRenderStyle.GATE
+        "warsaw" -> BlockRenderStyle.SHIELD
+        "istanbul" -> BlockRenderStyle.TULIP
+        "baku" -> BlockRenderStyle.FLAME
+        "new_delhi" -> BlockRenderStyle.LOTUS
+        "beijing" -> BlockRenderStyle.LANTERN
+        "hanoi" -> BlockRenderStyle.PAGODA_STAR
+        "bali" -> BlockRenderStyle.WAVE_FLOWER
+        "egypt" -> BlockRenderStyle.PYRAMID
+        "nigeria" -> BlockRenderStyle.MASK
+        "dr_congo" -> BlockRenderStyle.LEAF
+        "south_africa" -> BlockRenderStyle.DIAMOND
+        "madagascar" -> BlockRenderStyle.BAOBAB
+        "antarctica" -> BlockRenderStyle.PENGUIN
+        "sydney" -> BlockRenderStyle.OPERA_SAILS
+        "tokyo" -> BlockRenderStyle.SAKURA
+        "los_angeles" -> BlockRenderStyle.STAR_REEL
+        "new_york" -> BlockRenderStyle.TORCH
+        else -> BlockRenderStyle.CROWN
+    }
+
+    fun themeFor(destinationId: String): CityVisualTheme {
+        val base = when (destinationId) {
+            "paris" -> PARIS
+            "berlin" -> BERLIN
+            "warsaw" -> WARSAW
+            "istanbul" -> ISTANBUL
+            "baku" -> BAKU
+            "new_delhi" -> NEW_DELHI
+            "beijing" -> BEIJING
+            "hanoi" -> HANOI
+            "bali" -> BALI
+            "egypt" -> CAIRO
+            "nigeria" -> NIGERIA
+            "dr_congo" -> DR_CONGO
+            "south_africa" -> SOUTH_AFRICA
+            "madagascar" -> MADAGASCAR
+            "antarctica" -> ANTARCTICA
+            "sydney" -> SYDNEY
+            "tokyo" -> TOKYO
+            "los_angeles" -> LOS_ANGELES
+            "new_york" -> NEW_YORK
+            else -> LONDON
+        }
+        return base.copy(blockRenderStyle = blockStyleFor(destinationId))
     }
 
     fun backdropDrawableFor(destinationId: String): Int = when (destinationId) {

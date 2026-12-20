@@ -46,6 +46,7 @@ import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.components.drawOrnateFrameDecor
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.BoardThemePreset
 import com.relicgrid.game.ui.theme.CityThemes
@@ -63,6 +64,7 @@ fun ThemesScreen(
     onSelectTab: (BottomNavTab) -> Unit
 ) {
     val sheenPhase = rememberLoopingPhase(2800, "themesShimmer")
+    val s = LocalStrings.current
 
     Column(
         modifier = Modifier
@@ -102,7 +104,7 @@ fun ThemesScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "BOARD THEMES",
+                    text = s.boardThemesTitle,
                     color = Color(0xFFFFF6D6),
                     fontFamily = AtlasDisplayFont,
                     fontSize = 24.sp,
@@ -113,7 +115,7 @@ fun ThemesScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Customize your board look while keeping your Expedition progress",
+                    text = s.boardThemesSubtitle,
                     color = Color(0xFFE5D8BC),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -182,13 +184,14 @@ private fun ThemePresetCard(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                val s = LocalStrings.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = preset.name,
+                        text = s.themeNames[preset.id] ?: preset.name,
                         color = t.goldText,
                         fontFamily = AtlasDisplayFont,
                         fontSize = 14.5.sp,
@@ -209,12 +212,12 @@ private fun ThemePresetCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = "Equipped",
+                                contentDescription = s.equippedBadge,
                                 tint = Color(0xFF1F1406),
                                 modifier = Modifier.size(11.dp)
                             )
                             Text(
-                                text = "EQUIPPED",
+                                text = s.equippedBadge,
                                 color = Color(0xFF1F1406),
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -227,7 +230,7 @@ private fun ThemePresetCard(
                 }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = preset.subtitle,
+                    text = s.themeSubtitles[preset.id] ?: preset.subtitle,
                     color = t.brassLight.copy(alpha = 0.90f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -235,7 +238,7 @@ private fun ThemePresetCard(
                 )
                 Spacer(modifier = Modifier.height(5.dp))
                 Text(
-                    text = preset.description,
+                    text = s.themeDescriptions[preset.id] ?: preset.description,
                     color = t.warmCream.copy(alpha = 0.92f),
                     fontSize = 12.sp,
                     lineHeight = 16.sp,

@@ -10,9 +10,9 @@
                 android:type="radial"
                 android:centerX="54"
                 android:centerY="54"
-                android:gradientRadius="68"
-                android:startColor="#1E3059"
-                android:endColor="#121C34" />
+                android:gradientRadius="72"
+                android:startColor="#292482"
+                android:endColor="#131756" />
         </aapt:attr>
     </path>
 </vector>

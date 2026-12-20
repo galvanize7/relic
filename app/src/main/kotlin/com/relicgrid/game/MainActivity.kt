@@ -18,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +40,10 @@ import com.relicgrid.feedback.AndroidHapticsController
 import com.relicgrid.feedback.AndroidMusicController
 import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.components.BottomNavTab
+import com.relicgrid.game.ui.i18n.AppLanguage
+import com.relicgrid.game.ui.i18n.LocalAppLanguage
+import com.relicgrid.game.ui.i18n.LocalStrings
+import com.relicgrid.game.ui.i18n.stringsFor
 import com.relicgrid.game.ui.screens.AppExitConfirmModal
 import com.relicgrid.game.ui.screens.AppScreen
 import com.relicgrid.game.ui.screens.CompanySplashScreen
@@ -76,6 +81,10 @@ class MainActivity : ComponentActivity() {
             val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
             var showAppExitConfirm by remember { mutableStateOf(false) }
             var showCompanySplash by rememberSaveable { mutableStateOf(true) }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            var isActivityStarted by remember {
+                mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+            }
 
             LaunchedEffect(uiState.currentScreen) {
                 if (uiState.currentScreen != AppScreen.HOME) {
@@ -83,21 +92,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val lifecycleOwner = LocalLifecycleOwner.current
+            // Delay music until after the SanTech Games splash finishes and Main Menu is loaded
+            LaunchedEffect(isActivityStarted, showCompanySplash) {
+                gameViewModel.setAppForeground(isActivityStarted && !showCompanySplash)
+            }
+
             DisposableEffect(lifecycleOwner, gameViewModel) {
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                    gameViewModel.setAppForeground(true)
-                }
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
-                        Lifecycle.Event.ON_START -> gameViewModel.setAppForeground(true)
-                        Lifecycle.Event.ON_STOP -> gameViewModel.setAppForeground(false)
+                        Lifecycle.Event.ON_START -> isActivityStarted = true
+                        Lifecycle.Event.ON_STOP -> isActivityStarted = false
                         else -> Unit
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose {
                     lifecycleOwner.lifecycle.removeObserver(observer)
+                    gameViewModel.setAppForeground(false)
                 }
             }
 
@@ -136,6 +147,15 @@ class MainActivity : ComponentActivity() {
             val isDailyClearedToday = uiState.lastDailyClearedDateKey == todayKey
             val todayDailyBestScore = uiState.dailyBestScores[todayKey]
 
+            val activeLanguage = remember(uiState.languageCode) {
+                AppLanguage.resolve(uiState.languageCode)
+            }
+            val localizedStrings = remember(activeLanguage) { stringsFor(activeLanguage) }
+
+            CompositionLocalProvider(
+                LocalAppLanguage provides activeLanguage,
+                LocalStrings provides localizedStrings
+            ) {
             AtlasGridTheme {
                 Crossfade(
                     targetState = showCompanySplash,
@@ -223,9 +243,11 @@ class MainActivity : ComponentActivity() {
                                     musicEnabled = uiState.musicEnabled,
                                     soundEnabled = uiState.soundEnabled,
                                     hapticsEnabled = uiState.hapticsEnabled,
+                                    selectedLanguageCode = activeLanguage.code,
                                     onToggleMusic = gameViewModel::toggleMusic,
                                     onToggleSound = gameViewModel::toggleSound,
                                     onToggleHaptics = gameViewModel::toggleHaptics,
+                                    onSelectLanguage = gameViewModel::selectLanguage,
                                     onClose = { gameViewModel.setSettingsOpen(false) }
                                 )
                             } else if (uiState.currentScreen == AppScreen.HOME && showAppExitConfirm) {
@@ -237,6 +259,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

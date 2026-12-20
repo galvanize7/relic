@@ -107,7 +107,8 @@ class ExpeditionPersistenceTest {
             activeDraftOffer = draftOffer,
             soundEnabled = false,
             hapticsEnabled = false,
-            musicEnabled = false
+            musicEnabled = false,
+            languageCode = "tr"
         )
     }
 

@@ -16,5 +16,6 @@ data class ExpeditionSaveData(
     val selectedThemeId: String = "expedition",
     val dailyStreak: Int = 0,
     val lastDailyClearedDateKey: Int = 0,
-    val dailyBestScores: Map<Int, Int> = emptyMap()
+    val dailyBestScores: Map<Int, Int> = emptyMap(),
+    val languageCode: String = ""
 )

@@ -48,6 +48,7 @@ import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 
@@ -98,8 +99,9 @@ fun RelicCodexScreen(
                     .padding(top = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val s = LocalStrings.current
                 Text(
-                    text = "RELIC CODEX",
+                    text = s.relicCodexTitle,
                     color = Color(0xFFFFF6D6),
                     fontFamily = AtlasDisplayFont,
                     fontSize = 24.sp,
@@ -110,7 +112,7 @@ fun RelicCodexScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "EQUIPPED LOADOUT",
+                    text = s.equippedSlotsLabel,
                     color = Color(0xFFE5D8BC),
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -152,7 +154,11 @@ private fun CodexRelicCard(
     isEquipped: Boolean,
     sheenPhase: Float
 ) {
-    val originName = DestinationCatalog.byId(relic.originCityId).displayName
+    val s = LocalStrings.current
+    val originName = s.cityName(relic.originCityId)
+    val relicDisplayName = s.relicName(relic.id)
+    val relicTrigger = s.relicTrigger(relic.id)
+    val relicShort = s.relicShortEffect(relic.id)
     val accent = when (relic.rarity) {
         RelicRarity.COMMON -> Color(0xFFD4A265)
         RelicRarity.RARE -> Color(0xFF6BB5FF)
@@ -193,7 +199,7 @@ private fun CodexRelicCard(
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = if (isEquipped) "EQUIPPED" else relic.rarity.label,
+                    text = if (isEquipped) s.equippedBadge else s.rarityLabel(relic.rarity),
                     color = if (isEquipped) Color(0xFFFFF6D6) else accent,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -211,7 +217,7 @@ private fun CodexRelicCard(
             ) {
                 Image(
                     painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
-                    contentDescription = relic.name,
+                    contentDescription = relicDisplayName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
@@ -225,7 +231,7 @@ private fun CodexRelicCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = relic.name,
+                text = relicDisplayName,
                 color = Color(0xFFFFF6D6),
                 fontFamily = AtlasDisplayFont,
                 fontSize = 11.sp,
@@ -241,7 +247,7 @@ private fun CodexRelicCard(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
-            if (relic.triggerLabel.isNotBlank()) {
+            if (relicTrigger.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(
                     modifier = Modifier
@@ -251,7 +257,7 @@ private fun CodexRelicCard(
                         .padding(horizontal = 7.dp, vertical = 1.5.dp)
                 ) {
                     Text(
-                        text = relic.triggerLabel,
+                        text = relicTrigger,
                         color = Color(0xFFFFEFA8),
                         fontSize = 7.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -262,7 +268,7 @@ private fun CodexRelicCard(
             }
             Spacer(modifier = Modifier.height(5.dp))
             Text(
-                text = relic.shortEffect,
+                text = relicShort,
                 color = Color(0xFFF3E8D2),
                 fontSize = 11.5.sp,
                 lineHeight = 14.5.sp,
