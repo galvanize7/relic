@@ -16,11 +16,11 @@ interface MusicController {
     fun release()
 }
 
-private enum class MelodicTimbre { HARP, CELESTA, CAFE_PIANO, RHODES, NOCTURNE_PIANO, OUD }
+private enum class MelodicTimbre { FELT_PIANO, WARM_HARP, SOFT_RHODES, GLASS_CELESTA, VELVET_KALIMBA, SILK_OUD }
 
-private enum class PadTimbre { WARM_STRING, CELLO_VELVET, ACCORDION_SOFT, ANALOG_WARM, TANBUR_DRONE }
+private enum class PadTimbre { WARM_STRING, CELLO_VELVET, AIRY_CHOIR, AURORA_PAD, WARM_DRONE }
 
-private enum class GrooveStyle { LIGHT_ADVENTURE, CHAMBER_BOUNCE, CAFE_SWING, ELECTRO_PULSE, FOLK_DANCE, DARBUKA }
+private enum class AmbientPulse { PURE_AMBIENT, GENTLE_HEARTBEAT, SOFT_WALTZ }
 
 private class CityMusicProfile(
     val id: String,
@@ -32,7 +32,7 @@ private class CityMusicProfile(
     val beatsPerBar: Int,
     val melodicTimbre: MelodicTimbre,
     val padTimbre: PadTimbre,
-    val grooveStyle: GrooveStyle,
+    val pulse: AmbientPulse,
     val lowPassAlpha: Double,
     val melodyRestChance: Double,
     val reverbMix: Double
@@ -48,8 +48,8 @@ private object SineTable {
 }
 
 /**
- * Allocation-free voice. All envelopes are per-sample multiplicative decays and all oscillators use
- * the sine table, so a voice costs a handful of multiplies per sample (no exp/sin in the hot loop).
+ * Allocation-free soothing acoustic voice with gentle felt attacks, pure warm overtones,
+ * and smooth release tails so notes bloom effortlessly without sharp transient clicks.
  */
 private class Voice {
     var active = false
@@ -60,11 +60,11 @@ private class Voice {
     var attack = 1
     var tail = 1
 
-    var p1 = 0.0; var p2 = 0.0; var p3 = 0.0; var pSub = 0.0; var pEnv = 0.0; var pTrem = 0.0
-    var i1 = 0.0; var i2 = 0.0; var i3 = 0.0; var iSub = 0.0; var iEnv = 0.0; var iTrem = 0.0
-    var w1 = 0.0; var w2 = 0.0; var w3 = 0.0; var wSub = 0.0; var tremDepth = 0.0
-    var e1 = 1.0; var e2 = 1.0; var e3 = 1.0
-    var d1 = 1.0; var d2 = 1.0; var d3 = 1.0
+    var p1 = 0.0; var p2 = 0.0; var pSub = 0.0; var pEnv = 0.0; var pTrem = 0.0
+    var i1 = 0.0; var i2 = 0.0; var iSub = 0.0; var iEnv = 0.0; var iTrem = 0.0
+    var w1 = 0.0; var w2 = 0.0; var wSub = 0.0; var tremDepth = 0.0
+    var e1 = 1.0; var e2 = 1.0
+    var d1 = 1.0; var d2 = 1.0
 
     fun loudness(): Double = if (isPad) gain * SineTable.at(pEnv).let { it * it } else gain * e1
 
@@ -72,44 +72,53 @@ private class Voice {
         active = true
         gain = amp
         age = 0
-        total = (durSec / dt).toInt().coerceAtLeast(64)
-        p1 = 0.0; p2 = 0.0; p3 = 0.0; pSub = 0.0; pEnv = 0.0; pTrem = 0.0
-        i1 = freq * dt; i2 = freq * 2.0 * dt; i3 = freq * 3.0 * dt; iSub = freq * 0.5 * dt
-        e1 = 1.0; e2 = 1.0; e3 = 1.0
-        w3 = 0.0; wSub = 0.0; tremDepth = 0.0
+        total = (durSec / dt).toInt().coerceAtLeast(128)
+        p1 = 0.0; p2 = 0.0; pSub = 0.0; pEnv = 0.0; pTrem = 0.0
+        i1 = freq * dt; i2 = freq * 2.0 * dt; iSub = freq * 0.5 * dt
+        e1 = 1.0; e2 = 1.0
+        wSub = 0.0; tremDepth = 0.0
     }
 
     fun triggerMelodic(freq: Double, durSec: Double, amp: Double, timbre: MelodicTimbre, dt: Double) {
         reset(freq, durSec, amp, dt)
         isPad = false
-        attack = (0.008 / dt).toInt().coerceAtLeast(1)
-        tail = (0.12 / dt).toInt().coerceAtLeast(1)
+        // Soft 28-40ms attack eliminates harsh plucky clicks on phone speakers
+        attack = (0.032 / dt).toInt().coerceAtLeast(1)
+        tail = (0.28 / dt).toInt().coerceAtLeast(1)
         fun decay(k: Double) = exp(-k * dt)
         when (timbre) {
-            MelodicTimbre.HARP -> { w1 = 0.76; d1 = decay(2.5); w2 = 0.24; d2 = decay(5.2) }
-            MelodicTimbre.CELESTA -> { w1 = 0.70; d1 = decay(2.7); w2 = 0.22; d2 = decay(4.5); w3 = 0.08; d3 = decay(7.8) }
-            MelodicTimbre.CAFE_PIANO -> { w1 = 0.72; d1 = decay(2.2); w2 = 0.21; d2 = decay(4.8); w3 = 0.07; d3 = decay(6.5) }
-            MelodicTimbre.RHODES -> {
-                w1 = 0.78; d1 = decay(1.9); w2 = 0.22; d2 = decay(5.7)
-                tremDepth = 0.12; iTrem = 4.2 * dt
+            MelodicTimbre.FELT_PIANO -> { w1 = 0.90; d1 = decay(1.25); w2 = 0.10; d2 = decay(3.8) }
+            MelodicTimbre.WARM_HARP -> { w1 = 0.86; d1 = decay(1.45); w2 = 0.14; d2 = decay(4.2) }
+            MelodicTimbre.SOFT_RHODES -> {
+                w1 = 0.91; d1 = decay(1.15); w2 = 0.09; d2 = decay(4.4)
+                tremDepth = 0.07; iTrem = 2.6 * dt
             }
-            MelodicTimbre.NOCTURNE_PIANO -> { w1 = 0.78; d1 = decay(1.9); w2 = 0.22; d2 = decay(4.0) }
-            MelodicTimbre.OUD -> { w1 = 0.58; d1 = decay(3.2); w2 = 0.30; d2 = decay(6.4); w3 = 0.12; d3 = decay(9.5) }
+            MelodicTimbre.GLASS_CELESTA -> {
+                attack = (0.045 / dt).toInt().coerceAtLeast(1)
+                w1 = 0.88; d1 = decay(1.35); w2 = 0.12; d2 = decay(3.2)
+            }
+            MelodicTimbre.VELVET_KALIMBA -> {
+                attack = (0.022 / dt).toInt().coerceAtLeast(1)
+                w1 = 0.87; d1 = decay(1.75); w2 = 0.13; d2 = decay(5.0)
+            }
+            MelodicTimbre.SILK_OUD -> {
+                attack = (0.026 / dt).toInt().coerceAtLeast(1)
+                w1 = 0.84; d1 = decay(1.85); w2 = 0.16; d2 = decay(4.8)
+            }
         }
     }
 
     fun triggerPad(freq: Double, durSec: Double, amp: Double, timbre: PadTimbre, dt: Double) {
         reset(freq, durSec, amp, dt)
         isPad = true
-        // Half a sine cycle over the full duration -> sin(pi * u) envelope, squared at render time
         iEnv = 0.5 / total
-        d1 = 1.0; d2 = 1.0; d3 = 1.0
+        d1 = 1.0; d2 = 1.0
         when (timbre) {
-            PadTimbre.WARM_STRING -> { w1 = 0.78; w2 = 0.16 }
-            PadTimbre.CELLO_VELVET -> { w1 = 0.72; w2 = 0.20; wSub = 0.08 }
-            PadTimbre.ACCORDION_SOFT -> { w1 = 0.66; w2 = 0.24; w3 = 0.09 }
-            PadTimbre.ANALOG_WARM -> { w1 = 0.74; w2 = 0.18 }
-            PadTimbre.TANBUR_DRONE -> { w1 = 0.64; w2 = 0.25; w3 = 0.08 }
+            PadTimbre.WARM_STRING -> { w1 = 0.88; w2 = 0.10; wSub = 0.04 }
+            PadTimbre.CELLO_VELVET -> { w1 = 0.82; w2 = 0.09; wSub = 0.11 }
+            PadTimbre.AIRY_CHOIR -> { w1 = 0.92; w2 = 0.08 }
+            PadTimbre.AURORA_PAD -> { w1 = 0.86; w2 = 0.12; tremDepth = 0.05; iTrem = 0.45 * dt }
+            PadTimbre.WARM_DRONE -> { w1 = 0.80; w2 = 0.10; wSub = 0.12 }
         }
     }
 
@@ -119,10 +128,14 @@ private class Voice {
             return 0.0
         }
         var raw = SineTable.at(p1) * w1 * e1 + SineTable.at(p2) * w2 * e2
-        if (w3 > 0.0) raw += SineTable.at(p3) * w3 * e3
         if (wSub > 0.0) raw += SineTable.at(pSub) * wSub
 
         val out = if (isPad) {
+            if (tremDepth > 0.0) {
+                raw *= 1.0 + tremDepth * SineTable.at(pTrem)
+                pTrem += iTrem
+                if (pTrem >= 1.0) pTrem -= 1.0
+            }
             val s = SineTable.at(pEnv)
             pEnv += iEnv
             raw * s * s * gain
@@ -132,7 +145,7 @@ private class Voice {
                 pTrem += iTrem
                 if (pTrem >= 1.0) pTrem -= 1.0
             }
-            e1 *= d1; e2 *= d2; e3 *= d3
+            e1 *= d1; e2 *= d2
             val a = if (age < attack) age.toDouble() / attack else 1.0
             val left = total - age
             val t = if (left < tail) left.toDouble() / tail else 1.0
@@ -141,91 +154,64 @@ private class Voice {
 
         p1 += i1; if (p1 >= 1.0) p1 -= 1.0
         p2 += i2; if (p2 >= 1.0) p2 -= 1.0
-        p3 += i3; if (p3 >= 1.0) p3 -= 1.0
         pSub += iSub; if (pSub >= 1.0) pSub -= 1.0
         age++
-        // Early retire once a plucked note has decayed to silence (saves most CPU)
-        if (!isPad && age > attack && e1 < 0.0008 && e2 < 0.0008) active = false
+        if (!isPad && age > attack && e1 < 0.0006 && e2 < 0.0006) active = false
         return out
     }
 }
 
-/** Allocation-free percussion (kick/dum, rim/tek, brushed shaker) using multiplicative decays. */
-private class PercussionEngine(dt: Double) {
-    private val kickSweepDecay = exp(-36.0 * dt)
-    private val kickEnvDecay = exp(-26.0 * dt)
-    private val tekEnvDecay = exp(-68.0 * dt)
-    private val hatEnvDecay = exp(-92.0 * dt)
-    private val kickAttack = (0.0025 / dt).toInt().coerceAtLeast(1)
-    private val tekAttack = (0.0012 / dt).toInt().coerceAtLeast(1)
-    private val dtLocal = dt
+/**
+ * Ultra-soft warm sub-bass heartbeat pulse (zero harsh rimshots, zero noisy hi-hats).
+ * Mixed BEFORE the low-pass filter so it remains pillowy and warm on phone speakers.
+ */
+private class SoftPulseEngine(private val dt: Double) {
+    private val envDecay = exp(-14.0 * dt)
+    private val sweepDecay = exp(-22.0 * dt)
+    private val attackSamples = (0.012 / dt).toInt().coerceAtLeast(1)
 
-    private var kickOn = false; private var kickAge = 0; private var kickEnv = 0.0
-    private var kickSweep = 0.0; private var kickPhase = 0.0; private var kickGain = 0.0
-    private var tekOn = false; private var tekAge = 0; private var tekEnv = 0.0
-    private var tekP1 = 0.0; private var tekP2 = 0.0; private var tekGain = 0.0
-    private var hatOn = false; private var hatEnv = 0.0; private var hatGain = 0.0
-    private var hatHp = 0.0; private var hatPrev = 0.0
+    private var active = false
+    private var age = 0
+    private var env = 0.0
+    private var sweep = 0.0
+    private var phase = 0.0
+    private var gain = 0.0
 
     fun reset() {
-        kickOn = false; tekOn = false; hatOn = false
-        hatHp = 0.0; hatPrev = 0.0
+        active = false
     }
 
-    fun triggerKick(gain: Double) {
-        kickOn = true; kickAge = 0; kickEnv = 1.0; kickSweep = 1.0; kickPhase = 0.0; kickGain = gain
+    fun trigger(amp: Double) {
+        active = true
+        age = 0
+        env = 1.0
+        sweep = 1.0
+        phase = 0.0
+        gain = amp
     }
 
-    fun triggerTek(gain: Double) {
-        tekOn = true; tekAge = 0; tekEnv = 1.0; tekP1 = 0.0; tekP2 = 0.0; tekGain = gain
-    }
-
-    fun triggerHat(gain: Double) {
-        hatOn = true; hatEnv = 1.0; hatGain = gain
-    }
-
-    fun nextSample(noise: Double): Double {
-        var sum = 0.0
-        if (kickOn) {
-            val freq = 48.0 + 90.0 * kickSweep
-            kickPhase += freq * dtLocal
-            if (kickPhase >= 1.0) kickPhase -= 1.0
-            val a = if (kickAge < kickAttack) kickAge.toDouble() / kickAttack else 1.0
-            sum += SineTable.at(kickPhase) * kickEnv * a * kickGain
-            kickSweep *= kickSweepDecay
-            kickEnv *= kickEnvDecay
-            kickAge++
-            if (kickEnv < 0.001) kickOn = false
-        }
-        if (tekOn) {
-            tekP1 += 920.0 * dtLocal; if (tekP1 >= 1.0) tekP1 -= 1.0
-            tekP2 += 1580.0 * dtLocal; if (tekP2 >= 1.0) tekP2 -= 1.0
-            val a = if (tekAge < tekAttack) tekAge.toDouble() / tekAttack else 1.0
-            sum += (SineTable.at(tekP1) * 0.58 + SineTable.at(tekP2) * 0.42) * tekEnv * a * tekGain
-            tekEnv *= tekEnvDecay
-            tekAge++
-            if (tekEnv < 0.001) tekOn = false
-        }
-        if (hatOn) {
-            val hp = noise - hatPrev + 0.80 * hatHp
-            hatPrev = noise
-            hatHp = hp
-            sum += hp * 0.25 * hatEnv * hatGain
-            hatEnv *= hatEnvDecay
-            if (hatEnv < 0.001) hatOn = false
-        }
-        return sum
+    fun nextSample(): Double {
+        if (!active) return 0.0
+        val freq = 48.0 + 36.0 * sweep
+        phase += freq * dt
+        if (phase >= 1.0) phase -= 1.0
+        val a = if (age < attackSamples) age.toDouble() / attackSamples else 1.0
+        val out = SineTable.at(phase) * env * a * gain
+        sweep *= sweepDecay
+        env *= envDecay
+        age++
+        if (env < 0.001) active = false
+        return out
     }
 }
 
 /**
- * Dynamic, upbeat, continuous, non-repeating location-themed generative music engine.
+ * Relaxing, warm, continuous, non-repeating location-themed ambient music engine.
  *
- * Stability guarantees (fixes stutter/"blinking"):
- *  - Hot loop is allocation-free and uses a sine lookup table + multiplicative envelopes,
- *    keeping synthesis ~10x faster than real time even on efficiency cores.
- *  - Silent plucks retire early; voice stealing only takes the quietest voice (no clicks).
- *  - Deep-buffer POWER_SAVING AudioTrack path with a 1-second ring buffer absorbs scheduling jitter.
+ * Designed specifically for calm puzzle focus:
+ *  - Slow, breathing tempos (62–76 BPM) with overlapping warm chord pads and lyrical sparse melodies.
+ *  - Soft felt-piano / harp / Rhodes attacks with zero harsh metallic percussion or hi-hat hiss.
+ *  - Allocation-free sine lookup table + deep POWER_SAVING AudioTrack buffer prevents stutter/blinking.
  */
 class AndroidMusicController : MusicController {
     @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
@@ -314,11 +300,12 @@ class AndroidMusicController : MusicController {
 
         val dt = 1.0 / SAMPLE_RATE
         val voices = Array(MAX_VOICES) { Voice() }
-        val percussion = PercussionEngine(dt)
+        val pulseEngine = SoftPulseEngine(dt)
         val pcmChunk = ShortArray(CHUNK_SAMPLES)
         val delayBuf = DoubleArray(DELAY_BUFFER_SIZE)
         var delayWriteIdx = 0
-        var lpState = 0.0
+        var lpState1 = 0.0
+        var lpState2 = 0.0
         var dcPrevIn = 0.0
         var dcOut = 0.0
 
@@ -364,12 +351,12 @@ class AndroidMusicController : MusicController {
             samplesUntilNextStep = 0.0
             stepInBar = 0
             barCounter = 0
-            phraseBarsLeft = 3 + nextInt(3)
+            phraseBarsLeft = 4 + nextInt(3)
         }
 
         fun silenceAll() {
             voices.forEach { it.active = false }
-            percussion.reset()
+            pulseEngine.reset()
         }
 
         try {
@@ -388,7 +375,8 @@ class AndroidMusicController : MusicController {
                             currentGain = 0.0
                             silenceAll()
                             delayBuf.fill(0.0)
-                            lpState = 0.0
+                            lpState1 = 0.0
+                            lpState2 = 0.0
                             dcPrevIn = 0.0
                             dcOut = 0.0
                         }
@@ -439,9 +427,7 @@ class AndroidMusicController : MusicController {
 
                     if (samplesUntilNextStep <= 0.0) {
                         val stepsPerBar = profile.beatsPerBar * 4
-                        val section = barCounter % 8
-                        val isLift = section in 4..5
-                        val isBridge = section >= 6
+                        val isCalmBreather = (barCounter % 8) == 7
                         val chord = profile.chords[chordIdx]
 
                         if (stepInBar == 0) {
@@ -451,109 +437,110 @@ class AndroidMusicController : MusicController {
                             }
                             val barChord = profile.chords[chordIdx]
                             val barDur = (60.0 / profile.tempoBpm) * profile.beatsPerBar
-                            val padBase = if (isLift) 0.105 else 0.082
+                            val padBase = 0.095
                             for (vIdx in 0 until minOf(3, barChord.size)) {
-                                val amp = if (vIdx == 0) padBase * 1.25 else padBase * 0.85
+                                val amp = if (vIdx == 0) padBase * 1.2 else padBase * 0.82
                                 allocate(preferPad = true).triggerPad(
                                     midiToFreq(profile.rootMidi - 12 + barChord[vIdx]),
-                                    barDur * 1.22, amp, profile.padTimbre, dt
+                                    barDur * 1.48, amp, profile.padTimbre, dt
                                 )
                             }
                             phraseBarsLeft -= 1
                             if (phraseBarsLeft <= 0) {
-                                phraseBarsLeft = 3 + nextInt(3)
-                                melodyDegree = nextInt(profile.scaleSemitones.size)
+                                phraseBarsLeft = 4 + nextInt(3)
+                                melodyDegree = (profile.scaleSemitones.size / 2 + nextInt(3) - 1)
+                                    .coerceIn(0, profile.scaleSemitones.lastIndex)
                             }
                             barCounter += 1
                         }
 
-                        schedulePercussion(profile.grooveStyle, stepInBar, isLift, isBridge, percussion)
-
-                        val playBass = when (profile.beatsPerBar) {
-                            3 -> stepInBar == 0 || stepInBar == 6 || (isLift && stepInBar == 8)
-                            else -> stepInBar == 0 || stepInBar == 6 || stepInBar == 8 || (isLift && stepInBar == 14)
-                        }
-                        if (playBass) {
-                            val offset = when (stepInBar) {
-                                0 -> chord[0]
-                                6 -> chord[minOf(1, chord.lastIndex)]
-                                8 -> chord[0] + 12
-                                else -> chord[minOf(2, chord.lastIndex)]
+                        // Subtle pillowy low-passed pulse only where appropriate
+                        when (profile.pulse) {
+                            AmbientPulse.PURE_AMBIENT -> Unit
+                            AmbientPulse.GENTLE_HEARTBEAT -> {
+                                if (stepInBar == 0) pulseEngine.trigger(0.085)
+                                else if (stepInBar == 8 && !isCalmBreather) pulseEngine.trigger(0.048)
                             }
+                            AmbientPulse.SOFT_WALTZ -> {
+                                if (stepInBar == 0) pulseEngine.trigger(0.080)
+                            }
+                        }
+
+                        // Warm deep bass note on bar downbeat only (and gentle passing note on beat 3)
+                        if (stepInBar == 0 || (profile.beatsPerBar == 4 && stepInBar == 8 && nextRandDouble() < 0.45)) {
+                            val offset = if (stepInBar == 0) chord[0] else chord[minOf(1, chord.lastIndex)]
                             allocate(preferPad = false).triggerMelodic(
                                 midiToFreq(profile.rootMidi - 24 + offset),
-                                0.42 + (if (stepInBar == 0) 0.16 else 0.0),
-                                if (stepInBar == 0) 0.175 else 0.125,
-                                MelodicTimbre.NOCTURNE_PIANO, dt
+                                1.55,
+                                if (stepInBar == 0) 0.115 else 0.072,
+                                MelodicTimbre.FELT_PIANO, dt
                             )
                         }
 
-                        val arpChance = if (isBridge) 0.85 else if (isLift) 0.72 else 0.56
-                        if (stepInBar % 2 == 0 && nextRandDouble() < arpChance) {
-                            val semi = chord[(stepInBar / 2 + barCounter) % chord.size]
-                            val oct = if (isBridge && (stepInBar / 2) % 2 == 1) 12 else 0
+                        // Gentle sparse harmonic arpeggio on quarter beats
+                        if (!isCalmBreather && stepInBar % 4 == 2 && nextRandDouble() < 0.46) {
+                            val semi = chord[(stepInBar / 4 + barCounter) % chord.size]
                             allocate(preferPad = false).triggerMelodic(
-                                midiToFreq(profile.rootMidi + semi + oct),
-                                0.58 + nextRandDouble() * 0.28,
-                                0.088 + (if (isLift) 0.022 else 0.0),
+                                midiToFreq(profile.rootMidi + semi),
+                                1.35 + nextRandDouble() * 0.55,
+                                0.068,
                                 profile.melodicTimbre, dt
                             )
                         }
 
+                        // Spacious, lyrical melody — only on quarter & occasional soft eighth notes, never frantic 16ths
                         val isQuarter = stepInBar % 4 == 0
                         val isEighth = stepInBar % 2 == 0
-                        val base = profile.melodyRestChance
-                        val rest = when {
-                            isQuarter -> base * (if (isLift) 0.65 else 0.85)
-                            isEighth -> base + (if (isLift) 0.12 else 0.22)
-                            else -> base + 0.48
-                        }
-                        if (nextRandDouble() >= rest) {
-                            val roll = nextRandDouble()
-                            val delta = when {
-                                roll < 0.30 -> -1
-                                roll < 0.60 -> 1
-                                roll < 0.75 -> 2
-                                roll < 0.88 -> -2
-                                else -> 0
+                        if (isQuarter || isEighth) {
+                            val baseRest = if (isCalmBreather) 0.78 else profile.melodyRestChance
+                            val rest = if (isQuarter) baseRest else (baseRest + 0.28).coerceAtMost(0.92)
+                            if (nextRandDouble() >= rest) {
+                                val roll = nextRandDouble()
+                                val delta = when {
+                                    roll < 0.36 -> -1
+                                    roll < 0.72 -> 1
+                                    roll < 0.84 -> 2
+                                    roll < 0.94 -> -2
+                                    else -> 0
+                                }
+                                melodyDegree = (melodyDegree + delta).coerceIn(0, profile.scaleSemitones.lastIndex)
+                                allocate(preferPad = false).triggerMelodic(
+                                    midiToFreq(profile.rootMidi + 12 + profile.scaleSemitones[melodyDegree]),
+                                    if (isQuarter) 1.85 + nextRandDouble() * 0.80 else 1.20 + nextRandDouble() * 0.45,
+                                    (if (isQuarter) 0.110 else 0.078) * (0.88 + 0.22 * nextRandDouble()),
+                                    profile.melodicTimbre, dt
+                                )
                             }
-                            melodyDegree = (melodyDegree + delta).coerceIn(0, profile.scaleSemitones.size - 1)
-                            val lift = if (isLift || (isQuarter && nextRandDouble() < 0.22)) 12 else 0
-                            allocate(preferPad = false).triggerMelodic(
-                                midiToFreq(profile.rootMidi + 12 + profile.scaleSemitones[melodyDegree] + lift),
-                                if (isQuarter) 0.95 + nextRandDouble() * 0.45 else 0.52 + nextRandDouble() * 0.28,
-                                (if (isQuarter) 0.155 else 0.115) * (0.88 + 0.26 * nextRandDouble()),
-                                profile.melodicTimbre, dt
-                            )
                         }
 
                         stepInBar = (stepInBar + 1) % stepsPerBar
-                        val swing = if (stepInBar % 2 == 1) 1.04 else 0.96
-                        samplesUntilNextStep += samplesPerStep * swing
+                        samplesUntilNextStep += samplesPerStep
                     }
                     samplesUntilNextStep -= 1.0
 
-                    var mix = 0.0
+                    var mix = pulseEngine.nextSample()
                     for (v in voices) {
                         if (v.active) mix += v.render()
                     }
 
-                    lpState += profile.lowPassAlpha * (mix - lpState)
-                    val combined = lpState + percussion.nextSample(nextRandDouble() * 2.0 - 1.0)
+                    // Smooth 2-pole warm low-pass filter removes all brittle/metallic frequencies
+                    val alpha = profile.lowPassAlpha
+                    lpState1 += alpha * (mix - lpState1)
+                    lpState2 += alpha * (lpState1 - lpState2)
 
-                    val dc = combined - dcPrevIn + 0.995 * dcOut
-                    dcPrevIn = combined
+                    val dc = lpState2 - dcPrevIn + 0.996 * dcOut
+                    dcPrevIn = lpState2
                     dcOut = dc
 
                     val tap1 = delayBuf[(delayWriteIdx - DELAY_TAP_1 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
                     val tap2 = delayBuf[(delayWriteIdx - DELAY_TAP_2 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
                     val tap3 = delayBuf[(delayWriteIdx - DELAY_TAP_3 + DELAY_BUFFER_SIZE) % DELAY_BUFFER_SIZE]
-                    val wet = tap1 * 0.45 + tap2 * 0.35 + tap3 * 0.20
-                    delayBuf[delayWriteIdx] = (dc + wet * 0.24).coerceIn(-1.2, 1.2)
+                    val wet = tap1 * 0.42 + tap2 * 0.34 + tap3 * 0.24
+                    delayBuf[delayWriteIdx] = (dc + wet * 0.32).coerceIn(-1.2, 1.2)
                     delayWriteIdx = (delayWriteIdx + 1) % DELAY_BUFFER_SIZE
 
                     val out = softClip((dc * (1.0 - profile.reverbMix) + wet * profile.reverbMix) * currentGain * 1.15)
-                    pcmChunk[i] = (out * Short.MAX_VALUE * 0.90).toInt().toShort()
+                    pcmChunk[i] = (out * Short.MAX_VALUE * 0.85).toInt().toShort()
                 }
 
                 if (isReleased) break
@@ -587,50 +574,6 @@ class AndroidMusicController : MusicController {
         return c * (27.0 + x2) / (27.0 + 9.0 * x2)
     }
 
-    private fun schedulePercussion(
-        style: GrooveStyle,
-        step: Int,
-        isLift: Boolean,
-        isBridge: Boolean,
-        perc: PercussionEngine
-    ) {
-        val accent = if (isLift) 1.15 else if (isBridge) 0.92 else 1.0
-        when (style) {
-            GrooveStyle.LIGHT_ADVENTURE -> {
-                if (step == 0 || step == 8 || (isLift && step == 10)) perc.triggerKick(0.18 * accent)
-                if (step == 4 || step == 12) perc.triggerTek(0.08 * accent)
-                if (step % 2 == 0) perc.triggerHat((if (step % 4 == 2) 0.14 else 0.08) * accent)
-            }
-            GrooveStyle.CHAMBER_BOUNCE -> {
-                if (step == 0 || step == 6 || step == 8) perc.triggerKick(0.19 * accent)
-                if (step == 4 || step == 12 || (isLift && step == 14)) perc.triggerTek(0.095 * accent)
-                if (step % 2 == 1 || isLift) perc.triggerHat((if (step % 4 == 2) 0.13 else 0.07) * accent)
-            }
-            GrooveStyle.CAFE_SWING -> {
-                if (step == 0) perc.triggerKick(0.19 * accent)
-                if (step == 4 || step == 8) perc.triggerTek(0.095 * accent)
-                if (step == 2 || step == 6 || step == 10) perc.triggerHat(0.13 * accent)
-            }
-            GrooveStyle.ELECTRO_PULSE -> {
-                if (step % 4 == 0) perc.triggerKick(0.22 * accent)
-                if (step == 4 || step == 12) perc.triggerTek(0.105 * accent)
-                if (step % 2 == 0 || (isLift && step % 4 == 3)) perc.triggerHat((if (step % 4 == 2) 0.16 else 0.09) * accent)
-            }
-            GrooveStyle.FOLK_DANCE -> {
-                if (step == 0 || step == 8) perc.triggerKick(0.19 * accent)
-                if (step == 4 || step == 10) perc.triggerTek(0.095 * accent)
-                if (step % 2 == 0) perc.triggerHat((if (step == 2 || step == 6) 0.12 else 0.07) * accent)
-            }
-            GrooveStyle.DARBUKA -> {
-                if (step == 0 || step == 6 || (isLift && step == 10)) perc.triggerKick(0.23 * accent)
-                if (step == 4 || step == 8 || step == 12 || step == 14) {
-                    perc.triggerTek((if (step == 4 || step == 12) 0.125 else 0.09) * accent)
-                }
-                if (step % 2 == 0) perc.triggerHat(0.10 * accent)
-            }
-        }
-    }
-
     private fun midiToFreq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
 
     private fun profileFor(locationId: String): CityMusicProfile = PROFILES[locationId] ?: MENU_PROFILE
@@ -640,167 +583,232 @@ class AndroidMusicController : MusicController {
         private const val CHUNK_SAMPLES = 2048
         private const val MAX_VOICES = 24
         private const val MENU_LOCATION_ID = "menu"
-        private const val MENU_VOLUME = 0.25
-        private const val GAMEPLAY_VOLUME = 0.20
-        private const val FADE_IN_SECONDS = 0.55
-        private const val FADE_OUT_SECONDS = 0.35
-        private const val DELAY_TAP_1 = (SAMPLE_RATE * 0.190).toInt()
-        private const val DELAY_TAP_2 = (SAMPLE_RATE * 0.310).toInt()
-        private const val DELAY_TAP_3 = (SAMPLE_RATE * 0.460).toInt()
+        private const val MENU_VOLUME = 0.21
+        private const val GAMEPLAY_VOLUME = 0.17
+        private const val FADE_IN_SECONDS = 0.85
+        private const val FADE_OUT_SECONDS = 0.55
+        private const val DELAY_TAP_1 = (SAMPLE_RATE * 0.240).toInt()
+        private const val DELAY_TAP_2 = (SAMPLE_RATE * 0.410).toInt()
+        private const val DELAY_TAP_3 = (SAMPLE_RATE * 0.620).toInt()
         private const val DELAY_BUFFER_SIZE = DELAY_TAP_3 + 1024
 
         private val MENU_PROFILE = CityMusicProfile(
-            id = "menu", rootMidi = 55,
-            scaleSemitones = intArrayOf(0, 2, 4, 6, 7, 9, 11),
-            chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(5, 9, 12, 16), intArrayOf(9, 12, 16, 19), intArrayOf(7, 11, 14, 19)),
-            chordTransitions = arrayOf(intArrayOf(1, 2, 3), intArrayOf(0, 2, 3), intArrayOf(1, 3), intArrayOf(0, 1)),
-            tempoBpm = 108.0, beatsPerBar = 4,
-            melodicTimbre = MelodicTimbre.HARP, padTimbre = PadTimbre.WARM_STRING,
-            grooveStyle = GrooveStyle.LIGHT_ADVENTURE,
-            lowPassAlpha = 0.36, melodyRestChance = 0.26, reverbMix = 0.28
+            id = "menu", rootMidi = 53,
+            scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
+            chords = arrayOf(
+                intArrayOf(0, 4, 7, 11),
+                intArrayOf(5, 9, 12, 16),
+                intArrayOf(9, 12, 16, 19),
+                intArrayOf(7, 11, 14, 19)
+            ),
+            chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(1, 3), intArrayOf(0, 2)),
+            tempoBpm = 68.0, beatsPerBar = 4,
+            melodicTimbre = MelodicTimbre.WARM_HARP, padTimbre = PadTimbre.WARM_STRING,
+            pulse = AmbientPulse.PURE_AMBIENT,
+            lowPassAlpha = 0.20, melodyRestChance = 0.54, reverbMix = 0.48
         )
 
         private val PROFILES: Map<String, CityMusicProfile> = mapOf(
             "menu" to MENU_PROFILE,
             "london" to CityMusicProfile(
                 id = "london", rootMidi = 53,
-                scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 9, 10),
-                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16, 19), intArrayOf(5, 9, 12, 16), intArrayOf(7, 11, 14, 17)),
-                chordTransitions = arrayOf(intArrayOf(1, 2, 3), intArrayOf(2, 3), intArrayOf(0, 3), intArrayOf(0, 1)),
-                tempoBpm = 112.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.CELESTA, padTimbre = PadTimbre.CELLO_VELVET,
-                grooveStyle = GrooveStyle.CHAMBER_BOUNCE,
-                lowPassAlpha = 0.36, melodyRestChance = 0.25, reverbMix = 0.30
+                scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16), intArrayOf(5, 9, 12), intArrayOf(7, 11, 14)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(0, 3), intArrayOf(0, 1)),
+                tempoBpm = 70.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.FELT_PIANO, padTimbre = PadTimbre.CELLO_VELVET,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.20, melodyRestChance = 0.56, reverbMix = 0.46
             ),
             "paris" to CityMusicProfile(
-                id = "paris", rootMidi = 57,
-                scaleSemitones = intArrayOf(0, 2, 3, 5, 7, 8, 10),
-                chords = arrayOf(intArrayOf(0, 3, 7, 10), intArrayOf(5, 8, 12, 15), intArrayOf(3, 7, 10, 14), intArrayOf(8, 12, 15, 19)),
-                chordTransitions = arrayOf(intArrayOf(1, 2, 3), intArrayOf(2, 0), intArrayOf(3, 1), intArrayOf(0, 2)),
-                tempoBpm = 118.0, beatsPerBar = 3,
-                melodicTimbre = MelodicTimbre.CAFE_PIANO, padTimbre = PadTimbre.ACCORDION_SOFT,
-                grooveStyle = GrooveStyle.CAFE_SWING,
-                lowPassAlpha = 0.38, melodyRestChance = 0.22, reverbMix = 0.26
+                id = "paris", rootMidi = 55,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16), intArrayOf(2, 5, 9, 12), intArrayOf(7, 11, 14)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(3, 0), intArrayOf(0, 1)),
+                tempoBpm = 72.0, beatsPerBar = 3,
+                melodicTimbre = MelodicTimbre.FELT_PIANO, padTimbre = PadTimbre.AIRY_CHOIR,
+                pulse = AmbientPulse.SOFT_WALTZ,
+                lowPassAlpha = 0.21, melodyRestChance = 0.54, reverbMix = 0.48
             ),
             "berlin" to CityMusicProfile(
                 id = "berlin", rootMidi = 50,
                 scaleSemitones = intArrayOf(0, 2, 3, 5, 7, 9, 10),
-                chords = arrayOf(intArrayOf(0, 3, 7, 14), intArrayOf(8, 12, 15, 19), intArrayOf(3, 7, 10, 14), intArrayOf(5, 9, 12, 17)),
-                chordTransitions = arrayOf(intArrayOf(1, 2, 3), intArrayOf(2, 0), intArrayOf(1, 3), intArrayOf(0, 2)),
-                tempoBpm = 120.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.RHODES, padTimbre = PadTimbre.ANALOG_WARM,
-                grooveStyle = GrooveStyle.ELECTRO_PULSE,
-                lowPassAlpha = 0.42, melodyRestChance = 0.26, reverbMix = 0.26
+                chords = arrayOf(intArrayOf(0, 3, 7, 10), intArrayOf(5, 8, 12), intArrayOf(7, 10, 14), intArrayOf(3, 7, 10)),
+                chordTransitions = arrayOf(intArrayOf(1, 3), intArrayOf(2, 0), intArrayOf(0, 3), intArrayOf(1, 2)),
+                tempoBpm = 74.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SOFT_RHODES, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.19, melodyRestChance = 0.56, reverbMix = 0.44
             ),
             "warsaw" to CityMusicProfile(
-                id = "warsaw", rootMidi = 51,
-                scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 9, 11),
-                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16, 19), intArrayOf(5, 9, 12, 16), intArrayOf(2, 5, 9, 12)),
-                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(0, 3), intArrayOf(0, 1)),
-                tempoBpm = 114.0, beatsPerBar = 3,
-                melodicTimbre = MelodicTimbre.NOCTURNE_PIANO, padTimbre = PadTimbre.CELLO_VELVET,
-                grooveStyle = GrooveStyle.FOLK_DANCE,
-                lowPassAlpha = 0.37, melodyRestChance = 0.23, reverbMix = 0.30
+                id = "warsaw", rootMidi = 52,
+                scaleSemitones = intArrayOf(0, 2, 3, 5, 7, 8, 10),
+                chords = arrayOf(intArrayOf(0, 3, 7), intArrayOf(8, 12, 15), intArrayOf(5, 8, 12), intArrayOf(7, 10, 14)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(3, 0), intArrayOf(0, 1)),
+                tempoBpm = 68.0, beatsPerBar = 3,
+                melodicTimbre = MelodicTimbre.FELT_PIANO, padTimbre = PadTimbre.CELLO_VELVET,
+                pulse = AmbientPulse.SOFT_WALTZ,
+                lowPassAlpha = 0.19, melodyRestChance = 0.58, reverbMix = 0.50
             ),
             "istanbul" to CityMusicProfile(
                 id = "istanbul", rootMidi = 50,
-                scaleSemitones = intArrayOf(0, 1, 4, 5, 7, 8, 10),
-                chords = arrayOf(intArrayOf(0, 7, 12, 16), intArrayOf(1, 5, 8, 12), intArrayOf(5, 8, 12, 17), intArrayOf(10, 14, 17, 22)),
-                chordTransitions = arrayOf(intArrayOf(1, 2, 3), intArrayOf(0, 2), intArrayOf(0, 1, 3), intArrayOf(0, 1)),
-                tempoBpm = 116.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.OUD, padTimbre = PadTimbre.TANBUR_DRONE,
-                grooveStyle = GrooveStyle.DARBUKA,
-                lowPassAlpha = 0.40, melodyRestChance = 0.24, reverbMix = 0.30
+                scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 8, 10),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(5, 8, 12), intArrayOf(7, 10, 14)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
+                tempoBpm = 72.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SILK_OUD, padTimbre = PadTimbre.WARM_DRONE,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.20, melodyRestChance = 0.54, reverbMix = 0.46
             ),
             "baku" to CityMusicProfile(
                 id = "baku", rootMidi = 52,
-                scaleSemitones = intArrayOf(0, 1, 4, 5, 7, 8, 11),
-                chords = arrayOf(intArrayOf(0, 7, 12, 16), intArrayOf(1, 5, 8, 12), intArrayOf(5, 8, 12, 15)),
+                scaleSemitones = intArrayOf(0, 2, 3, 5, 7, 8, 10),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(3, 7, 10), intArrayOf(5, 8, 12)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 118.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.OUD, padTimbre = PadTimbre.TANBUR_DRONE,
-                grooveStyle = GrooveStyle.DARBUKA,
-                lowPassAlpha = 0.40, melodyRestChance = 0.24, reverbMix = 0.28
+                tempoBpm = 72.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SILK_OUD, padTimbre = PadTimbre.WARM_DRONE,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.20, melodyRestChance = 0.55, reverbMix = 0.46
             ),
             "new_delhi" to CityMusicProfile(
                 id = "new_delhi", rootMidi = 50,
-                scaleSemitones = intArrayOf(0, 1, 4, 5, 7, 8, 11),
-                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(0, 5, 12), intArrayOf(0, 4, 7, 12)),
+                scaleSemitones = intArrayOf(0, 2, 4, 6, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(2, 7, 14), intArrayOf(4, 9, 14)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 112.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.HARP, padTimbre = PadTimbre.TANBUR_DRONE,
-                grooveStyle = GrooveStyle.DARBUKA,
-                lowPassAlpha = 0.36, melodyRestChance = 0.26, reverbMix = 0.32
+                tempoBpm = 70.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.WARM_HARP, padTimbre = PadTimbre.WARM_DRONE,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.20, melodyRestChance = 0.56, reverbMix = 0.48
             ),
             "beijing" to CityMusicProfile(
-                id = "beijing", rootMidi = 55,
+                id = "beijing", rootMidi = 53,
                 scaleSemitones = intArrayOf(0, 2, 4, 7, 9),
                 chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(4, 9, 14), intArrayOf(7, 12, 16)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 110.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.HARP, padTimbre = PadTimbre.WARM_STRING,
-                grooveStyle = GrooveStyle.LIGHT_ADVENTURE,
-                lowPassAlpha = 0.35, melodyRestChance = 0.27, reverbMix = 0.32
+                tempoBpm = 68.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.WARM_HARP, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.20, melodyRestChance = 0.56, reverbMix = 0.50
             ),
             "hanoi" to CityMusicProfile(
-                id = "hanoi", rootMidi = 53,
+                id = "hanoi", rootMidi = 52,
                 scaleSemitones = intArrayOf(0, 2, 4, 7, 9),
                 chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(2, 7, 14), intArrayOf(9, 14, 19)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 108.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.CELESTA, padTimbre = PadTimbre.WARM_STRING,
-                grooveStyle = GrooveStyle.CHAMBER_BOUNCE,
-                lowPassAlpha = 0.34, melodyRestChance = 0.28, reverbMix = 0.34
+                tempoBpm = 66.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.GLASS_CELESTA, padTimbre = PadTimbre.AIRY_CHOIR,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.19, melodyRestChance = 0.58, reverbMix = 0.52
             ),
             "bali" to CityMusicProfile(
                 id = "bali", rootMidi = 52,
-                scaleSemitones = intArrayOf(0, 1, 3, 7, 8),
-                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(3, 8, 15), intArrayOf(1, 7, 13)),
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(4, 9, 14), intArrayOf(2, 7, 12)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 114.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.CELESTA, padTimbre = PadTimbre.WARM_STRING,
-                grooveStyle = GrooveStyle.CHAMBER_BOUNCE,
-                lowPassAlpha = 0.38, melodyRestChance = 0.24, reverbMix = 0.30
+                tempoBpm = 70.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.VELVET_KALIMBA, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.21, melodyRestChance = 0.54, reverbMix = 0.48
             ),
             "egypt" to CityMusicProfile(
                 id = "egypt", rootMidi = 48,
-                scaleSemitones = intArrayOf(0, 1, 4, 5, 7, 8, 10),
-                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(1, 5, 8), intArrayOf(7, 10, 14)),
+                scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 8, 10),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(5, 8, 12), intArrayOf(7, 10, 14)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 114.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.OUD, padTimbre = PadTimbre.TANBUR_DRONE,
-                grooveStyle = GrooveStyle.DARBUKA,
-                lowPassAlpha = 0.36, melodyRestChance = 0.27, reverbMix = 0.32
+                tempoBpm = 70.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SILK_OUD, padTimbre = PadTimbre.WARM_DRONE,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.19, melodyRestChance = 0.56, reverbMix = 0.48
+            ),
+            "nigeria" to CityMusicProfile(
+                id = "nigeria", rootMidi = 53,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9),
+                chords = arrayOf(intArrayOf(0, 4, 7, 12), intArrayOf(5, 9, 12), intArrayOf(7, 11, 14)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
+                tempoBpm = 76.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.VELVET_KALIMBA, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.50, reverbMix = 0.44
+            ),
+            "dr_congo" to CityMusicProfile(
+                id = "dr_congo", rootMidi = 51,
+                scaleSemitones = intArrayOf(0, 2, 4, 6, 7, 9),
+                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(2, 6, 9, 14), intArrayOf(9, 12, 16)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
+                tempoBpm = 72.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.VELVET_KALIMBA, padTimbre = PadTimbre.AIRY_CHOIR,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.21, melodyRestChance = 0.52, reverbMix = 0.48
+            ),
+            "south_africa" to CityMusicProfile(
+                id = "south_africa", rootMidi = 50,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(5, 9, 12, 16), intArrayOf(7, 11, 14, 19)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
+                tempoBpm = 74.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SOFT_RHODES, padTimbre = PadTimbre.CELLO_VELVET,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.52, reverbMix = 0.46
+            ),
+            "madagascar" to CityMusicProfile(
+                id = "madagascar", rootMidi = 55,
+                scaleSemitones = intArrayOf(0, 2, 4, 6, 7, 9),
+                chords = arrayOf(intArrayOf(0, 4, 7), intArrayOf(7, 11, 14), intArrayOf(4, 7, 11)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
+                tempoBpm = 70.0, beatsPerBar = 3,
+                melodicTimbre = MelodicTimbre.WARM_HARP, padTimbre = PadTimbre.AIRY_CHOIR,
+                pulse = AmbientPulse.SOFT_WALTZ,
+                lowPassAlpha = 0.21, melodyRestChance = 0.54, reverbMix = 0.48
+            ),
+            "antarctica" to CityMusicProfile(
+                id = "antarctica", rootMidi = 54,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 7, 11, 16), intArrayOf(4, 11, 16), intArrayOf(9, 14, 18)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
+                tempoBpm = 62.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.GLASS_CELESTA, padTimbre = PadTimbre.AURORA_PAD,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.62, reverbMix = 0.54
+            ),
+            "sydney" to CityMusicProfile(
+                id = "sydney", rootMidi = 53,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
+                chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16, 19), intArrayOf(5, 9, 12, 16)),
+                chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
+                tempoBpm = 74.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SOFT_RHODES, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.52, reverbMix = 0.48
             ),
             "tokyo" to CityMusicProfile(
-                id = "tokyo", rootMidi = 57,
-                scaleSemitones = intArrayOf(0, 2, 3, 7, 8),
-                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(3, 8, 15), intArrayOf(2, 7, 14)),
+                id = "tokyo", rootMidi = 54,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9),
+                chords = arrayOf(intArrayOf(0, 7, 12), intArrayOf(4, 9, 14), intArrayOf(2, 7, 14)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 122.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.CELESTA, padTimbre = PadTimbre.ANALOG_WARM,
-                grooveStyle = GrooveStyle.ELECTRO_PULSE,
-                lowPassAlpha = 0.42, melodyRestChance = 0.24, reverbMix = 0.30
+                tempoBpm = 72.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.GLASS_CELESTA, padTimbre = PadTimbre.AURORA_PAD,
+                pulse = AmbientPulse.PURE_AMBIENT,
+                lowPassAlpha = 0.21, melodyRestChance = 0.56, reverbMix = 0.50
             ),
             "los_angeles" to CityMusicProfile(
-                id = "los_angeles", rootMidi = 53,
-                scaleSemitones = intArrayOf(0, 2, 4, 6, 7, 9, 11),
+                id = "los_angeles", rootMidi = 51,
+                scaleSemitones = intArrayOf(0, 2, 4, 7, 9, 11),
                 chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(9, 12, 16, 19), intArrayOf(7, 11, 14, 18)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(0, 2), intArrayOf(0, 1)),
-                tempoBpm = 122.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.RHODES, padTimbre = PadTimbre.ANALOG_WARM,
-                grooveStyle = GrooveStyle.ELECTRO_PULSE,
-                lowPassAlpha = 0.43, melodyRestChance = 0.23, reverbMix = 0.26
+                tempoBpm = 74.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SOFT_RHODES, padTimbre = PadTimbre.WARM_STRING,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.52, reverbMix = 0.46
             ),
             "new_york" to CityMusicProfile(
-                id = "new_york", rootMidi = 51,
+                id = "new_york", rootMidi = 50,
                 scaleSemitones = intArrayOf(0, 2, 4, 5, 7, 9, 11),
                 chords = arrayOf(intArrayOf(0, 4, 7, 11), intArrayOf(2, 5, 9, 12), intArrayOf(7, 11, 14, 17)),
                 chordTransitions = arrayOf(intArrayOf(1, 2), intArrayOf(2, 0), intArrayOf(0, 1)),
-                tempoBpm = 124.0, beatsPerBar = 4,
-                melodicTimbre = MelodicTimbre.RHODES, padTimbre = PadTimbre.CELLO_VELVET,
-                grooveStyle = GrooveStyle.ELECTRO_PULSE,
-                lowPassAlpha = 0.44, melodyRestChance = 0.22, reverbMix = 0.25
+                tempoBpm = 74.0, beatsPerBar = 4,
+                melodicTimbre = MelodicTimbre.SOFT_RHODES, padTimbre = PadTimbre.CELLO_VELVET,
+                pulse = AmbientPulse.GENTLE_HEARTBEAT,
+                lowPassAlpha = 0.22, melodyRestChance = 0.52, reverbMix = 0.46
             )
         )
     }

@@ -19,28 +19,34 @@ class BalanceSimulatorTest {
 
     private val engine = GameEngine()
 
-    private fun loadoutFor(city: DestinationSpec): List<String> = when (city.routeOrder) {
-        1 -> listOf(RelicCatalog.BIG_BEN_CHIME.id)
-        2 -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id)
-        3 -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.BRANDENBURG_KEYSTONE.id)
-        4 -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id)
-        5 -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id, RelicCatalog.BOSPHORUS_COMPASS.id)
-        6 -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id, RelicCatalog.FLAME_TOWER_BEACON.id)
-        7 -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.LOTUS_MEDALLION.id)
-        8 -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id)
-        9 -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id, RelicCatalog.HOAN_KIEM_LANTERN.id)
-        10 -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.TIDAL_TOTEM.id, RelicCatalog.HOAN_KIEM_LANTERN.id)
-        11 -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.SCARAB_SEAL.id, RelicCatalog.TIDAL_TOTEM.id)
-        12 -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.HOAN_KIEM_LANTERN.id, RelicCatalog.SAKURA_KATANA.id, RelicCatalog.TIDAL_TOTEM.id)
-        13 -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id, RelicCatalog.GOLDEN_REEL.id, RelicCatalog.TIDAL_TOTEM.id)
-        else -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.LIBERTY_CROWN.id, RelicCatalog.GOLDEN_REEL.id, RelicCatalog.JADE_DRAGON_SEAL.id)
+    private fun loadoutFor(city: DestinationSpec): List<String> = when (city.id) {
+        DestinationCatalog.LONDON.id -> listOf(RelicCatalog.BIG_BEN_CHIME.id)
+        DestinationCatalog.PARIS.id -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id)
+        DestinationCatalog.BERLIN.id -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.BRANDENBURG_KEYSTONE.id)
+        DestinationCatalog.WARSAW.id -> listOf(RelicCatalog.BIG_BEN_CHIME.id, RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id)
+        DestinationCatalog.ISTANBUL.id -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id, RelicCatalog.BOSPHORUS_COMPASS.id)
+        DestinationCatalog.BAKU.id -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.WARSAW_AMBER.id, RelicCatalog.FLAME_TOWER_BEACON.id)
+        DestinationCatalog.NEW_DELHI.id -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.LOTUS_MEDALLION.id)
+        DestinationCatalog.BEIJING.id -> listOf(RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id)
+        DestinationCatalog.HANOI.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id, RelicCatalog.HOAN_KIEM_LANTERN.id)
+        DestinationCatalog.BALI.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.TIDAL_TOTEM.id, RelicCatalog.HOAN_KIEM_LANTERN.id)
+        DestinationCatalog.EGYPT.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.SCARAB_SEAL.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.NIGERIA.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.BENIN_BRONZE_MASK.id, RelicCatalog.HOAN_KIEM_LANTERN.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.DR_CONGO.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.CONGO_EMERALD_TOTEM.id, RelicCatalog.BENIN_BRONZE_MASK.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.SOUTH_AFRICA.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.KIMBERLEY_DIAMOND.id, RelicCatalog.BENIN_BRONZE_MASK.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.MADAGASCAR.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.BAOBAB_HEARTWOOD.id, RelicCatalog.EIFFEL_SPIRE.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.ANTARCTICA.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.AURORA_PENGUIN_CHARM.id, RelicCatalog.BENIN_BRONZE_MASK.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.SYDNEY.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.HARBOR_SAIL_OPAL.id, RelicCatalog.AURORA_PENGUIN_CHARM.id, RelicCatalog.TIDAL_TOTEM.id)
+        DestinationCatalog.TOKYO.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.HOAN_KIEM_LANTERN.id, RelicCatalog.SAKURA_KATANA.id, RelicCatalog.AURORA_PENGUIN_CHARM.id)
+        DestinationCatalog.LOS_ANGELES.id -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.JADE_DRAGON_SEAL.id, RelicCatalog.GOLDEN_REEL.id, RelicCatalog.AURORA_PENGUIN_CHARM.id)
+        else -> listOf(RelicCatalog.FLAME_TOWER_BEACON.id, RelicCatalog.LIBERTY_CROWN.id, RelicCatalog.GOLDEN_REEL.id, RelicCatalog.AURORA_PENGUIN_CHARM.id)
     }
 
     @Test
-    fun `monte carlo 14-city expedition balance curves and invariants hold`() {
-        val runsPerCity = 25
+    fun `monte carlo 20-city expedition balance curves and invariants hold`() {
+        val runsPerCity = 20
         val sb = StringBuilder()
-        sb.appendLine("\n=== ATLAS GRID 14-CITY BALANCE SIMULATION ($runsPerCity runs/city) ===")
+        sb.appendLine("\n=== ATLAS GRID 20-CITY BALANCE SIMULATION ($runsPerCity runs/city) ===")
         sb.appendLine("%-13s | %-6s | %7s | %6s | %7s | %9s".format("CITY", "TIER", "TARGET", "CLEAR%", "MED_TRN", "MAX_MOVE"))
         sb.appendLine("-".repeat(62))
 

@@ -778,7 +778,7 @@ fun CityAmbientParticles(
 
     Canvas(modifier = modifier) {
         val count = when (particleStyle) {
-            ParticleStyle.SPARKLES -> 26
+            ParticleStyle.SPARKLES, ParticleStyle.SNOWFLAKES -> 26
             ParticleStyle.LEAVES -> 16
             else -> 22
         }
@@ -787,12 +787,15 @@ fun CityAmbientParticles(
             val seedX = ((i * 73 + 19) % 100) / 100f
             val baseY = ((i * 41 + 11) % 100) / 100f
             val speed = 0.24f + (i % 3) * 0.08f
-            val y = if (particleStyle == ParticleStyle.LEAVES || particleStyle == ParticleStyle.PETALS) {
+            val y = if (particleStyle == ParticleStyle.LEAVES ||
+                particleStyle == ParticleStyle.PETALS ||
+                particleStyle == ParticleStyle.SNOWFLAKES
+            ) {
                 (baseY + phase * speed) % 1f
             } else {
                 (baseY - phase * speed + 2f) % 1f
             }
-            val drift = sin((phase * 6.28f + i).toDouble()).toFloat() * (if (particleStyle == ParticleStyle.LEAVES) 26f else 14f)
+            val drift = sin((phase * 6.28f + i).toDouble()).toFloat() * (if (particleStyle == ParticleStyle.LEAVES || particleStyle == ParticleStyle.SNOWFLAKES) 22f else 14f)
             val x = size.width * seedX + drift
             val center = Offset(x, size.height * y)
             val twinkle = 0.55f + 0.45f * sin((phase * 12.56f + i * 1.7f).toDouble()).toFloat()
@@ -854,6 +857,28 @@ fun CityAmbientParticles(
                         center = Offset(sx, center.y),
                         blendMode = BlendMode.Plus
                     )
+                }
+
+                ParticleStyle.SNOWFLAKES -> {
+                    val snowAlpha = (alpha + 0.22f).coerceAtMost(0.85f)
+                    val flakeR = radius * 1.6f
+                    drawCircle(
+                        color = Color(0xFFBDF5FF).copy(alpha = snowAlpha * 0.45f),
+                        radius = flakeR * 1.6f,
+                        center = center,
+                        blendMode = BlendMode.Plus
+                    )
+                    for (arm in 0 until 3) {
+                        val a = arm * (kotlin.math.PI / 3.0) + phase * 1.6 + i
+                        val dx = (kotlin.math.cos(a) * flakeR).toFloat()
+                        val dy = (sin(a) * flakeR).toFloat()
+                        drawLine(
+                            color = Color.White.copy(alpha = snowAlpha),
+                            start = Offset(center.x - dx, center.y - dy),
+                            end = Offset(center.x + dx, center.y + dy),
+                            strokeWidth = 1.2f
+                        )
+                    }
                 }
 
                 ParticleStyle.FIREWORKS -> {

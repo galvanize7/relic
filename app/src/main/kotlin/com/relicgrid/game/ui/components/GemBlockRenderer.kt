@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.relicgrid.engine.model.BlockColor
 import com.relicgrid.engine.model.GridPos
+import com.relicgrid.game.ui.theme.BlockRenderStyle
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import com.relicgrid.game.ui.theme.EmptyCellMotif
@@ -531,8 +532,13 @@ fun DrawScope.drawGemBlock(
     size: Float,
     style: GemBlockStyle,
     alpha: Float = 1f,
-    withShadow: Boolean = true
+    withShadow: Boolean = true,
+    penguinMode: Boolean = false
 ) {
+    if (penguinMode) {
+        drawPenguinBlock(topLeft, size, style, alpha, withShadow)
+        return
+    }
     val pad = size * 0.045f
     val x = topLeft.x + pad
     val y = topLeft.y + pad
@@ -678,6 +684,187 @@ fun DrawScope.drawGemBlock(
         outerRadius = (s * 0.17f).coerceAtLeast(3.8f),
         color = Color.White,
         alpha = 0.88f * alpha
+    )
+}
+
+/**
+ * Antarctica special tile: frosty jewel-beveled ice crystal housing an adorable chibi penguin
+ * wearing a color-matched scarf so all 4 block colors remain instantly distinguishable.
+ */
+private fun DrawScope.drawPenguinBlock(
+    topLeft: Offset,
+    size: Float,
+    style: GemBlockStyle,
+    alpha: Float,
+    withShadow: Boolean
+) {
+    val pad = size * 0.045f
+    val x = topLeft.x + pad
+    val y = topLeft.y + pad
+    val s = size - pad * 2f
+    val corner = CornerRadius(s * 0.22f, s * 0.22f)
+    val cx = x + s * 0.50f
+    val cy = y + s * 0.50f
+
+    if (withShadow) {
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.30f * alpha),
+            topLeft = Offset(x + s * 0.04f, y + s * 0.07f),
+            size = Size(s, s),
+            cornerRadius = corner
+        )
+    }
+
+    // Frosty color-tinted crystal ice block background
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                style.lightFacet.copy(alpha = 0.96f * alpha),
+                style.midFace.copy(alpha = 0.96f * alpha),
+                style.darkFacet.copy(alpha = 0.96f * alpha)
+            ),
+            startY = y,
+            endY = y + s
+        ),
+        topLeft = Offset(x, y),
+        size = Size(s, s),
+        cornerRadius = corner
+    )
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.55f * alpha),
+        topLeft = Offset(x + s * 0.04f, y + s * 0.04f),
+        size = Size(s * 0.92f, s * 0.92f),
+        cornerRadius = CornerRadius(s * 0.19f, s * 0.19f),
+        style = Stroke(width = (s * 0.032f).coerceAtLeast(1.1f))
+    )
+
+    // Tiny orange webbed feet at bottom
+    val footColor = Color(0xFFFF962E).copy(alpha = alpha)
+    drawOval(
+        color = footColor,
+        topLeft = Offset(cx - s * 0.22f, y + s * 0.78f),
+        size = Size(s * 0.16f, s * 0.09f)
+    )
+    drawOval(
+        color = footColor,
+        topLeft = Offset(cx + s * 0.06f, y + s * 0.78f),
+        size = Size(s * 0.16f, s * 0.09f)
+    )
+
+    val plumage = Color(0xFF17223B).copy(alpha = alpha)
+    val plumageHighlight = Color(0xFF334A73).copy(alpha = 0.85f * alpha)
+
+    // Left & right cute penguin flippers
+    withTransform({ rotate(degrees = 20f, pivot = Offset(cx - s * 0.28f, cy + s * 0.06f)) }) {
+        drawOval(
+            color = plumage,
+            topLeft = Offset(cx - s * 0.37f, cy - s * 0.06f),
+            size = Size(s * 0.16f, s * 0.30f)
+        )
+    }
+    withTransform({ rotate(degrees = -20f, pivot = Offset(cx + s * 0.28f, cy + s * 0.06f)) }) {
+        drawOval(
+            color = plumage,
+            topLeft = Offset(cx + s * 0.21f, cy - s * 0.06f),
+            size = Size(s * 0.16f, s * 0.30f)
+        )
+    }
+
+    // Plump penguin body & head
+    drawOval(
+        brush = Brush.verticalGradient(
+            colors = listOf(plumageHighlight, plumage),
+            startY = y + s * 0.14f,
+            endY = y + s * 0.84f
+        ),
+        topLeft = Offset(cx - s * 0.29f, y + s * 0.14f),
+        size = Size(s * 0.58f, s * 0.69f)
+    )
+
+    // Snowy white belly
+    val snowWhite = Color(0xFFF7FCFF).copy(alpha = alpha)
+    drawOval(
+        color = snowWhite,
+        topLeft = Offset(cx - s * 0.20f, y + s * 0.44f),
+        size = Size(s * 0.40f, s * 0.36f)
+    )
+
+    // Heart-like white penguin face mask (two soft overlapping cheeks)
+    drawCircle(
+        color = snowWhite,
+        radius = s * 0.135f,
+        center = Offset(cx - s * 0.085f, y + s * 0.37f)
+    )
+    drawCircle(
+        color = snowWhite,
+        radius = s * 0.135f,
+        center = Offset(cx + s * 0.085f, y + s * 0.37f)
+    )
+
+    // Color-coded cozy winter scarf matching block's GemBlockStyle
+    drawRoundRect(
+        color = style.darkFacet.copy(alpha = alpha),
+        topLeft = Offset(cx - s * 0.24f, y + s * 0.49f),
+        size = Size(s * 0.48f, s * 0.11f),
+        cornerRadius = CornerRadius(s * 0.055f, s * 0.055f)
+    )
+    drawRoundRect(
+        color = style.lightFacet.copy(alpha = 0.95f * alpha),
+        topLeft = Offset(cx - s * 0.22f, y + s * 0.505f),
+        size = Size(s * 0.44f, s * 0.065f),
+        cornerRadius = CornerRadius(s * 0.04f, s * 0.04f)
+    )
+    // Fluttery scarf tail
+    drawRoundRect(
+        color = style.midFace.copy(alpha = alpha),
+        topLeft = Offset(cx + s * 0.09f, y + s * 0.55f),
+        size = Size(s * 0.10f, s * 0.15f),
+        cornerRadius = CornerRadius(s * 0.04f, s * 0.04f)
+    )
+
+    // Shiny eyes + bright catchlights
+    val eyeY = y + s * 0.355f
+    val eyeR = (s * 0.048f).coerceAtLeast(1.4f)
+    val eyeDark = Color(0xFF0E1424).copy(alpha = alpha)
+    drawCircle(color = eyeDark, radius = eyeR, center = Offset(cx - s * 0.095f, eyeY))
+    drawCircle(color = eyeDark, radius = eyeR, center = Offset(cx + s * 0.095f, eyeY))
+    val catchR = (eyeR * 0.42f).coerceAtLeast(0.8f)
+    drawCircle(color = Color.White.copy(alpha = alpha), radius = catchR, center = Offset(cx - s * 0.108f, eyeY - eyeR * 0.35f))
+    drawCircle(color = Color.White.copy(alpha = alpha), radius = catchR, center = Offset(cx + s * 0.082f, eyeY - eyeR * 0.35f))
+
+    // Soft rosy cheeks
+    val blush = Color(0xFFFF96B2).copy(alpha = 0.65f * alpha)
+    drawOval(color = blush, topLeft = Offset(cx - s * 0.18f, y + s * 0.405f), size = Size(s * 0.085f, s * 0.048f))
+    drawOval(color = blush, topLeft = Offset(cx + s * 0.095f, y + s * 0.405f), size = Size(s * 0.085f, s * 0.048f))
+
+    // Cute bright orange beak
+    val beak = Path().apply {
+        moveTo(cx - s * 0.075f, y + s * 0.39f)
+        lineTo(cx + s * 0.075f, y + s * 0.39f)
+        lineTo(cx, y + s * 0.47f)
+        close()
+    }
+    drawPath(beak, color = Color(0xFFFF9626).copy(alpha = alpha))
+    drawLine(
+        color = Color(0xFFFFD88A).copy(alpha = 0.85f * alpha),
+        start = Offset(cx - s * 0.045f, y + s * 0.405f),
+        end = Offset(cx + s * 0.045f, y + s * 0.405f),
+        strokeWidth = (s * 0.022f).coerceAtLeast(1f)
+    )
+
+    // Frosted outer border & top-left crystal gleam
+    drawRoundRect(
+        color = style.borderColor.copy(alpha = 0.72f * alpha),
+        topLeft = Offset(x, y),
+        size = Size(s, s),
+        cornerRadius = corner,
+        style = Stroke(width = 1.4f)
+    )
+    drawFourPointStar(
+        center = Offset(x + s * 0.15f, y + s * 0.15f),
+        outerRadius = (s * 0.13f).coerceAtLeast(3.0f),
+        color = Color.White,
+        alpha = 0.85f * alpha
     )
 }
 
@@ -1006,7 +1193,8 @@ fun DrawScope.drawLineClearBurst(
                     size = cellSize,
                     style = style,
                     alpha = gemAlpha,
-                    withShadow = false
+                    withShadow = false,
+                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
                 )
                 if (flashSheen > 0.02f) {
                     val pad = cellSize * 0.05f

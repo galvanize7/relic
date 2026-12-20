@@ -23,10 +23,10 @@ class RelicPipelineTest {
     private val draftEngine = RelicDraftEngine()
 
     @Test
-    fun `destination catalog defines all 14 cities in ascending route order without stage numbers`() {
+    fun `destination catalog defines all 20 cities in ascending route order without stage numbers`() {
         val all = DestinationCatalog.ALL
-        assertEquals(14, all.size)
-        assertEquals((1..14).toList(), all.map { it.routeOrder })
+        assertEquals(20, all.size)
+        assertEquals((1..20).toList(), all.map { it.routeOrder })
         assertEquals("london", all.first().id)
         assertEquals("new_york", all.last().id)
         assertEquals(5000, all.first().targetScore)
@@ -599,7 +599,7 @@ class RelicPipelineTest {
 
     @Test
     fun `all 6 new relics trigger cleanly and golden reel counts other triggered relics`() {
-        assertEquals(14, RelicCatalog.ALL.size)
+        assertEquals(20, RelicCatalog.ALL.size)
 
         val row0AndCrowded = BoardState.fromRows(
             listOf(
@@ -671,5 +671,49 @@ class RelicPipelineTest {
         // Base = 10; line = 100 + 120 = 220; streak = 1.5 + 0.5 = 2.0 -> total = 10 + 440 = 450
         assertEquals(450, katanaRes.state.score)
         assertEquals(0, katanaRes.state.board.occupiedCount())
+    }
+
+    @Test
+    fun `six new world destinations and signature relics score deterministically`() {
+        // Benin Bronze Mask (x1.8 row clear) + Aurora Penguin Charm (+150 & +0.4x)
+        val board = BoardState.fromRows(
+            listOf(
+                "RRRRRRR.",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........"
+            )
+        )
+        val init = engine.newGame(
+            destination = DestinationCatalog.ANTARCTICA,
+            seed = 777L,
+            initialBoard = board,
+            initialRelics = listOf(
+                RelicCatalog.BENIN_BRONZE_MASK.id,
+                RelicCatalog.AURORA_PENGUIN_CHARM.id
+            )
+        ).copy(
+            tray = listOf(
+                TrayPiece(1L, PieceCatalog.DOT_1, BlockColor.SAPPHIRE),
+                TrayPiece(2L, PieceCatalog.DOT_1, BlockColor.CRIMSON),
+                TrayPiece(3L, PieceCatalog.DOT_1, BlockColor.GOLD)
+            )
+        )
+        val res = engine.placePiece(init, 0, anchorRow = 0, anchorCol = 7)
+        assertTrue(res.accepted)
+        // Base = 10; line = (100 + 150) * (1.8 + 0.4) = 250 * 2.2 = 550; total = 560
+        assertEquals(560, res.state.score)
+        assertEquals(2, res.event?.relicTriggers?.size)
+
+        // All 20 cities and 20 signature relics resolve cleanly
+        assertEquals(20, DestinationCatalog.ALL.size)
+        assertEquals(20, RelicCatalog.ALL.size)
+        for (city in DestinationCatalog.ALL) {
+            assertTrue(RelicCatalog.byId(city.signatureRelicId) != null, "Missing relic for ${city.id}")
+        }
     }
 }

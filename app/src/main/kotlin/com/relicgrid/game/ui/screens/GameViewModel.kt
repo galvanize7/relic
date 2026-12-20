@@ -34,7 +34,9 @@ enum class AppScreen { HOME, MAP, RELICS, THEMES, PLAY }
 
 enum class MapTierFilter(val label: String) {
     EUROPE("EUROPE"),
-    ASIA_AFRICA("ASIA & AFRICA"),
+    AFRICA("AFRICA"),
+    ASIA("ASIA"),
+    SOUTH("SOUTH"),
     AMERICA("AMERICA")
 }
 
@@ -102,11 +104,7 @@ class GameViewModel(
                 haptics?.enabled = saved.hapticsEnabled
                 music?.enabled = saved.musicEnabled
                 music?.setLocation("menu", inGameplay = false)
-                val activeFilter = when (saved.gameState.destination.continent) {
-                    Continent.EUROPE -> MapTierFilter.EUROPE
-                    Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
-                    Continent.AMERICA -> MapTierFilter.AMERICA
-                }
+                val activeFilter = filterForContinent(saved.gameState.destination.continent)
                 _uiState.update {
                     it.copy(
                         gameState = saved.gameState,
@@ -265,12 +263,22 @@ class GameViewModel(
         }
     }
 
+    private fun filterForContinent(continent: Continent): MapTierFilter = when (continent) {
+        Continent.EUROPE -> MapTierFilter.EUROPE
+        Continent.AFRICA -> MapTierFilter.AFRICA
+        Continent.ASIA -> MapTierFilter.ASIA
+        Continent.OCEANIA, Continent.ANTARCTICA -> MapTierFilter.SOUTH
+        Continent.AMERICA -> MapTierFilter.AMERICA
+    }
+
     fun selectMapFilter(filter: MapTierFilter) {
         val current = _uiState.value
         val candidates = when (filter) {
             MapTierFilter.EUROPE -> DestinationCatalog.ALL.filter { it.continent == Continent.EUROPE }
-            MapTierFilter.ASIA_AFRICA -> DestinationCatalog.ALL.filter {
-                it.continent == Continent.ASIA || it.continent == Continent.AFRICA
+            MapTierFilter.AFRICA -> DestinationCatalog.ALL.filter { it.continent == Continent.AFRICA }
+            MapTierFilter.ASIA -> DestinationCatalog.ALL.filter { it.continent == Continent.ASIA }
+            MapTierFilter.SOUTH -> DestinationCatalog.ALL.filter {
+                it.continent == Continent.OCEANIA || it.continent == Continent.ANTARCTICA
             }
             MapTierFilter.AMERICA -> DestinationCatalog.ALL.filter { it.continent == Continent.AMERICA }
         }
@@ -285,13 +293,8 @@ class GameViewModel(
 
     fun selectMapCity(cityId: String) {
         val city = DestinationCatalog.byId(cityId)
-        val filter = when (city.continent) {
-            Continent.EUROPE -> MapTierFilter.EUROPE
-            Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
-            Continent.AMERICA -> MapTierFilter.AMERICA
-        }
         _uiState.update {
-            it.copy(selectedMapCityId = city.id, selectedMapFilter = filter)
+            it.copy(selectedMapCityId = city.id, selectedMapFilter = filterForContinent(city.continent))
         }
     }
 
@@ -326,11 +329,7 @@ class GameViewModel(
                 activeDailySpec = null,
                 savedExpeditionGameState = null,
                 selectedMapCityId = dest.id,
-                selectedMapFilter = when (dest.continent) {
-                    Continent.EUROPE -> MapTierFilter.EUROPE
-                    Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
-                    Continent.AMERICA -> MapTierFilter.AMERICA
-                },
+                selectedMapFilter = filterForContinent(dest.continent),
                 hasStartedRun = true,
                 currentScreen = AppScreen.PLAY
             )

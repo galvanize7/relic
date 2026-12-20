@@ -185,15 +185,18 @@ private fun ThemePresetCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = preset.name,
                         color = t.goldText,
                         fontFamily = AtlasDisplayFont,
-                        fontSize = 15.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     if (isSelected) {
                         Row(
@@ -208,14 +211,16 @@ private fun ThemePresetCard(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = "Equipped",
                                 tint = Color(0xFF1F1406),
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(11.dp)
                             )
                             Text(
                                 text = "EQUIPPED",
                                 color = Color(0xFF1F1406),
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.7.sp
+                                letterSpacing = 0.6.sp,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

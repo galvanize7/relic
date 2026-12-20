@@ -198,7 +198,7 @@ object StandaloneThemes {
         BoardThemePreset(
             id = EXPEDITION_ID,
             name = "CITY EXPEDITION",
-            subtitle = "ADAPTIVE · 14 STYLES",
+            subtitle = "ADAPTIVE · ${com.relicgrid.engine.model.DestinationCatalog.ALL.size} STYLES",
             description = "Transforms frames, cell motifs, and gems automatically for every world city.",
             previewTheme = CityThemes.LONDON
         ),
@@ -228,9 +228,18 @@ object StandaloneThemes {
     fun resolve(destinationId: String, selectedThemeId: String): CityVisualTheme {
         val cityTheme = CityThemes.themeFor(destinationId)
         return when (selectedThemeId) {
-            SCANDINAVIAN_WOOD_ID -> SCANDINAVIAN_WOOD.copy(backdropRes = cityTheme.backdropRes)
-            OLED_OBSIDIAN_ID -> OLED_OBSIDIAN.copy(backdropRes = cityTheme.backdropRes)
-            ROYAL_EMERALD_ID -> ROYAL_EMERALD.copy(backdropRes = cityTheme.backdropRes)
+            SCANDINAVIAN_WOOD_ID -> SCANDINAVIAN_WOOD.copy(
+                backdropRes = cityTheme.backdropRes,
+                blockRenderStyle = cityTheme.blockRenderStyle
+            )
+            OLED_OBSIDIAN_ID -> OLED_OBSIDIAN.copy(
+                backdropRes = cityTheme.backdropRes,
+                blockRenderStyle = cityTheme.blockRenderStyle
+            )
+            ROYAL_EMERALD_ID -> ROYAL_EMERALD.copy(
+                backdropRes = cityTheme.backdropRes,
+                blockRenderStyle = cityTheme.blockRenderStyle
+            )
             else -> cityTheme
         }
     }

@@ -126,6 +126,35 @@ class RelicPipeline {
                         )
                     }
                 }
+
+                RelicCatalog.KIMBERLEY_DIAMOND.id -> {
+                    if (tilesPlaced >= 5) {
+                        val diamondBonus = (basePoints * 1.5f).roundToInt()
+                        placementAdditive += diamondBonus
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.KIMBERLEY_DIAMOND.name,
+                                callout = "+$diamondBonus DIAMOND!",
+                                bonusPoints = diamondBonus
+                            )
+                        )
+                    }
+                }
+
+                RelicCatalog.BAOBAB_HEARTWOOD.id -> {
+                    if (nextMovesCount > 0 && nextMovesCount % 3 == 0) {
+                        placementAdditive += 100
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.BAOBAB_HEARTWOOD.name,
+                                callout = "+100 BAOBAB!",
+                                bonusPoints = 100
+                            )
+                        )
+                    }
+                }
             }
         }
 
@@ -248,6 +277,54 @@ class RelicPipeline {
                     if (goldenRow != null && goldenRow in outcome.clearingRows) {
                         totalLineMultiplier *= 2.0f
                         twistCallouts.add("×2 FINALE!")
+                    }
+                }
+
+                StageModifier.LAGOS_RHYTHM -> {
+                    if (streakAfter >= 2 && streakAfter % 2 == 0) {
+                        lineAdditive += 180
+                        twistCallouts.add("+180 RHYTHM!")
+                    }
+                }
+
+                StageModifier.RAINFOREST_CANOPY -> {
+                    if (linesCleared >= 2) {
+                        totalLineMultiplier *= 1.5f
+                        pendingBlasts.add(-1 to 2)
+                        twistCallouts.add("×1.5 CANOPY!")
+                    }
+                }
+
+                StageModifier.DIAMOND_REEF -> {
+                    val hasCenterClear = outcome.clearingRows.any { it in 2..5 } ||
+                        outcome.clearingCols.any { it in 2..5 }
+                    if (hasCenterClear) {
+                        totalLineMultiplier *= 1.5f
+                        twistCallouts.add("×1.5 DIAMOND!")
+                    }
+                }
+
+                StageModifier.BAOBAB_GROVE -> {
+                    if (outcome.clearingCols.isNotEmpty()) {
+                        val bonus = outcome.clearingCols.size * 140
+                        lineAdditive += bonus
+                        extraStreakBonus += 0.15f
+                        twistCallouts.add("+$bonus BAOBAB!")
+                    }
+                }
+
+                StageModifier.GLACIER_MARCH -> {
+                    if (linesCleared >= 2) {
+                        lineAdditive += 160
+                        pendingBlasts.add(-1 to 2)
+                        twistCallouts.add("+160 GLACIER!")
+                    }
+                }
+
+                StageModifier.HARBOR_SAILS -> {
+                    if (isCrossClear) {
+                        totalLineMultiplier *= 1.75f
+                        twistCallouts.add("×1.75 HARBOR!")
                     }
                 }
 
@@ -404,6 +481,84 @@ class RelicPipeline {
                             )
                         )
                     }
+
+                    RelicCatalog.BENIN_BRONZE_MASK.id -> if (outcome.clearingRows.isNotEmpty()) {
+                        totalLineMultiplier *= 1.8f
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.BENIN_BRONZE_MASK.name,
+                                callout = "×1.8 MASK!",
+                                multiplier = 1.8f
+                            )
+                        )
+                    }
+
+                    RelicCatalog.CONGO_EMERALD_TOTEM.id -> if (linesCleared >= 2) {
+                        lineAdditive += 180
+                        val idx = triggers.size
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.CONGO_EMERALD_TOTEM.name,
+                                callout = "+180 EMERALD!",
+                                bonusPoints = 180
+                            )
+                        )
+                        pendingBlasts.add(idx to 1)
+                    }
+
+                    RelicCatalog.KIMBERLEY_DIAMOND.id -> if (tilesPlaced >= 5) {
+                        lineAdditive += 140
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.KIMBERLEY_DIAMOND.name,
+                                callout = "+140 DIAMOND!",
+                                bonusPoints = 140
+                            )
+                        )
+                    }
+
+                    RelicCatalog.BAOBAB_HEARTWOOD.id -> if (outcome.clearingCols.isNotEmpty()) {
+                        lineAdditive += 80
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.BAOBAB_HEARTWOOD.name,
+                                callout = "+80 HEARTWOOD!",
+                                bonusPoints = 80
+                            )
+                        )
+                    }
+
+                    RelicCatalog.HARBOR_SAIL_OPAL.id -> if (isCrossClear) {
+                        lineAdditive += 220
+                        val idx = triggers.size
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.HARBOR_SAIL_OPAL.name,
+                                callout = "+220 OPAL!",
+                                bonusPoints = 220
+                            )
+                        )
+                        pendingBlasts.add(idx to 2)
+                    }
+
+                    RelicCatalog.AURORA_PENGUIN_CHARM.id -> {
+                        lineAdditive += 150
+                        totalLineMultiplier += 0.4f
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.AURORA_PENGUIN_CHARM.name,
+                                callout = "+150 AURORA!",
+                                bonusPoints = 150,
+                                multiplier = 1.4f
+                            )
+                        )
+                    }
                 }
             }
 
@@ -475,17 +630,19 @@ class RelicPipeline {
                         if (blastCell(target)) clearedByTrigger.add(target)
                     }
                 }
-                val prev = triggers[triggerIndex]
-                val updatedCallout = if (prev.relicId == RelicCatalog.BIG_BEN_CHIME.id) {
-                    if (clearedByTrigger.isNotEmpty()) "BIG BEN · +80 & 1 BLOCK" else "BIG BEN · +80"
-                } else {
-                    prev.callout
-                }
-                if (clearedByTrigger.isNotEmpty() || updatedCallout != prev.callout) {
-                    triggers[triggerIndex] = prev.copy(
-                        callout = updatedCallout,
-                        extraClearedCells = clearedByTrigger
-                    )
+                if (triggerIndex in triggers.indices) {
+                    val prev = triggers[triggerIndex]
+                    val updatedCallout = if (prev.relicId == RelicCatalog.BIG_BEN_CHIME.id) {
+                        if (clearedByTrigger.isNotEmpty()) "BIG BEN · +80 & 1 BLOCK" else "BIG BEN · +80"
+                    } else {
+                        prev.callout
+                    }
+                    if (clearedByTrigger.isNotEmpty() || updatedCallout != prev.callout) {
+                        triggers[triggerIndex] = prev.copy(
+                            callout = updatedCallout,
+                            extraClearedCells = clearedByTrigger
+                        )
+                    }
                 }
             }
 

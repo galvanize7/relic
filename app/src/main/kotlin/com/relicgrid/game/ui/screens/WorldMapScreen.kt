@@ -125,7 +125,7 @@ fun WorldMapScreen(
                     .padding(horizontal = 14.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "${clearedCityBestScores.size} / 14 STAMPS",
+                    text = "${clearedCityBestScores.size} / ${DestinationCatalog.ALL.size} STAMPS",
                     color = Color(0xFFFFF4D6),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -192,12 +192,14 @@ fun WorldMapScreen(
             val pinHalfWidthPx = with(density) { 42.dp.roundToPx() }
             val pinCenterYAbovePx = with(density) { 40.dp.roundToPx() }
             val pinCenterYBelowPx = with(density) { 27.dp.roundToPx() }
-            val labelAboveCities = setOf("london", "berlin", "beijing")
+            val labelAboveCities = setOf("london", "berlin", "beijing", "nigeria", "antarctica")
 
             LaunchedEffect(selectedFilter, mapWidthPx, mapHeightPx, viewportWidthPx, viewportHeightPx) {
                 val (focusX, focusY) = when (selectedFilter) {
                     MapTierFilter.EUROPE -> 0.095f to 0.415f
-                    MapTierFilter.ASIA_AFRICA -> 0.305f to 0.515f
+                    MapTierFilter.AFRICA -> 0.125f to 0.655f
+                    MapTierFilter.ASIA -> 0.355f to 0.515f
+                    MapTierFilter.SOUTH -> 0.435f to 0.855f
                     MapTierFilter.AMERICA -> 0.855f to 0.455f
                 }
                 val targetX = (focusX * mapWidthPx - viewportWidthPx / 2f)
@@ -433,8 +435,13 @@ fun WorldMapScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val titleText = when {
+                        selectedCity.displayName.equals(selectedCity.country, ignoreCase = true) -> selectedCity.displayName
+                        selectedCity.id == "dr_congo" -> "DR CONGO"
+                        else -> "${selectedCity.displayName}, ${selectedCity.country.uppercase()}"
+                    }
                     Text(
-                        text = "${selectedCity.displayName}, ${selectedCity.country.uppercase()}",
+                        text = titleText,
                         color = Color(0xFFFFF4CC),
                         fontFamily = AtlasDisplayFont,
                         fontSize = 14.5.sp,

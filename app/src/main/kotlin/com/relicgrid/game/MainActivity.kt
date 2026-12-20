@@ -17,11 +17,13 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -39,6 +41,7 @@ import com.relicgrid.feedback.AndroidSoundController
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.screens.AppExitConfirmModal
 import com.relicgrid.game.ui.screens.AppScreen
+import com.relicgrid.game.ui.screens.CompanySplashScreen
 import com.relicgrid.game.ui.screens.GameScreen
 import com.relicgrid.game.ui.screens.GameViewModel
 import com.relicgrid.game.ui.screens.HomeHubScreen
@@ -72,6 +75,7 @@ class MainActivity : ComponentActivity() {
             )
             val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
             var showAppExitConfirm by remember { mutableStateOf(false) }
+            var showCompanySplash by rememberSaveable { mutableStateOf(true) }
 
             LaunchedEffect(uiState.currentScreen) {
                 if (uiState.currentScreen != AppScreen.HOME) {
@@ -133,96 +137,106 @@ class MainActivity : ComponentActivity() {
             val todayDailyBestScore = uiState.dailyBestScores[todayKey]
 
             AtlasGridTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                AnimatedContent(
-                    targetState = uiState.currentScreen,
-                    label = "screenTransition",
-                    transitionSpec = {
-                        when {
-                            targetState == AppScreen.PLAY -> {
-                                (fadeIn(tween(420, easing = FastOutSlowInEasing)) +
-                                    scaleIn(initialScale = 0.92f, animationSpec = tween(460, easing = FastOutSlowInEasing))) togetherWith
-                                    (fadeOut(tween(300)) + scaleOut(targetScale = 1.07f, animationSpec = tween(360)))
+                Crossfade(
+                    targetState = showCompanySplash,
+                    animationSpec = tween(480, easing = FastOutSlowInEasing),
+                    label = "companySplashTransition"
+                ) { inSplash ->
+                    if (inSplash) {
+                        CompanySplashScreen(onFinished = { showCompanySplash = false })
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            AnimatedContent(
+                                targetState = uiState.currentScreen,
+                                label = "screenTransition",
+                                transitionSpec = {
+                                    when {
+                                        targetState == AppScreen.PLAY -> {
+                                            (fadeIn(tween(420, easing = FastOutSlowInEasing)) +
+                                                scaleIn(initialScale = 0.92f, animationSpec = tween(460, easing = FastOutSlowInEasing))) togetherWith
+                                                (fadeOut(tween(300)) + scaleOut(targetScale = 1.07f, animationSpec = tween(360)))
+                                        }
+                                        initialState == AppScreen.PLAY -> {
+                                            (fadeIn(tween(300)) +
+                                                scaleIn(initialScale = 1.04f, animationSpec = tween(320))) togetherWith
+                                                (fadeOut(tween(260)) + scaleOut(targetScale = 0.95f, animationSpec = tween(280)))
+                                        }
+                                        else -> fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                                    }
+                                }
+                            ) { screen ->
+                                when (screen) {
+                                    AppScreen.HOME -> {
+                                        HomeHubScreen(
+                                            activeCity = uiState.gameState.destination,
+                                            hasStartedRun = uiState.hasStartedRun,
+                                            clearedCityBestScores = uiState.clearedCityBestScores,
+                                            todayDaily = todayDaily,
+                                            dailyStreak = visibleDailyStreak,
+                                            isDailyClearedToday = isDailyClearedToday,
+                                            todayDailyBestScore = todayDailyBestScore,
+                                            onContinueClick = gameViewModel::continueExpedition,
+                                            onNewExpeditionClick = gameViewModel::startNewExpedition,
+                                            onPlayDailyClick = gameViewModel::startDailyChallenge,
+                                            onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
+                                            onOpenSettings = { gameViewModel.setSettingsOpen(true) },
+                                            onSelectTab = onSelectTab
+                                        )
+                                    }
+
+                                    AppScreen.MAP -> {
+                                        WorldMapScreen(
+                                            selectedFilter = uiState.selectedMapFilter,
+                                            selectedCityId = uiState.selectedMapCityId,
+                                            unlockedCityIds = uiState.unlockedCityIds,
+                                            clearedCityBestScores = uiState.clearedCityBestScores,
+                                            onSelectFilter = gameViewModel::selectMapFilter,
+                                            onSelectCity = gameViewModel::selectMapCity,
+                                            onFlyToCity = { cityId -> gameViewModel.flyToCity(cityId) },
+                                            onSelectTab = onSelectTab
+                                        )
+                                    }
+
+                                    AppScreen.RELICS -> {
+                                        RelicCodexScreen(
+                                            equippedRelicIds = uiState.expeditionRelicIds,
+                                            onSelectTab = onSelectTab
+                                        )
+                                    }
+
+                                    AppScreen.THEMES -> {
+                                        ThemesScreen(
+                                            selectedThemeId = uiState.selectedThemeId,
+                                            onSelectTheme = gameViewModel::selectTheme,
+                                            onSelectTab = onSelectTab
+                                        )
+                                    }
+
+                                    AppScreen.PLAY -> {
+                                        GameScreen(viewModel = gameViewModel)
+                                    }
+                                }
                             }
-                            initialState == AppScreen.PLAY -> {
-                                (fadeIn(tween(300)) +
-                                    scaleIn(initialScale = 1.04f, animationSpec = tween(320))) togetherWith
-                                    (fadeOut(tween(260)) + scaleOut(targetScale = 0.95f, animationSpec = tween(280)))
+
+                            if (uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
+                                SettingsModalOverlay(
+                                    musicEnabled = uiState.musicEnabled,
+                                    soundEnabled = uiState.soundEnabled,
+                                    hapticsEnabled = uiState.hapticsEnabled,
+                                    onToggleMusic = gameViewModel::toggleMusic,
+                                    onToggleSound = gameViewModel::toggleSound,
+                                    onToggleHaptics = gameViewModel::toggleHaptics,
+                                    onClose = { gameViewModel.setSettingsOpen(false) }
+                                )
+                            } else if (uiState.currentScreen == AppScreen.HOME && showAppExitConfirm) {
+                                AppExitConfirmModal(
+                                    onStay = { showAppExitConfirm = false },
+                                    onExitApp = { finish() }
+                                )
                             }
-                            else -> fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-                        }
-                    }
-                ) { screen ->
-                    when (screen) {
-                        AppScreen.HOME -> {
-                            HomeHubScreen(
-                                activeCity = uiState.gameState.destination,
-                                hasStartedRun = uiState.hasStartedRun,
-                                clearedCityBestScores = uiState.clearedCityBestScores,
-                                todayDaily = todayDaily,
-                                dailyStreak = visibleDailyStreak,
-                                isDailyClearedToday = isDailyClearedToday,
-                                todayDailyBestScore = todayDailyBestScore,
-                                onContinueClick = gameViewModel::continueExpedition,
-                                onNewExpeditionClick = gameViewModel::startNewExpedition,
-                                onPlayDailyClick = gameViewModel::startDailyChallenge,
-                                onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
-                                onOpenSettings = { gameViewModel.setSettingsOpen(true) },
-                                onSelectTab = onSelectTab
-                            )
-                        }
-
-                        AppScreen.MAP -> {
-                            WorldMapScreen(
-                                selectedFilter = uiState.selectedMapFilter,
-                                selectedCityId = uiState.selectedMapCityId,
-                                unlockedCityIds = uiState.unlockedCityIds,
-                                clearedCityBestScores = uiState.clearedCityBestScores,
-                                onSelectFilter = gameViewModel::selectMapFilter,
-                                onSelectCity = gameViewModel::selectMapCity,
-                                onFlyToCity = { cityId -> gameViewModel.flyToCity(cityId) },
-                                onSelectTab = onSelectTab
-                            )
-                        }
-
-                        AppScreen.RELICS -> {
-                            RelicCodexScreen(
-                                equippedRelicIds = uiState.expeditionRelicIds,
-                                onSelectTab = onSelectTab
-                            )
-                        }
-
-                        AppScreen.THEMES -> {
-                            ThemesScreen(
-                                selectedThemeId = uiState.selectedThemeId,
-                                onSelectTheme = gameViewModel::selectTheme,
-                                onSelectTab = onSelectTab
-                            )
-                        }
-
-                        AppScreen.PLAY -> {
-                            GameScreen(viewModel = gameViewModel)
                         }
                     }
                 }
-
-                if (uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
-                    SettingsModalOverlay(
-                        musicEnabled = uiState.musicEnabled,
-                        soundEnabled = uiState.soundEnabled,
-                        hapticsEnabled = uiState.hapticsEnabled,
-                        onToggleMusic = gameViewModel::toggleMusic,
-                        onToggleSound = gameViewModel::toggleSound,
-                        onToggleHaptics = gameViewModel::toggleHaptics,
-                        onClose = { gameViewModel.setSettingsOpen(false) }
-                    )
-                } else if (uiState.currentScreen == AppScreen.HOME && showAppExitConfirm) {
-                    AppExitConfirmModal(
-                        onStay = { showAppExitConfirm = false },
-                        onExitApp = { finish() }
-                    )
-                }
-            }
             }
         }
     }

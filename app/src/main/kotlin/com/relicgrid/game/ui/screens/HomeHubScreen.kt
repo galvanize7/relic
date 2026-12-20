@@ -416,10 +416,11 @@ fun HomeHubScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // WORLD PASSPORT Card (Europe Easy 5-stamp gallery)
+                // WORLD PASSPORT Card
                 val passportShape = RoundedCornerShape(16.dp)
+                val totalCities = DestinationCatalog.ALL.size
                 val stampCount = clearedCityBestScores.size
-                val stampProgress = (stampCount / 14f).coerceIn(0f, 1f)
+                val stampProgress = (stampCount.toFloat() / totalCities.coerceAtLeast(1)).coerceIn(0f, 1f)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -444,7 +445,7 @@ fun HomeHubScreen(
                         )
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "$stampCount / 14 STAMPS",
+                                text = "$stampCount / $totalCities STAMPS",
                                 color = Color(0xFFF0DFBF),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,

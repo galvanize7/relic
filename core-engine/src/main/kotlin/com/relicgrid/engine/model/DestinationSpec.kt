@@ -4,6 +4,8 @@ enum class Continent(val label: String) {
     EUROPE("EUROPE"),
     ASIA("ASIA"),
     AFRICA("AFRICA"),
+    OCEANIA("OCEANIA"),
+    ANTARCTICA("ANTARCTICA"),
     AMERICA("AMERICA")
 }
 
@@ -27,6 +29,12 @@ enum class LandmarkId {
     HANOI,
     BALI,
     EGYPT,
+    NIGERIA,
+    DR_CONGO,
+    SOUTH_AFRICA,
+    MADAGASCAR,
+    ANTARCTICA,
+    SYDNEY,
     TOKYO,
     LOS_ANGELES,
     NEW_YORK
@@ -40,6 +48,7 @@ enum class ParticleStyle {
     LANTERNS,
     PETALS,
     SAND,
+    SNOWFLAKES,
     FIREWORKS
 }
 
@@ -55,6 +64,12 @@ enum class StageModifier {
     LANTERN_CHAIN,
     TIDAL_WAVE,
     PHARAOH_STONES,
+    LAGOS_RHYTHM,
+    RAINFOREST_CANOPY,
+    DIAMOND_REEF,
+    BAOBAB_GROVE,
+    GLACIER_MARCH,
+    HARBOR_SAILS,
     NEON_OVERDRIVE,
     SPOTLIGHT_PRESSURE,
     FINALE_RUSH
@@ -266,7 +281,7 @@ object DestinationCatalog {
         difficulty = DifficultyTier.MEDIUM,
         routeOrder = 11,
         mapPosition = MapPoint(0.141f, 0.502f),
-        targetScore = 48000,
+        targetScore = 44000,
         obstacleCount = 4,
         landmarkStyle = LandmarkId.EGYPT,
         particleStyle = ParticleStyle.SAND,
@@ -276,15 +291,123 @@ object DestinationCatalog {
         twistDescription = "Clear carved stones for +150 each"
     )
 
+    val NIGERIA = DestinationSpec(
+        id = "nigeria",
+        displayName = "NIGERIA",
+        country = "Nigeria",
+        continent = Continent.AFRICA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 12,
+        mapPosition = MapPoint(0.068f, 0.592f),
+        targetScore = 47000,
+        obstacleCount = 3,
+        landmarkStyle = LandmarkId.NIGERIA,
+        particleStyle = ParticleStyle.EMBERS,
+        boardModifier = StageModifier.LAGOS_RHYTHM,
+        signatureRelicId = "benin_bronze_mask",
+        twistTitle = "Lagos Rhythm",
+        twistDescription = "Every 2nd clear streak scores +180 rhythm bonus"
+    )
+
+    val DR_CONGO = DestinationSpec(
+        id = "dr_congo",
+        displayName = "DR CONGO",
+        country = "Democratic Republic of the Congo",
+        continent = Continent.AFRICA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 13,
+        mapPosition = MapPoint(0.118f, 0.648f),
+        targetScore = 50000,
+        obstacleCount = 3,
+        landmarkStyle = LandmarkId.DR_CONGO,
+        particleStyle = ParticleStyle.LEAVES,
+        boardModifier = StageModifier.RAINFOREST_CANOPY,
+        signatureRelicId = "congo_emerald_totem",
+        twistTitle = "Rainforest Canopy",
+        twistDescription = "2+ line clears score ×1.5 & clear 2 extra tiles"
+    )
+
+    val SOUTH_AFRICA = DestinationSpec(
+        id = "south_africa",
+        displayName = "SOUTH AFRICA",
+        country = "South Africa",
+        continent = Continent.AFRICA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 14,
+        mapPosition = MapPoint(0.112f, 0.778f),
+        targetScore = 53000,
+        obstacleCount = 4,
+        landmarkStyle = LandmarkId.SOUTH_AFRICA,
+        particleStyle = ParticleStyle.SPARKLES,
+        boardModifier = StageModifier.DIAMOND_REEF,
+        signatureRelicId = "kimberley_diamond",
+        twistTitle = "Diamond Reef",
+        twistDescription = "Clearing center rows/columns (3–6) scores ×1.5"
+    )
+
+    val MADAGASCAR = DestinationSpec(
+        id = "madagascar",
+        displayName = "MADAGASCAR",
+        country = "Madagascar",
+        continent = Continent.AFRICA,
+        difficulty = DifficultyTier.MEDIUM,
+        routeOrder = 15,
+        mapPosition = MapPoint(0.184f, 0.728f),
+        targetScore = 56000,
+        obstacleCount = 4,
+        landmarkStyle = LandmarkId.MADAGASCAR,
+        particleStyle = ParticleStyle.LEAVES,
+        boardModifier = StageModifier.BAOBAB_GROVE,
+        signatureRelicId = "baobab_heartwood",
+        twistTitle = "Baobab Grove",
+        twistDescription = "Vertical column clears award +140 & streak boost"
+    )
+
+    val ANTARCTICA = DestinationSpec(
+        id = "antarctica",
+        displayName = "ANTARCTICA",
+        country = "Antarctica",
+        continent = Continent.ANTARCTICA,
+        difficulty = DifficultyTier.HARD,
+        routeOrder = 16,
+        mapPosition = MapPoint(0.365f, 0.925f),
+        targetScore = 60000,
+        obstacleCount = 4,
+        landmarkStyle = LandmarkId.ANTARCTICA,
+        particleStyle = ParticleStyle.SNOWFLAKES,
+        boardModifier = StageModifier.GLACIER_MARCH,
+        signatureRelicId = "aurora_penguin_charm",
+        twistTitle = "Glacier March",
+        twistDescription = "Penguin blocks! 2+ line clears slide away 2 tiles for +160"
+    )
+
+    val SYDNEY = DestinationSpec(
+        id = "sydney",
+        displayName = "SYDNEY",
+        country = "Australia",
+        continent = Continent.OCEANIA,
+        difficulty = DifficultyTier.HARD,
+        routeOrder = 17,
+        mapPosition = MapPoint(0.504f, 0.785f),
+        targetScore = 64000,
+        obstacleCount = 4,
+        landmarkStyle = LandmarkId.SYDNEY,
+        particleStyle = ParticleStyle.SPARKLES,
+        boardModifier = StageModifier.HARBOR_SAILS,
+        signatureRelicId = "harbor_sail_opal",
+        twistTitle = "Harbor Sails",
+        twistDescription = "Row + column clears catch ×1.75 Harbor Wind"
+    )
+
     val TOKYO = DestinationSpec(
         id = "tokyo",
         displayName = "TOKYO",
         country = "Japan",
         continent = Continent.ASIA,
         difficulty = DifficultyTier.MEDIUM,
-        routeOrder = 12,
+        routeOrder = 18,
         mapPosition = MapPoint(0.468f, 0.464f),
-        targetScore = 56000,
+        targetScore = 68000,
         obstacleCount = 4,
         landmarkStyle = LandmarkId.TOKYO,
         particleStyle = ParticleStyle.PETALS,
@@ -300,9 +423,9 @@ object DestinationCatalog {
         country = "United States",
         continent = Continent.AMERICA,
         difficulty = DifficultyTier.HARD,
-        routeOrder = 13,
+        routeOrder = 19,
         mapPosition = MapPoint(0.779f, 0.468f),
-        targetScore = 66000,
+        targetScore = 72000,
         obstacleCount = 5,
         landmarkStyle = LandmarkId.LOS_ANGELES,
         particleStyle = ParticleStyle.SPARKLES,
@@ -318,7 +441,7 @@ object DestinationCatalog {
         country = "United States",
         continent = Continent.AMERICA,
         difficulty = DifficultyTier.HARD,
-        routeOrder = 14,
+        routeOrder = 20,
         mapPosition = MapPoint(0.916f, 0.442f),
         targetScore = 78000,
         obstacleCount = 6,
@@ -342,6 +465,12 @@ object DestinationCatalog {
         HANOI,
         BALI,
         EGYPT,
+        NIGERIA,
+        DR_CONGO,
+        SOUTH_AFRICA,
+        MADAGASCAR,
+        ANTARCTICA,
+        SYDNEY,
         TOKYO,
         LOS_ANGELES,
         NEW_YORK
