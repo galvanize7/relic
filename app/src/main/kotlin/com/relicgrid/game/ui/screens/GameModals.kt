@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.relicgrid.game.ui.icons.AutoAwesome
 import com.relicgrid.game.ui.icons.GridView
+import com.relicgrid.game.ui.icons.LocalFireDepartment
 import com.relicgrid.game.ui.icons.RotateRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -321,13 +322,32 @@ internal fun CityBriefingCard(
     obstacleCount: Int,
     equippedRelicIds: List<String>,
     theme: CityVisualTheme,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    dailyDateLabel: String? = null
 ) {
     OrnateCard(theme = theme) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            if (!dailyDateLabel.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x33FFE08A))
+                        .border(1.dp, Color(0xCCFFE08A), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "DAILY SEED · $dailyDateLabel",
+                        color = Color(0xFFFFEFA8),
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.3.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 text = cityName,
                 color = theme.goldText,
@@ -501,12 +521,24 @@ internal fun CityBriefingCard(
                     )
                     BriefingRuleRow(Icons.Rounded.RotateRight, "Tap a piece in the tray to rotate 90°", theme)
                     BriefingRuleRow(Icons.Rounded.GridView, "Drag pieces onto the 8×8 grid to clear rows & columns", theme)
-                    BriefingRuleRow(Icons.Rounded.AutoAwesome, "Hit the goal score to clear the city & draft a Relic", theme)
+                    BriefingRuleRow(
+                        Icons.Rounded.AutoAwesome,
+                        if (dailyDateLabel != null) {
+                            "Hit the goal score to clear today's Daily Seed & grow your streak"
+                        } else {
+                            "Hit the goal score to clear the city & draft a Relic"
+                        },
+                        theme
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            GoldenActionButton(text = "PLAY $cityName", onClick = onPlay, theme = theme)
+            GoldenActionButton(
+                text = if (dailyDateLabel != null) "PLAY DAILY SEED" else "PLAY $cityName",
+                onClick = onPlay,
+                theme = theme
+            )
         }
     }
 }
@@ -668,7 +700,8 @@ internal fun ExitToMenuConfirmCard(
     cityName: String,
     theme: CityVisualTheme,
     onKeepPlaying: () -> Unit,
-    onExitToMenu: () -> Unit
+    onExitToMenu: () -> Unit,
+    isDailyMode: Boolean = false
 ) {
     OrnateCard(theme = theme) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -682,7 +715,11 @@ internal fun ExitToMenuConfirmCard(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Return to the Main Menu?\nYour progress in $cityName is automatically saved.",
+                text = if (isDailyMode) {
+                    "Return to the Main Menu?\nYour Expedition progress is safely preserved."
+                } else {
+                    "Return to the Main Menu?\nYour progress in $cityName is automatically saved."
+                },
                 color = theme.warmCream,
                 fontSize = 13.5.sp,
                 lineHeight = 19.sp,
@@ -782,6 +819,93 @@ internal fun SettingsCard(
             }
             Spacer(modifier = Modifier.height(18.dp))
             GoldenActionButton(text = "DONE", onClick = onClose, theme = theme)
+        }
+    }
+}
+
+@Composable
+internal fun DailyClearedCard(
+    displayDate: String,
+    cityName: String,
+    score: Int,
+    dailyStreak: Int,
+    theme: CityVisualTheme,
+    onReplayDaily: () -> Unit,
+    onMainMenu: () -> Unit
+) {
+    OrnateCard(theme = theme) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0x33FFE08A))
+                    .border(1.dp, Color(0xCCFFE08A), RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "DAILY SEED · $displayDate",
+                    color = Color(0xFFFFEFA8),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.3.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "DAILY CLEARED!",
+                color = theme.goldText,
+                fontFamily = AtlasDisplayFont,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.8.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = cityName,
+                color = theme.warmCream,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = String.format(Locale.US, "%,d PTS", score),
+                color = theme.previewCore,
+                fontFamily = AtlasDisplayFont,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            if (dailyStreak > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF9838), Color(0xFFD94A1E))))
+                        .border(1.2.dp, Color(0xFFFFF0B8), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = Color(0xFFFFF6CC),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (dailyStreak == 1) "1 DAY STREAK" else "$dailyStreak DAY STREAK",
+                        color = Color.White,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.1.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            GoldenActionButton(text = "MAIN MENU", onClick = onMainMenu, theme = theme)
+            Spacer(modifier = Modifier.height(10.dp))
+            GoldenActionButton(text = "REPLAY TODAY'S SEED", onClick = onReplayDaily, secondary = true, theme = theme)
         }
     }
 }

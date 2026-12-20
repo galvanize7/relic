@@ -43,12 +43,3 @@ class SeededRandom(seed: Long) {
         }
     }
 }
-
-object DailySeed {
-    fun forDate(year: Int, month: Int, day: Int): Long {
-        require(month in 1..12) { "Invalid month: $month" }
-        require(day in 1..31) { "Invalid day: $day" }
-        val compact = year.toLong() * 10_000L + month.toLong() * 100L + day.toLong()
-        return compact * 0x9E3779B97F4A7C15UL.toLong()
-    }
-}

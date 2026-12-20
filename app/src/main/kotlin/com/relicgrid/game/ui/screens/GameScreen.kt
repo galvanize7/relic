@@ -42,7 +42,7 @@ import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.CityHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.PlayableBoardAndTray
-import com.relicgrid.game.ui.theme.CityThemes
+import com.relicgrid.game.ui.theme.StandaloneThemes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 fun GameScreen(viewModel: GameViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.gameState
-    val theme = CityThemes.themeFor(game.destination.id)
+    val theme = StandaloneThemes.resolve(game.destination.id, uiState.selectedThemeId)
     var inspectedRelicId by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -122,6 +122,7 @@ fun GameScreen(viewModel: GameViewModel) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             colorFilter = brightenFilter,
+            alpha = theme.backdropAlpha,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -184,7 +185,12 @@ fun GameScreen(viewModel: GameViewModel) {
                             alpha = headerAnim.value
                             translationY = (1f - headerAnim.value) * -20.dp.toPx()
                         },
-                    theme = theme
+                    theme = theme,
+                    subtitle = if (uiState.isDailyMode) {
+                        "DAILY SEED · ${uiState.activeDailySpec?.displayDate ?: ""}"
+                    } else {
+                        null
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -255,18 +261,32 @@ fun GameScreen(viewModel: GameViewModel) {
         // Overlays
         when {
             game.status == GameStatus.CITY_CLEARED && showCityClearedModal -> {
-                val offer = uiState.activeDraftOffer
-                if (offer != null) {
-                    RelicDraftModal(
-                        offer = offer,
-                        equippedRelicIds = uiState.expeditionRelicIds,
-                        pendingReplaceRelicId = uiState.pendingReplaceRelicId,
-                        onPickRelic = viewModel::pickDraftRelic,
-                        onConfirmReplaceSlot = viewModel::confirmReplaceSlot,
-                        onCancelReplace = viewModel::cancelReplaceSlot,
-                        onReroll = viewModel::rerollDraft,
-                        onSkip = viewModel::skipDraft
-                    )
+                if (uiState.isDailyMode) {
+                    OrnateModalOverlay(onDismiss = {}) {
+                        DailyClearedCard(
+                            displayDate = uiState.activeDailySpec?.displayDate ?: "",
+                            cityName = game.destination.displayName,
+                            score = game.score,
+                            dailyStreak = uiState.dailyStreak,
+                            theme = theme,
+                            onReplayDaily = viewModel::restartCity,
+                            onMainMenu = viewModel::confirmExitToHome
+                        )
+                    }
+                } else {
+                    val offer = uiState.activeDraftOffer
+                    if (offer != null) {
+                        RelicDraftModal(
+                            offer = offer,
+                            equippedRelicIds = uiState.expeditionRelicIds,
+                            pendingReplaceRelicId = uiState.pendingReplaceRelicId,
+                            onPickRelic = viewModel::pickDraftRelic,
+                            onConfirmReplaceSlot = viewModel::confirmReplaceSlot,
+                            onCancelReplace = viewModel::cancelReplaceSlot,
+                            onReroll = viewModel::rerollDraft,
+                            onSkip = viewModel::skipDraft
+                        )
+                    }
                 }
             }
             game.status == GameStatus.OUT_OF_MOVES -> {
@@ -305,7 +325,8 @@ fun GameScreen(viewModel: GameViewModel) {
                         obstacleCount = game.destination.obstacleCount,
                         equippedRelicIds = game.equippedRelicIds,
                         theme = theme,
-                        onPlay = viewModel::dismissCityBriefing
+                        onPlay = viewModel::dismissCityBriefing,
+                        dailyDateLabel = if (uiState.isDailyMode) uiState.activeDailySpec?.displayDate else null
                     )
                 }
             }
@@ -315,7 +336,8 @@ fun GameScreen(viewModel: GameViewModel) {
                         cityName = game.destination.displayName,
                         theme = theme,
                         onKeepPlaying = { viewModel.setExitConfirmOpen(false) },
-                        onExitToMenu = viewModel::confirmExitToHome
+                        onExitToMenu = viewModel::confirmExitToHome,
+                        isDailyMode = uiState.isDailyMode
                     )
                 }
             }

@@ -15,10 +15,13 @@ import com.relicgrid.engine.model.GameState
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicTriggerEvent
+import com.relicgrid.engine.seed.DailyChallengeSpec
+import com.relicgrid.engine.seed.DailySeed
 import com.relicgrid.engine.seed.SeededRandom
 import com.relicgrid.feedback.HapticsController
 import com.relicgrid.feedback.MusicController
 import com.relicgrid.feedback.SoundController
+import com.relicgrid.game.ui.theme.StandaloneThemes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +30,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 
-enum class AppScreen { HOME, MAP, RELICS, PLAY }
+enum class AppScreen { HOME, MAP, RELICS, THEMES, PLAY }
 
 enum class MapTierFilter(val label: String) {
     EUROPE("EUROPE"),
@@ -57,7 +60,14 @@ data class GameUiState(
     val selectedMapCityId: String = DestinationCatalog.LONDON.id,
     val selectedMapFilter: MapTierFilter = MapTierFilter.EUROPE,
     val activeDraftOffer: RelicDraftOffer? = null,
-    val pendingReplaceRelicId: String? = null
+    val pendingReplaceRelicId: String? = null,
+    val selectedThemeId: String = StandaloneThemes.EXPEDITION_ID,
+    val dailyStreak: Int = 0,
+    val lastDailyClearedDateKey: Int = 0,
+    val dailyBestScores: Map<Int, Int> = emptyMap(),
+    val isDailyMode: Boolean = false,
+    val activeDailySpec: DailyChallengeSpec? = null,
+    val savedExpeditionGameState: GameState? = null
 )
 
 class GameViewModel(
@@ -109,6 +119,10 @@ class GameViewModel(
                         musicEnabled = saved.musicEnabled,
                         soundEnabled = saved.soundEnabled,
                         hapticsEnabled = saved.hapticsEnabled,
+                        selectedThemeId = saved.selectedThemeId,
+                        dailyStreak = saved.dailyStreak,
+                        lastDailyClearedDateKey = saved.lastDailyClearedDateKey,
+                        dailyBestScores = saved.dailyBestScores,
                         selectedMapCityId = saved.gameState.destination.id,
                         selectedMapFilter = activeFilter
                     )
@@ -118,7 +132,7 @@ class GameViewModel(
     }
 
     private fun GameUiState.toSaveData(): ExpeditionSaveData = ExpeditionSaveData(
-        gameState = gameState,
+        gameState = if (isDailyMode && savedExpeditionGameState != null) savedExpeditionGameState else gameState,
         hasStartedRun = hasStartedRun,
         unlockedCityIds = unlockedCityIds,
         clearedCityBestScores = clearedCityBestScores,
@@ -126,7 +140,11 @@ class GameViewModel(
         activeDraftOffer = activeDraftOffer,
         soundEnabled = soundEnabled,
         hapticsEnabled = hapticsEnabled,
-        musicEnabled = musicEnabled
+        musicEnabled = musicEnabled,
+        selectedThemeId = selectedThemeId,
+        dailyStreak = dailyStreak,
+        lastDailyClearedDateKey = lastDailyClearedDateKey,
+        dailyBestScores = dailyBestScores
     )
 
     private fun updateAndPersist(transform: (GameUiState) -> GameUiState) {
@@ -135,11 +153,56 @@ class GameViewModel(
         repository.save(updated.toSaveData())
     }
 
+    fun selectTheme(themeId: String) {
+        sound?.onPiecePickup()
+        updateAndPersist { it.copy(selectedThemeId = themeId) }
+    }
+
+    fun startDailyChallenge() {
+        val current = _uiState.value
+        val today = DailySeed.challengeForDate(DailySeed.todayDateKey())
+        val stashedExpedition = if (current.isDailyMode) current.savedExpeditionGameState else current.gameState
+        val fresh = engine.newGame(
+            destination = today.destination,
+            seed = today.seed,
+            initialRelics = today.loadoutRelicIds
+        )
+        sound?.onPiecePickup()
+        music?.setLocation(today.destination.id, inGameplay = true)
+        _uiState.update {
+            it.copy(
+                gameState = fresh,
+                preview = null,
+                isPaused = false,
+                isSettingsOpen = false,
+                isExitConfirmOpen = false,
+                showCityBriefing = true,
+                lastPopupText = null,
+                lastSecondaryCallout = null,
+                lastRelicTriggers = emptyList(),
+                pendingReplaceRelicId = null,
+                isDailyMode = true,
+                activeDailySpec = today,
+                savedExpeditionGameState = stashedExpedition,
+                currentScreen = AppScreen.PLAY
+            )
+        }
+    }
+
     fun navigateTo(screen: AppScreen) {
         val locationId = if (screen == AppScreen.PLAY) _uiState.value.gameState.destination.id else "menu"
         music?.setLocation(locationId, inGameplay = screen == AppScreen.PLAY)
-        _uiState.update {
-            it.copy(
+        _uiState.update { state ->
+            val exitingDaily = screen != AppScreen.PLAY && state.isDailyMode
+            state.copy(
+                gameState = if (exitingDaily && state.savedExpeditionGameState != null) {
+                    state.savedExpeditionGameState
+                } else {
+                    state.gameState
+                },
+                isDailyMode = if (exitingDaily) false else state.isDailyMode,
+                activeDailySpec = if (exitingDaily) null else state.activeDailySpec,
+                savedExpeditionGameState = if (exitingDaily) null else state.savedExpeditionGameState,
                 currentScreen = screen,
                 isPaused = false,
                 isSettingsOpen = false,
@@ -174,6 +237,9 @@ class GameViewModel(
                 hasStartedRun = true,
                 activeDraftOffer = null,
                 pendingReplaceRelicId = null,
+                isDailyMode = false,
+                activeDailySpec = null,
+                savedExpeditionGameState = null,
                 selectedMapCityId = DestinationCatalog.LONDON.id,
                 selectedMapFilter = MapTierFilter.EUROPE,
                 currentScreen = AppScreen.PLAY
@@ -256,8 +322,15 @@ class GameViewModel(
                 lastRelicTriggers = emptyList(),
                 activeDraftOffer = null,
                 pendingReplaceRelicId = null,
+                isDailyMode = false,
+                activeDailySpec = null,
+                savedExpeditionGameState = null,
                 selectedMapCityId = dest.id,
-                selectedMapFilter = MapTierFilter.EUROPE,
+                selectedMapFilter = when (dest.continent) {
+                    Continent.EUROPE -> MapTierFilter.EUROPE
+                    Continent.ASIA, Continent.AFRICA -> MapTierFilter.ASIA_AFRICA
+                    Continent.AMERICA -> MapTierFilter.AMERICA
+                },
                 hasStartedRun = true,
                 currentScreen = AppScreen.PLAY
             )
@@ -327,23 +400,39 @@ class GameViewModel(
         val nextUnlocked = current.unlockedCityIds.toMutableSet()
         val nextBestScores = current.clearedCityBestScores.toMutableMap()
         var nextDraftOffer = current.activeDraftOffer
+        var nextDailyStreak = current.dailyStreak
+        var nextDailyLastDate = current.lastDailyClearedDateKey
+        val nextDailyScores = current.dailyBestScores.toMutableMap()
 
         if (event?.cityCleared == true) {
-            val cityId = result.state.destination.id
-            val prevBest = nextBestScores[cityId] ?: 0
-            nextBestScores[cityId] = maxOf(prevBest, result.state.score)
-            val nextCity = DestinationCatalog.nextAfter(cityId)
-            if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
-                nextUnlocked.add(nextCity.id)
+            if (current.isDailyMode) {
+                val todayKey = current.activeDailySpec?.dateKey ?: DailySeed.todayDateKey()
+                val (updatedDate, updatedStreak) = DailySeed.updateDailyStreak(
+                    lastClearedDateKey = current.lastDailyClearedDateKey,
+                    currentStreak = current.dailyStreak,
+                    clearedDateKey = todayKey
+                )
+                nextDailyLastDate = updatedDate
+                nextDailyStreak = updatedStreak
+                val prevDailyBest = nextDailyScores[todayKey] ?: 0
+                nextDailyScores[todayKey] = maxOf(prevDailyBest, result.state.score)
+            } else {
+                val cityId = result.state.destination.id
+                val prevBest = nextBestScores[cityId] ?: 0
+                nextBestScores[cityId] = maxOf(prevBest, result.state.score)
+                val nextCity = DestinationCatalog.nextAfter(cityId)
+                if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
+                    nextUnlocked.add(nextCity.id)
+                }
+                nextDraftOffer = draftEngine.createOffer(
+                    clearedCity = result.state.destination,
+                    equippedRelicIds = current.expeditionRelicIds,
+                    rng = SeededRandom(result.state.rngState)
+                )
             }
-            nextDraftOffer = draftEngine.createOffer(
-                clearedCity = result.state.destination,
-                equippedRelicIds = current.expeditionRelicIds,
-                rng = SeededRandom(result.state.rngState)
-            )
         }
 
-        updateAndPersist {
+        val applyState: (GameUiState) -> GameUiState = {
             it.copy(
                 gameState = result.state,
                 preview = null,
@@ -353,8 +442,16 @@ class GameViewModel(
                 lastPopupId = popupCounter.incrementAndGet(),
                 unlockedCityIds = nextUnlocked,
                 clearedCityBestScores = nextBestScores,
-                activeDraftOffer = nextDraftOffer
+                activeDraftOffer = nextDraftOffer,
+                dailyStreak = nextDailyStreak,
+                lastDailyClearedDateKey = nextDailyLastDate,
+                dailyBestScores = nextDailyScores
             )
+        }
+        if (!current.isDailyMode || event?.cityCleared == true) {
+            updateAndPersist(applyState)
+        } else {
+            _uiState.update(applyState)
         }
     }
 
@@ -483,6 +580,27 @@ class GameViewModel(
 
     fun restartCity() {
         val current = _uiState.value
+        val dailySpec = current.activeDailySpec
+        if (current.isDailyMode && dailySpec != null) {
+            val fresh = engine.newGame(
+                destination = dailySpec.destination,
+                seed = dailySpec.seed,
+                initialRelics = dailySpec.loadoutRelicIds
+            )
+            _uiState.update {
+                it.copy(
+                    gameState = fresh,
+                    preview = null,
+                    isPaused = false,
+                    isSettingsOpen = false,
+                    showCityBriefing = true,
+                    lastPopupText = null,
+                    lastSecondaryCallout = null,
+                    lastRelicTriggers = emptyList()
+                )
+            }
+            return
+        }
         runCounter += 1L
         val fresh = engine.newGame(
             destination = current.gameState.destination,
@@ -528,8 +646,16 @@ class GameViewModel(
 
     fun confirmExitToHome() {
         music?.setLocation("menu", inGameplay = false)
-        _uiState.update {
-            it.copy(
+        _uiState.update { state ->
+            state.copy(
+                gameState = if (state.isDailyMode && state.savedExpeditionGameState != null) {
+                    state.savedExpeditionGameState
+                } else {
+                    state.gameState
+                },
+                isDailyMode = false,
+                activeDailySpec = null,
+                savedExpeditionGameState = null,
                 currentScreen = AppScreen.HOME,
                 isPaused = false,
                 isSettingsOpen = false,

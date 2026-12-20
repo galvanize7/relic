@@ -29,6 +29,10 @@ object ExpeditionSaveCodec {
     private const val KEY_SOUND = "sound"
     private const val KEY_HAPTICS = "haptics"
     private const val KEY_MUSIC = "music"
+    private const val KEY_THEME_ID = "themeId"
+    private const val KEY_DAILY_STREAK = "dailyStreak"
+    private const val KEY_DAILY_LAST_DATE = "dailyLastDate"
+    private const val KEY_DAILY_SCORES = "dailyScores"
 
     private const val KEY_DEST_ID = "destId"
     private const val KEY_BOARD = "board"
@@ -79,6 +83,10 @@ object ExpeditionSaveCodec {
         root.put(KEY_SOUND, data.soundEnabled)
         root.put(KEY_HAPTICS, data.hapticsEnabled)
         root.put(KEY_MUSIC, data.musicEnabled)
+        root.put(KEY_THEME_ID, data.selectedThemeId)
+        root.put(KEY_DAILY_STREAK, data.dailyStreak)
+        root.put(KEY_DAILY_LAST_DATE, data.lastDailyClearedDateKey)
+        root.put(KEY_DAILY_SCORES, encodeDailyScores(data.dailyBestScores))
         return root.toString()
     }
 
@@ -108,7 +116,11 @@ object ExpeditionSaveCodec {
             activeDraftOffer = draftOffer,
             soundEnabled = root.optBoolean(KEY_SOUND, true),
             hapticsEnabled = root.optBoolean(KEY_HAPTICS, true),
-            musicEnabled = root.optBoolean(KEY_MUSIC, true)
+            musicEnabled = root.optBoolean(KEY_MUSIC, true),
+            selectedThemeId = root.optString(KEY_THEME_ID, "expedition").ifBlank { "expedition" },
+            dailyStreak = root.optInt(KEY_DAILY_STREAK, 0).coerceAtLeast(0),
+            lastDailyClearedDateKey = root.optInt(KEY_DAILY_LAST_DATE, 0).coerceAtLeast(0),
+            dailyBestScores = decodeDailyScores(root.optJSONArray(KEY_DAILY_SCORES))
         )
     }.getOrNull()
 
@@ -404,5 +416,31 @@ object ExpeditionSaveCodec {
             }
         }
         return list
+    }
+
+    private fun encodeDailyScores(scores: Map<Int, Int>): JSONArray {
+        val arr = JSONArray()
+        for ((dateKey, score) in scores) {
+            arr.put(
+                JSONObject()
+                    .put(KEY_ENTRY_ID, dateKey)
+                    .put(KEY_ENTRY_SCORE, score)
+            )
+        }
+        return arr
+    }
+
+    private fun decodeDailyScores(arr: JSONArray?): Map<Int, Int> {
+        if (arr == null) return emptyMap()
+        val result = linkedMapOf<Int, Int>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val dateKey = obj.optInt(KEY_ENTRY_ID, 0)
+            val score = obj.optInt(KEY_ENTRY_SCORE, -1)
+            if (dateKey >= 20000101 && score >= 0) {
+                result[dateKey] = score
+            }
+        }
+        return result
     }
 }

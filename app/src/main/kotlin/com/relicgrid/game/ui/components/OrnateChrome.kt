@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import com.relicgrid.game.ui.icons.AutoAwesome
 import com.relicgrid.game.ui.icons.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
+import com.relicgrid.game.ui.icons.Palette
 import com.relicgrid.game.ui.icons.Pause
 import com.relicgrid.game.ui.icons.Public
 import androidx.compose.material.icons.rounded.Settings
@@ -75,7 +76,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.sin
 
-enum class BottomNavTab { HOME, MAP, RELICS }
+enum class BottomNavTab { HOME, MAP, RELICS, THEMES }
 
 /**
  * Ornate city header plaque matching docs/mockups/03_gameplay_london.jpg.
@@ -90,7 +91,8 @@ fun CityHeaderPlaque(
     onPauseClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    theme: CityVisualTheme = CityThemes.LONDON
+    theme: CityVisualTheme = CityThemes.LONDON,
+    subtitle: String? = null
 ) {
     val progress = (score.toFloat() / targetScore.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
@@ -196,8 +198,9 @@ fun CityHeaderPlaque(
                             color = theme.goldText,
                             fontFamily = AtlasDisplayFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 23.sp,
-                            letterSpacing = 2.6.sp,
+                            fontSize = if (cityName.length > 10) 19.sp else 23.sp,
+                            letterSpacing = if (cityName.length > 10) 1.8.sp else 2.6.sp,
+                            maxLines = 1,
                             modifier = Modifier.padding(horizontal = 10.dp)
                         )
                         Box(
@@ -209,6 +212,17 @@ fun CityHeaderPlaque(
                                         listOf(theme.brassLight, Color.Transparent)
                                     )
                                 )
+                        )
+                    }
+                    if (!subtitle.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            color = theme.brassLight,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.4.sp,
+                            maxLines = 1
                         )
                     }
                 }
@@ -661,7 +675,8 @@ fun OrnateBottomNavBar(
     val items = listOf(
         Triple(BottomNavTab.HOME, "HOME", Icons.Rounded.Home),
         Triple(BottomNavTab.MAP, "MAP", Icons.Rounded.Public),
-        Triple(BottomNavTab.RELICS, "RELICS", Icons.Rounded.AutoAwesome)
+        Triple(BottomNavTab.RELICS, "RELICS", Icons.Rounded.AutoAwesome),
+        Triple(BottomNavTab.THEMES, "THEMES", Icons.Rounded.Palette)
     )
 
     Box(

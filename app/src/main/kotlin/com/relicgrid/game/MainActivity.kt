@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.relicgrid.data.DataStoreExpeditionRepository
+import com.relicgrid.engine.seed.DailySeed
 import com.relicgrid.feedback.AndroidHapticsController
 import com.relicgrid.feedback.AndroidMusicController
 import com.relicgrid.feedback.AndroidSoundController
@@ -43,6 +44,7 @@ import com.relicgrid.game.ui.screens.GameViewModel
 import com.relicgrid.game.ui.screens.HomeHubScreen
 import com.relicgrid.game.ui.screens.RelicCodexScreen
 import com.relicgrid.game.ui.screens.SettingsModalOverlay
+import com.relicgrid.game.ui.screens.ThemesScreen
 import com.relicgrid.game.ui.screens.WorldMapScreen
 import com.relicgrid.game.ui.theme.AtlasGridTheme
 
@@ -103,7 +105,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             BackHandler(
-                enabled = uiState.currentScreen == AppScreen.MAP || uiState.currentScreen == AppScreen.RELICS
+                enabled = uiState.currentScreen == AppScreen.MAP ||
+                    uiState.currentScreen == AppScreen.RELICS ||
+                    uiState.currentScreen == AppScreen.THEMES
             ) {
                 gameViewModel.navigateTo(AppScreen.HOME)
             }
@@ -114,8 +118,19 @@ class MainActivity : ComponentActivity() {
                     BottomNavTab.HOME -> gameViewModel.navigateTo(AppScreen.HOME)
                     BottomNavTab.MAP -> gameViewModel.navigateTo(AppScreen.MAP)
                     BottomNavTab.RELICS -> gameViewModel.navigateTo(AppScreen.RELICS)
+                    BottomNavTab.THEMES -> gameViewModel.navigateTo(AppScreen.THEMES)
                 }
             }
+
+            val todayKey = DailySeed.todayDateKey()
+            val todayDaily = remember(todayKey) { DailySeed.challengeForDate(todayKey) }
+            val visibleDailyStreak = DailySeed.effectiveStreak(
+                lastClearedDateKey = uiState.lastDailyClearedDateKey,
+                storedStreak = uiState.dailyStreak,
+                todayDateKey = todayKey
+            )
+            val isDailyClearedToday = uiState.lastDailyClearedDateKey == todayKey
+            val todayDailyBestScore = uiState.dailyBestScores[todayKey]
 
             AtlasGridTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -144,8 +159,13 @@ class MainActivity : ComponentActivity() {
                                 activeCity = uiState.gameState.destination,
                                 hasStartedRun = uiState.hasStartedRun,
                                 clearedCityBestScores = uiState.clearedCityBestScores,
+                                todayDaily = todayDaily,
+                                dailyStreak = visibleDailyStreak,
+                                isDailyClearedToday = isDailyClearedToday,
+                                todayDailyBestScore = todayDailyBestScore,
                                 onContinueClick = gameViewModel::continueExpedition,
                                 onNewExpeditionClick = gameViewModel::startNewExpedition,
+                                onPlayDailyClick = gameViewModel::startDailyChallenge,
                                 onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
                                 onOpenSettings = { gameViewModel.setSettingsOpen(true) },
                                 onSelectTab = onSelectTab
@@ -168,6 +188,14 @@ class MainActivity : ComponentActivity() {
                         AppScreen.RELICS -> {
                             RelicCodexScreen(
                                 equippedRelicIds = uiState.expeditionRelicIds,
+                                onSelectTab = onSelectTab
+                            )
+                        }
+
+                        AppScreen.THEMES -> {
+                            ThemesScreen(
+                                selectedThemeId = uiState.selectedThemeId,
+                                onSelectTheme = gameViewModel::selectTheme,
                                 onSelectTab = onSelectTab
                             )
                         }

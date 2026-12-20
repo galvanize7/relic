@@ -71,7 +71,8 @@ data class CityVisualTheme(
     val progressStart: Color = Color(0xFFE09A34),
     val progressMid: Color = Color(0xFFFFD56B),
     val progressEnd: Color = Color(0xFFFFF2B8),
-    val backdropTintTop: Color = Color(0x181F2D52)
+    val backdropTintTop: Color = Color(0x181F2D52),
+    val backdropAlpha: Float = 1f
 ) {
     fun styleFor(color: BlockColor): GemBlockStyle = when (color) {
         BlockColor.CRIMSON -> crimson
