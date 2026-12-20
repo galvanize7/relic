@@ -36,6 +36,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.relicgrid.data.DataStoreExpeditionRepository
 import com.relicgrid.engine.seed.DailySeed
+import com.relicgrid.engine.seed.DailyShareFormatter
+import com.relicgrid.engine.seed.DailyShareLabels
 import com.relicgrid.feedback.AndroidHapticsController
 import com.relicgrid.feedback.AndroidMusicController
 import com.relicgrid.feedback.AndroidSoundController
@@ -52,8 +54,10 @@ import com.relicgrid.game.ui.screens.GameViewModel
 import com.relicgrid.game.ui.screens.HomeHubScreen
 import com.relicgrid.game.ui.screens.RelicCodexScreen
 import com.relicgrid.game.ui.screens.SettingsModalOverlay
+import com.relicgrid.game.ui.screens.StatsAchievementsModalOverlay
 import com.relicgrid.game.ui.screens.ThemesScreen
 import com.relicgrid.game.ui.screens.WorldMapScreen
+import com.relicgrid.game.ui.screens.shareDailySeedResult
 import com.relicgrid.game.ui.theme.AtlasGridTheme
 
 class MainActivity : ComponentActivity() {
@@ -114,6 +118,7 @@ class MainActivity : ComponentActivity() {
 
             BackHandler(enabled = uiState.currentScreen == AppScreen.HOME) {
                 when {
+                    uiState.isStatsOpen -> gameViewModel.setStatsOpen(false)
                     uiState.isSettingsOpen -> gameViewModel.setSettingsOpen(false)
                     showAppExitConfirm -> showAppExitConfirm = false
                     else -> showAppExitConfirm = true
@@ -198,6 +203,30 @@ class MainActivity : ComponentActivity() {
                                             onContinueClick = gameViewModel::continueExpedition,
                                             onNewExpeditionClick = gameViewModel::startNewExpedition,
                                             onPlayDailyClick = gameViewModel::startDailyChallenge,
+                                            onShareDailyClick = {
+                                                val best = todayDailyBestScore ?: todayDaily.targetScore
+                                                val text = DailyShareFormatter.formatShareText(
+                                                    displayDate = todayDaily.displayDate,
+                                                    cityName = localizedStrings.cityName(todayDaily.destination.id),
+                                                    score = best,
+                                                    movesCount = 0,
+                                                    bestStreak = 0,
+                                                    dailyStreak = visibleDailyStreak,
+                                                    labels = DailyShareLabels(
+                                                        dailySeedLabel = localizedStrings.dailySeed,
+                                                        pointsSuffix = localizedStrings.pointsSuffix,
+                                                        movesLabel = localizedStrings.shareMovesLabel,
+                                                        bestStreakLabel = localizedStrings.shareBestLabel,
+                                                        dayStreakSuffix = localizedStrings.shareDayStreakSuffix
+                                                    )
+                                                )
+                                                shareDailySeedResult(
+                                                    this@MainActivity,
+                                                    text,
+                                                    localizedStrings.shareChooserTitle
+                                                )
+                                            },
+                                            onOpenStats = { gameViewModel.setStatsOpen(true) },
                                             onOpenMap = { gameViewModel.navigateTo(AppScreen.MAP) },
                                             onOpenSettings = { gameViewModel.setSettingsOpen(true) },
                                             onSelectTab = onSelectTab
@@ -238,16 +267,28 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
-                            if (uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
+                            if (uiState.currentScreen == AppScreen.HOME && uiState.isStatsOpen) {
+                                StatsAchievementsModalOverlay(
+                                    stats = uiState.stats,
+                                    clearedCityIds = uiState.clearedCityBestScores.keys,
+                                    currentDailyStreak = visibleDailyStreak,
+                                    onClose = { gameViewModel.setStatsOpen(false) }
+                                )
+                            } else if (uiState.currentScreen == AppScreen.HOME && uiState.isSettingsOpen) {
                                 SettingsModalOverlay(
                                     musicEnabled = uiState.musicEnabled,
                                     soundEnabled = uiState.soundEnabled,
                                     hapticsEnabled = uiState.hapticsEnabled,
                                     selectedLanguageCode = activeLanguage.code,
+                                    hasWorldPass = uiState.hasWorldPass,
+                                    worldPassPriceLabel = uiState.worldPassPriceLabel,
+                                    billingInProgress = uiState.billingInProgress,
                                     onToggleMusic = gameViewModel::toggleMusic,
                                     onToggleSound = gameViewModel::toggleSound,
                                     onToggleHaptics = gameViewModel::toggleHaptics,
                                     onSelectLanguage = gameViewModel::selectLanguage,
+                                    onPurchaseWorldPass = gameViewModel::purchaseWorldPass,
+                                    onRestorePurchases = gameViewModel::restorePurchases,
                                     onClose = { gameViewModel.setSettingsOpen(false) }
                                 )
                             } else if (uiState.currentScreen == AppScreen.HOME && showAppExitConfirm) {

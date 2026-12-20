@@ -116,7 +116,38 @@ data class AtlasStrings(
     val relicNames: Map<String, String>,
     val relicTriggers: Map<String, String>,
     val relicShortEffects: Map<String, String>,
-    val relicDetailedEffects: Map<String, String>
+    val relicDetailedEffects: Map<String, String>,
+    // Milestone 5: Shareable Daily Card, Stats & Achievements, World Pass & Rewarded Ad
+    val shareResultBtn: String,
+    val shareMovesLabel: String,
+    val shareBestLabel: String,
+    val shareDayStreakSuffix: String,
+    val shareChooserTitle: String,
+    val expeditionJournalTitle: String,
+    val statsTabLabel: String,
+    val achievementsTabLabel: String,
+    val statCitiesCleared: String,
+    val statLinesCleared: String,
+    val statBestStreak: String,
+    val statBestMove: String,
+    val statDailyClears: String,
+    val statBestDailyStreak: String,
+    val statRelicTriggers: String,
+    val statBlocksPlaced: String,
+    val unlockedBadge: String,
+    val achievementTitles: Map<String, String>,
+    val achievementDescriptions: Map<String, String>,
+    val watchAdReviveBtn: String,
+    val worldPassReviveBtn: String,
+    val worldPassTitle: String,
+    val worldPassDescription: String,
+    val worldPassActiveBadge: String,
+    val worldPassBuyPrefix: String,
+    val restorePurchaseBtn: String,
+    val testAdTitle: String,
+    val testAdSubtitle: String,
+    val testAdCountdownTemplate: String, // %d -> seconds
+    val testAdCloseBtn: String
 ) {
     fun cityName(cityId: String): String = cityNames[cityId] ?: DestinationCatalog.byId(cityId).displayName
     fun countryName(cityId: String): String = countryNames[cityId] ?: DestinationCatalog.byId(cityId).country
@@ -129,6 +160,8 @@ data class AtlasStrings(
     fun relicTrigger(relicId: String): String = relicTriggers[relicId] ?: RelicCatalog.byId(relicId)?.triggerLabel.orEmpty()
     fun relicShortEffect(relicId: String): String = relicShortEffects[relicId] ?: RelicCatalog.byId(relicId)?.shortEffect.orEmpty()
     fun relicDetailedEffect(relicId: String): String = relicDetailedEffects[relicId] ?: RelicCatalog.byId(relicId)?.detailedEffect.orEmpty()
+    fun achievementTitle(id: String, fallback: String): String = achievementTitles[id] ?: fallback
+    fun achievementDescription(id: String, fallback: String): String = achievementDescriptions[id] ?: fallback
 
     fun mapCardTitle(city: DestinationSpec): String {
         val cn = cityName(city.id)

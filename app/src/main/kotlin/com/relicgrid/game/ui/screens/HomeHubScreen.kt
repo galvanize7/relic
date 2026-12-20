@@ -19,12 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Share
 import com.relicgrid.game.ui.icons.CalendarToday
+import com.relicgrid.game.ui.icons.EmojiEvents
 import com.relicgrid.game.ui.icons.Explore
 import com.relicgrid.game.ui.icons.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Settings
@@ -83,6 +87,8 @@ fun HomeHubScreen(
     onContinueClick: () -> Unit,
     onNewExpeditionClick: () -> Unit,
     onPlayDailyClick: () -> Unit,
+    onShareDailyClick: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
     onOpenMap: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
@@ -153,18 +159,27 @@ fun HomeHubScreen(
 
             Column(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = 560.dp)
                     .fillMaxSize()
                     .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     BrassIconCircle(
+                        icon = Icons.Rounded.EmojiEvents,
+                        contentDescription = s.expeditionJournalTitle,
+                        onClick = onOpenStats
+                    )
+                    BrassIconCircle(
                         icon = Icons.Rounded.Settings,
-                        contentDescription = "Settings",
+                        contentDescription = s.settingsTitle,
                         onClick = onOpenSettings
                     )
                 }
@@ -207,7 +222,7 @@ fun HomeHubScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.weight(0.65f))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 // Frosted-gold Daily Seed challenge strip (real streak only, zero fake clutter)
                 val dailyShape = RoundedCornerShape(18.dp)
@@ -287,38 +302,61 @@ fun HomeHubScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (isDailyClearedToday) {
-                                        Brush.verticalGradient(listOf(Color(0xFF42BA7E), Color(0xFF22784E)))
-                                    } else {
-                                        Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFFD9952B)))
-                                    }
-                                )
-                                .border(1.dp, Color(0xFFFFF6D6), RoundedCornerShape(50))
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (isDailyClearedToday) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xCC243459))
+                                        .border(1.dp, Color(0xFFFFE599), CircleShape)
+                                        .clickable(onClick = onShareDailyClick),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = s.shareResultBtn,
+                                        tint = Color(0xFFFFF3C6),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (isDailyClearedToday) {
+                                            Brush.verticalGradient(listOf(Color(0xFF42BA7E), Color(0xFF22784E)))
+                                        } else {
+                                            Brush.verticalGradient(listOf(Color(0xFFFFE58F), Color(0xFFD9952B)))
+                                        }
+                                    )
+                                    .border(1.dp, Color(0xFFFFF6D6), RoundedCornerShape(50))
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (isDailyClearedToday) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (isDailyClearedToday) s.replayBtn else s.playBtn,
+                                    color = if (isDailyClearedToday) Color.White else Color(0xFF1F1406),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.1.sp
                                 )
                             }
-                            Text(
-                                text = if (isDailyClearedToday) s.replayBtn else s.playBtn,
-                                color = if (isDailyClearedToday) Color.White else Color(0xFF1F1406),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.1.sp
-                            )
                         }
                     }
                 }

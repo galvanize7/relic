@@ -18,9 +18,18 @@ import com.relicgrid.engine.model.RelicTriggerEvent
 import com.relicgrid.engine.seed.DailyChallengeSpec
 import com.relicgrid.engine.seed.DailySeed
 import com.relicgrid.engine.seed.SeededRandom
+import com.relicgrid.engine.stats.ExpeditionStats
 import com.relicgrid.feedback.HapticsController
 import com.relicgrid.feedback.MusicController
 import com.relicgrid.feedback.SoundController
+import com.relicgrid.game.monetization.BillingController
+import com.relicgrid.game.monetization.BillingPurchaseResult
+import com.relicgrid.game.monetization.MonetizationConfig
+import com.relicgrid.game.monetization.RewardedAdController
+import com.relicgrid.game.monetization.RewardedAdOutcome
+import com.relicgrid.game.monetization.RewardedAdState
+import com.relicgrid.game.monetization.TestBillingController
+import com.relicgrid.game.monetization.TestRewardedAdController
 import com.relicgrid.game.ui.theme.StandaloneThemes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +54,7 @@ data class GameUiState(
     val preview: ClearPreview? = null,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val isStatsOpen: Boolean = false,
     val isExitConfirmOpen: Boolean = false,
     val showCityBriefing: Boolean = false,
     val musicEnabled: Boolean = true,
@@ -70,7 +80,13 @@ data class GameUiState(
     val languageCode: String = "",
     val isDailyMode: Boolean = false,
     val activeDailySpec: DailyChallengeSpec? = null,
-    val savedExpeditionGameState: GameState? = null
+    val savedExpeditionGameState: GameState? = null,
+    val stats: ExpeditionStats = ExpeditionStats(),
+    val hasWorldPass: Boolean = false,
+    val worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
+    val billingInProgress: Boolean = false,
+    val isTestMonetization: Boolean = true,
+    val rewardedAdState: RewardedAdState = RewardedAdState.Ready
 )
 
 class GameViewModel(
@@ -79,7 +95,9 @@ class GameViewModel(
     private val repository: ExpeditionRepository = InMemoryExpeditionRepository(),
     private val haptics: HapticsController? = null,
     private val sound: SoundController? = null,
-    private val music: MusicController? = null
+    private val music: MusicController? = null,
+    private val rewardedAds: RewardedAdController = TestRewardedAdController(),
+    private val billing: BillingController = TestBillingController()
 ) : ViewModel() {
 
     private val popupCounter = AtomicLong(0L)
@@ -98,12 +116,34 @@ class GameViewModel(
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
     init {
+        rewardedAds.preload()
+        viewModelScope.launch {
+            rewardedAds.adState.collect { adState ->
+                _uiState.update { it.copy(rewardedAdState = adState) }
+            }
+        }
+        viewModelScope.launch {
+            billing.worldPassPriceLabel.collect { price ->
+                _uiState.update {
+                    it.copy(
+                        worldPassPriceLabel = price,
+                        isTestMonetization = billing.isTestMode || rewardedAds.isTestMode
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            billing.purchaseInProgress.collect { inProgress ->
+                _uiState.update { it.copy(billingInProgress = inProgress) }
+            }
+        }
         viewModelScope.launch {
             val saved = repository.load()
             if (saved != null && !hasUserMutated) {
                 sound?.enabled = saved.soundEnabled
                 haptics?.enabled = saved.hapticsEnabled
                 music?.enabled = saved.musicEnabled
+                billing.syncFromSaved(saved.hasWorldPass)
                 music?.setLocation("menu", inGameplay = false)
                 val activeFilter = filterForContinent(saved.gameState.destination.continent)
                 _uiState.update {
@@ -123,6 +163,8 @@ class GameViewModel(
                         lastDailyClearedDateKey = saved.lastDailyClearedDateKey,
                         dailyBestScores = saved.dailyBestScores,
                         languageCode = saved.languageCode,
+                        stats = saved.stats,
+                        hasWorldPass = saved.hasWorldPass || billing.worldPassOwned.value,
                         selectedMapCityId = saved.gameState.destination.id,
                         selectedMapFilter = activeFilter
                     )
@@ -145,7 +187,9 @@ class GameViewModel(
         dailyStreak = dailyStreak,
         lastDailyClearedDateKey = lastDailyClearedDateKey,
         dailyBestScores = dailyBestScores,
-        languageCode = languageCode
+        languageCode = languageCode,
+        stats = stats,
+        hasWorldPass = hasWorldPass
     )
 
     private fun updateAndPersist(transform: (GameUiState) -> GameUiState) {
@@ -175,12 +219,13 @@ class GameViewModel(
         )
         sound?.onPiecePickup()
         music?.setLocation(today.destination.id, inGameplay = true)
-        _uiState.update {
+        updateAndPersist {
             it.copy(
                 gameState = fresh,
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                isStatsOpen = false,
                 isExitConfirmOpen = false,
                 showCityBriefing = true,
                 lastPopupText = null,
@@ -190,6 +235,7 @@ class GameViewModel(
                 isDailyMode = true,
                 activeDailySpec = today,
                 savedExpeditionGameState = stashedExpedition,
+                stats = it.stats.recordGameStarted(),
                 currentScreen = AppScreen.PLAY
             )
         }
@@ -212,6 +258,7 @@ class GameViewModel(
                 currentScreen = screen,
                 isPaused = false,
                 isSettingsOpen = false,
+                isStatsOpen = false,
                 isExitConfirmOpen = false,
                 showCityBriefing = false
             )
@@ -234,6 +281,7 @@ class GameViewModel(
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                isStatsOpen = false,
                 isExitConfirmOpen = false,
                 showCityBriefing = true,
                 lastPopupText = null,
@@ -246,6 +294,7 @@ class GameViewModel(
                 isDailyMode = false,
                 activeDailySpec = null,
                 savedExpeditionGameState = null,
+                stats = it.stats.recordGameStarted(),
                 selectedMapCityId = DestinationCatalog.LONDON.id,
                 selectedMapFilter = MapTierFilter.EUROPE,
                 currentScreen = AppScreen.PLAY
@@ -326,6 +375,7 @@ class GameViewModel(
                 preview = null,
                 isPaused = false,
                 isSettingsOpen = false,
+                isStatsOpen = false,
                 isExitConfirmOpen = false,
                 showCityBriefing = true,
                 lastPopupText = null,
@@ -336,6 +386,7 @@ class GameViewModel(
                 isDailyMode = false,
                 activeDailySpec = null,
                 savedExpeditionGameState = null,
+                stats = it.stats.recordGameStarted(),
                 selectedMapCityId = dest.id,
                 selectedMapFilter = filterForContinent(dest.continent),
                 hasStartedRun = true,
@@ -439,6 +490,22 @@ class GameViewModel(
             }
         }
 
+        val nextStats = if (event != null) {
+            current.stats.recordPlacement(
+                placedTiles = event.placedCells.size,
+                linesCleared = event.linesCleared,
+                pointsAwarded = event.pointsAwarded,
+                streakAfter = event.streakAfter,
+                relicTriggersCount = event.relicTriggers.size,
+                newCityScore = result.state.score,
+                cityCleared = event.cityCleared,
+                isDailyMode = current.isDailyMode,
+                dailyStreakAfter = nextDailyStreak
+            )
+        } else {
+            current.stats
+        }
+
         val applyState: (GameUiState) -> GameUiState = {
             it.copy(
                 gameState = result.state,
@@ -452,14 +519,11 @@ class GameViewModel(
                 activeDraftOffer = nextDraftOffer,
                 dailyStreak = nextDailyStreak,
                 lastDailyClearedDateKey = nextDailyLastDate,
-                dailyBestScores = nextDailyScores
+                dailyBestScores = nextDailyScores,
+                stats = nextStats
             )
         }
-        if (!current.isDailyMode || event?.cityCleared == true) {
-            updateAndPersist(applyState)
-        } else {
-            _uiState.update(applyState)
-        }
+        updateAndPersist(applyState)
     }
 
     fun pickDraftRelic(relicId: String) {
@@ -567,6 +631,51 @@ class GameViewModel(
         }
     }
 
+    fun requestReviveCenterBlast() {
+        val current = _uiState.value
+        if (!current.gameState.canRevive) return
+        if (current.hasWorldPass) {
+            reviveCenterBlast()
+            return
+        }
+        if (current.rewardedAdState is RewardedAdState.Showing) return
+        viewModelScope.launch {
+            when (rewardedAds.showReviveRewardedAd()) {
+                RewardedAdOutcome.RewardEarned -> reviveCenterBlast()
+                RewardedAdOutcome.Dismissed, is RewardedAdOutcome.Failed -> Unit
+            }
+        }
+    }
+
+    fun dismissActiveRewardedAd() {
+        rewardedAds.dismissActiveAd()
+    }
+
+    fun purchaseWorldPass() {
+        if (_uiState.value.hasWorldPass || _uiState.value.billingInProgress) return
+        viewModelScope.launch {
+            when (billing.purchaseWorldPass()) {
+                BillingPurchaseResult.Purchased, BillingPurchaseResult.AlreadyOwned -> {
+                    haptics?.onCityCleared()
+                    sound?.onCityCleared()
+                    updateAndPersist { it.copy(hasWorldPass = true) }
+                }
+                BillingPurchaseResult.Cancelled, is BillingPurchaseResult.Error -> Unit
+            }
+        }
+    }
+
+    fun restorePurchases() {
+        if (_uiState.value.billingInProgress) return
+        viewModelScope.launch {
+            val restored = billing.restorePurchases()
+            if (restored) {
+                sound?.onPiecePlaced(2)
+                updateAndPersist { it.copy(hasWorldPass = true) }
+            }
+        }
+    }
+
     fun reviveCenterBlast() {
         val current = _uiState.value
         if (!current.gameState.canRevive) return
@@ -640,15 +749,20 @@ class GameViewModel(
     }
 
     fun setPaused(paused: Boolean) {
-        _uiState.update { it.copy(isPaused = paused, isSettingsOpen = false, isExitConfirmOpen = false) }
+        _uiState.update { it.copy(isPaused = paused, isSettingsOpen = false, isStatsOpen = false, isExitConfirmOpen = false) }
     }
 
     fun setSettingsOpen(open: Boolean) {
-        _uiState.update { it.copy(isSettingsOpen = open, isPaused = false, isExitConfirmOpen = false) }
+        _uiState.update { it.copy(isSettingsOpen = open, isPaused = false, isStatsOpen = false, isExitConfirmOpen = false) }
+    }
+
+    fun setStatsOpen(open: Boolean) {
+        if (open) sound?.onPiecePickup()
+        _uiState.update { it.copy(isStatsOpen = open, isSettingsOpen = false, isPaused = false, isExitConfirmOpen = false) }
     }
 
     fun setExitConfirmOpen(open: Boolean) {
-        _uiState.update { it.copy(isExitConfirmOpen = open, isPaused = false, isSettingsOpen = false) }
+        _uiState.update { it.copy(isExitConfirmOpen = open, isPaused = false, isSettingsOpen = false, isStatsOpen = false) }
     }
 
     fun confirmExitToHome() {

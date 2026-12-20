@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -140,6 +141,7 @@ fun WorldMapScreen(
             // Continent chapter filter pills
             Row(
                 modifier = Modifier
+                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -475,6 +477,8 @@ fun WorldMapScreen(
 
         Box(
             modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
                 .shadow(16.dp, RoundedCornerShape(16.dp))
