@@ -7,15 +7,20 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,11 +37,15 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.relicgrid.engine.model.GameStatus
 import com.relicgrid.engine.model.RelicCatalog
+import com.relicgrid.engine.seed.DailyShareFormatter
+import com.relicgrid.engine.seed.DailyShareLabels
+import com.relicgrid.game.monetization.RewardedAdState
 import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.CityHeaderPlaque
@@ -55,6 +64,7 @@ fun GameScreen(viewModel: GameViewModel) {
     val theme = StandaloneThemes.resolve(game.destination.id, uiState.selectedThemeId)
     val s = LocalStrings.current
     val activeLang = LocalAppLanguage.current
+    val context = LocalContext.current
     val localizedCityName = s.cityName(game.destination.id)
     val localizedTwistTitle = s.twistTitle(game.destination)
     val localizedTwistDesc = s.twistDescription(game.destination)
@@ -62,6 +72,7 @@ fun GameScreen(viewModel: GameViewModel) {
 
     BackHandler {
         when {
+            uiState.rewardedAdState is RewardedAdState.Showing -> viewModel.dismissActiveRewardedAd()
             inspectedRelicId != null -> inspectedRelicId = null
             uiState.showCityBriefing -> viewModel.dismissCityBriefing()
             uiState.isSettingsOpen -> viewModel.setSettingsOpen(false)
@@ -163,7 +174,7 @@ fun GameScreen(viewModel: GameViewModel) {
         )
         AtmosphericLightRays(modifier = Modifier.fillMaxSize(), theme = theme)
 
-        // Layer 4 & 5: Unified ornate HUD + Relic bar + interactive 8x8 board & tray
+        // Layer 4 & 5: Adaptive HUD + Relic bar + interactive 8x8 board & tray
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -171,79 +182,170 @@ fun GameScreen(viewModel: GameViewModel) {
                 .navigationBarsPadding()
                 .padding(top = 8.dp, bottom = 4.dp)
         ) {
-            val maxBoardByWidth = (maxWidth - 32.dp).coerceAtMost(460.dp)
-            val maxBoardByHeight = (maxHeight - 384.dp).coerceAtLeast(220.dp)
-            val boardFrameSize = minOf(maxBoardByWidth, maxBoardByHeight).coerceAtLeast(220.dp)
+            val isWideLandscape = maxWidth >= 680.dp && maxWidth > maxHeight
+            val dailySubtitle = if (uiState.isDailyMode) {
+                "${s.dailySeed} · ${uiState.activeDailySpec?.displayDate ?: ""}"
+            } else {
+                null
+            }
 
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CityHeaderPlaque(
-                    cityName = localizedCityName,
-                    score = game.score,
-                    targetScore = game.destination.targetScore,
-                    streak = game.streak,
-                    onPauseClick = { viewModel.setPaused(true) },
-                    onSettingsClick = { viewModel.setSettingsOpen(true) },
+            if (isWideLandscape) {
+                val maxBoardByWidth = (maxWidth * 0.56f - 24.dp).coerceAtMost(480.dp)
+                val maxBoardByHeight = (maxHeight - 210.dp).coerceAtLeast(220.dp)
+                val boardFrameSize = minOf(maxBoardByWidth, maxBoardByHeight).coerceAtLeast(220.dp)
+
+                Row(
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .graphicsLayer {
-                            alpha = headerAnim.value
-                            translationY = (1f - headerAnim.value) * -20.dp.toPx()
-                        },
-                    theme = theme,
-                    subtitle = if (uiState.isDailyMode) {
-                        "${s.dailySeed} · ${uiState.activeDailySpec?.displayDate ?: ""}"
-                    } else {
-                        null
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(0.42f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CityHeaderPlaque(
+                            cityName = localizedCityName,
+                            score = game.score,
+                            targetScore = game.destination.targetScore,
+                            streak = game.streak,
+                            onPauseClick = { viewModel.setPaused(true) },
+                            onSettingsClick = { viewModel.setSettingsOpen(true) },
+                            modifier = Modifier
+                                .widthIn(max = 380.dp)
+                                .graphicsLayer {
+                                    alpha = headerAnim.value
+                                    translationY = (1f - headerAnim.value) * -16.dp.toPx()
+                                },
+                            theme = theme,
+                            subtitle = dailySubtitle
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        OrnateRelicBar(
+                            equippedRelicIds = game.equippedRelicIds,
+                            lastRelicTriggers = uiState.lastRelicTriggers,
+                            lastMoveId = uiState.lastPopupId,
+                            onRelicClick = { inspectedRelicId = it },
+                            modifier = Modifier.graphicsLayer {
+                                alpha = relicAnim.value
+                                val scale = 0.90f + 0.10f * relicAnim.value
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                            theme = theme
+                        )
                     }
-                )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.width(16.dp))
 
-                OrnateRelicBar(
-                    equippedRelicIds = game.equippedRelicIds,
-                    lastRelicTriggers = uiState.lastRelicTriggers,
-                    lastMoveId = uiState.lastPopupId,
-                    onRelicClick = { inspectedRelicId = it },
-                    modifier = Modifier.graphicsLayer {
-                        alpha = relicAnim.value
-                        val scale = 0.90f + 0.10f * relicAnim.value
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                    theme = theme
-                )
+                    Box(
+                        modifier = Modifier
+                            .weight(0.58f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PlayableBoardAndTray(
+                            state = game,
+                            preview = uiState.preview,
+                            lastPopupText = uiState.lastPopupText,
+                            lastPopupId = uiState.lastPopupId,
+                            onRotateTrayPiece = viewModel::rotateTrayPiece,
+                            onHoverPreview = viewModel::updatePreview,
+                            onClearPreview = viewModel::clearPreview,
+                            onPlacePiece = viewModel::placePiece,
+                            onPickupHaptic = viewModel::onPickupHaptic,
+                            onUndo = viewModel::undo,
+                            onSwap = viewModel::swapTray,
+                            modifier = Modifier.graphicsLayer {
+                                alpha = boardAnim.value
+                                val scale = 0.94f + 0.06f * boardAnim.value
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                            boardFrameSize = boardFrameSize,
+                            isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal,
+                            secondaryCalloutText = uiState.lastSecondaryCallout,
+                            theme = theme
+                        )
+                    }
+                }
+            } else {
+                val maxBoardByWidth = (maxWidth - 32.dp).coerceAtMost(500.dp)
+                val maxBoardByHeight = (maxHeight - 384.dp).coerceAtLeast(220.dp)
+                val boardFrameSize = minOf(maxBoardByWidth, maxBoardByHeight).coerceAtLeast(220.dp)
 
-                Spacer(modifier = Modifier.weight(0.85f))
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CityHeaderPlaque(
+                        cityName = localizedCityName,
+                        score = game.score,
+                        targetScore = game.destination.targetScore,
+                        streak = game.streak,
+                        onPauseClick = { viewModel.setPaused(true) },
+                        onSettingsClick = { viewModel.setSettingsOpen(true) },
+                        modifier = Modifier
+                            .widthIn(max = 520.dp)
+                            .padding(horizontal = 16.dp)
+                            .graphicsLayer {
+                                alpha = headerAnim.value
+                                translationY = (1f - headerAnim.value) * -20.dp.toPx()
+                            },
+                        theme = theme,
+                        subtitle = dailySubtitle
+                    )
 
-                PlayableBoardAndTray(
-                    state = game,
-                    preview = uiState.preview,
-                    lastPopupText = uiState.lastPopupText,
-                    lastPopupId = uiState.lastPopupId,
-                    onRotateTrayPiece = viewModel::rotateTrayPiece,
-                    onHoverPreview = viewModel::updatePreview,
-                    onClearPreview = viewModel::clearPreview,
-                    onPlacePiece = viewModel::placePiece,
-                    onPickupHaptic = viewModel::onPickupHaptic,
-                    onUndo = viewModel::undo,
-                    onSwap = viewModel::swapTray,
-                    modifier = Modifier.graphicsLayer {
-                        alpha = boardAnim.value
-                        val scale = 0.94f + 0.06f * boardAnim.value
-                        scaleX = scale
-                        scaleY = scale
-                        translationY = (1f - boardAnim.value) * 24.dp.toPx()
-                    },
-                    boardFrameSize = boardFrameSize,
-                    isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal,
-                    secondaryCalloutText = uiState.lastSecondaryCallout,
-                    theme = theme
-                )
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                Spacer(modifier = Modifier.weight(0.18f))
+                    OrnateRelicBar(
+                        equippedRelicIds = game.equippedRelicIds,
+                        lastRelicTriggers = uiState.lastRelicTriggers,
+                        lastMoveId = uiState.lastPopupId,
+                        onRelicClick = { inspectedRelicId = it },
+                        modifier = Modifier.graphicsLayer {
+                            alpha = relicAnim.value
+                            val scale = 0.90f + 0.10f * relicAnim.value
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                        theme = theme
+                    )
+
+                    Spacer(modifier = Modifier.weight(0.85f))
+
+                    PlayableBoardAndTray(
+                        state = game,
+                        preview = uiState.preview,
+                        lastPopupText = uiState.lastPopupText,
+                        lastPopupId = uiState.lastPopupId,
+                        onRotateTrayPiece = viewModel::rotateTrayPiece,
+                        onHoverPreview = viewModel::updatePreview,
+                        onClearPreview = viewModel::clearPreview,
+                        onPlacePiece = viewModel::placePiece,
+                        onPickupHaptic = viewModel::onPickupHaptic,
+                        onUndo = viewModel::undo,
+                        onSwap = viewModel::swapTray,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = boardAnim.value
+                            val scale = 0.94f + 0.06f * boardAnim.value
+                            scaleX = scale
+                            scaleY = scale
+                            translationY = (1f - boardAnim.value) * 24.dp.toPx()
+                        },
+                        boardFrameSize = boardFrameSize,
+                        isCelebratingWin = game.status == GameStatus.CITY_CLEARED && !showCityClearedModal,
+                        secondaryCalloutText = uiState.lastSecondaryCallout,
+                        theme = theme
+                    )
+
+                    Spacer(modifier = Modifier.weight(0.18f))
+                }
             }
         }
 
@@ -266,16 +368,47 @@ fun GameScreen(viewModel: GameViewModel) {
         }
 
         // Overlays
+        val activeAd = uiState.rewardedAdState as? RewardedAdState.Showing
         when {
+            activeAd != null -> {
+                TestRewardedAdOverlay(
+                    showing = activeAd,
+                    theme = theme,
+                    onDismissWithoutReward = viewModel::dismissActiveRewardedAd
+                )
+            }
             game.status == GameStatus.CITY_CLEARED && showCityClearedModal -> {
                 if (uiState.isDailyMode) {
+                    val dailyDate = uiState.activeDailySpec?.displayDate ?: ""
                     OrnateModalOverlay(onDismiss = {}) {
                         DailyClearedCard(
-                            displayDate = uiState.activeDailySpec?.displayDate ?: "",
+                            displayDate = dailyDate,
                             cityName = localizedCityName,
                             score = game.score,
                             dailyStreak = uiState.dailyStreak,
                             theme = theme,
+                            board = game.board,
+                            specialTiles = game.specialTiles,
+                            onShareResult = {
+                                val text = DailyShareFormatter.formatShareText(
+                                    displayDate = dailyDate,
+                                    cityName = localizedCityName,
+                                    score = game.score,
+                                    movesCount = game.movesCount,
+                                    bestStreak = game.bestStreak,
+                                    dailyStreak = uiState.dailyStreak,
+                                    board = game.board,
+                                    specialTiles = game.specialTiles,
+                                    labels = DailyShareLabels(
+                                        dailySeedLabel = s.dailySeed,
+                                        pointsSuffix = s.pointsSuffix,
+                                        movesLabel = s.shareMovesLabel,
+                                        bestStreakLabel = s.shareBestLabel,
+                                        dayStreakSuffix = s.shareDayStreakSuffix
+                                    )
+                                )
+                                shareDailySeedResult(context, text, s.shareChooserTitle)
+                            },
                             onReplayDaily = viewModel::restartCity,
                             onMainMenu = viewModel::confirmExitToHome
                         )
@@ -303,8 +436,9 @@ fun GameScreen(viewModel: GameViewModel) {
                         score = game.score,
                         targetScore = game.destination.targetScore,
                         canRevive = game.canRevive,
+                        hasWorldPass = uiState.hasWorldPass,
                         theme = theme,
-                        onRevive = viewModel::reviveCenterBlast,
+                        onRevive = viewModel::requestReviveCenterBlast,
                         onRetry = viewModel::restartCity,
                         onWorldMap = { viewModel.navigateTo(AppScreen.MAP) }
                     )
@@ -370,10 +504,15 @@ fun GameScreen(viewModel: GameViewModel) {
                     hapticsEnabled = uiState.hapticsEnabled,
                     selectedLanguageCode = activeLang.code,
                     theme = theme,
+                    hasWorldPass = uiState.hasWorldPass,
+                    worldPassPriceLabel = uiState.worldPassPriceLabel,
+                    billingInProgress = uiState.billingInProgress,
                     onToggleMusic = viewModel::toggleMusic,
                     onToggleSound = viewModel::toggleSound,
                     onToggleHaptics = viewModel::toggleHaptics,
                     onSelectLanguage = viewModel::selectLanguage,
+                    onPurchaseWorldPass = viewModel::purchaseWorldPass,
+                    onRestorePurchases = viewModel::restorePurchases,
                     onClose = { viewModel.setSettingsOpen(false) }
                 )
             }

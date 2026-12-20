@@ -1,5 +1,7 @@
 package com.relicgrid.game.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -13,17 +15,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import com.relicgrid.game.ui.icons.AutoAwesome
 import com.relicgrid.game.ui.icons.GridView
 import com.relicgrid.game.ui.icons.LocalFireDepartment
@@ -39,7 +46,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,12 +56,20 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.relicgrid.engine.model.BlockColor
+import com.relicgrid.engine.model.BoardState
 import com.relicgrid.engine.model.DestinationCatalog
+import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
+import com.relicgrid.engine.model.SpecialTileType
+import com.relicgrid.game.monetization.MonetizationConfig
+import com.relicgrid.game.monetization.RewardedAdState
+import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.drawObstacleStone
 import com.relicgrid.game.ui.components.rememberLoopingPhase
@@ -60,9 +77,21 @@ import com.relicgrid.game.ui.i18n.AppLanguage
 import com.relicgrid.game.ui.i18n.LocalAppLanguage
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
+import com.relicgrid.game.ui.theme.AtlasGridTheme
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import java.util.Locale
+
+fun shareDailySeedResult(context: Context, shareText: String, chooserTitle: String) {
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, shareText)
+    }
+    val chooser = Intent.createChooser(sendIntent, chooserTitle).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(chooser) }
+}
 
 
 // Ornate modal cards & overlays used by GameScreen and MainActivity (pause, settings, briefing,
@@ -79,7 +108,12 @@ fun SettingsModalOverlay(
     onClose: () -> Unit,
     theme: CityVisualTheme = CityThemes.LONDON,
     selectedLanguageCode: String = LocalAppLanguage.current.code,
-    onSelectLanguage: (String) -> Unit = {}
+    onSelectLanguage: (String) -> Unit = {},
+    hasWorldPass: Boolean = false,
+    worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
+    billingInProgress: Boolean = false,
+    onPurchaseWorldPass: () -> Unit = {},
+    onRestorePurchases: () -> Unit = {}
 ) {
     OrnateModalOverlay(onDismiss = onClose) {
         SettingsCard(
@@ -88,10 +122,15 @@ fun SettingsModalOverlay(
             hapticsEnabled = hapticsEnabled,
             selectedLanguageCode = selectedLanguageCode,
             theme = theme,
+            hasWorldPass = hasWorldPass,
+            worldPassPriceLabel = worldPassPriceLabel,
+            billingInProgress = billingInProgress,
             onToggleMusic = onToggleMusic,
             onToggleSound = onToggleSound,
             onToggleHaptics = onToggleHaptics,
             onSelectLanguage = onSelectLanguage,
+            onPurchaseWorldPass = onPurchaseWorldPass,
+            onRestorePurchases = onRestorePurchases,
             onClose = onClose
         )
     }
@@ -111,7 +150,8 @@ internal fun OrnateModalOverlay(
     ) {
         Box(
             modifier = Modifier
-                .padding(horizontal = 28.dp)
+                .widthIn(max = 440.dp)
+                .padding(horizontal = 24.dp)
                 .clickable(enabled = false, onClick = {})
         ) {
             content()
@@ -191,6 +231,7 @@ internal fun OutOfMovesCard(
     score: Int,
     targetScore: Int,
     canRevive: Boolean,
+    hasWorldPass: Boolean = false,
     theme: CityVisualTheme,
     onRevive: () -> Unit,
     onRetry: () -> Unit,
@@ -228,7 +269,11 @@ internal fun OutOfMovesCard(
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 if (canRevive) {
-                    GoldenActionButton(text = s.centerBlastBtn, onClick = onRevive, theme = theme)
+                    GoldenActionButton(
+                        text = if (hasWorldPass) s.worldPassReviveBtn else s.watchAdReviveBtn,
+                        onClick = onRevive,
+                        theme = theme
+                    )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
                 GoldenActionButton(
@@ -751,10 +796,15 @@ internal fun SettingsCard(
     hapticsEnabled: Boolean,
     selectedLanguageCode: String,
     theme: CityVisualTheme,
+    hasWorldPass: Boolean = false,
+    worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
+    billingInProgress: Boolean = false,
     onToggleMusic: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
     onSelectLanguage: (String) -> Unit,
+    onPurchaseWorldPass: () -> Unit = {},
+    onRestorePurchases: () -> Unit = {},
     onClose: () -> Unit
 ) {
     val s = LocalStrings.current
@@ -888,7 +938,105 @@ internal fun SettingsCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Ethical one-time World Pass (Remove Ads) section tucked cleanly inside Settings
+            val passShape = RoundedCornerShape(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(passShape)
+                    .background(Brush.verticalGradient(listOf(Color(0x99253458), Color(0xBB15203A))))
+                    .border(
+                        width = 1.2.dp,
+                        color = if (hasWorldPass) Color(0xFF6CE6A8) else theme.brassLight.copy(alpha = 0.7f),
+                        shape = passShape
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasWorldPass) Icons.Rounded.Check else Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = if (hasWorldPass) Color(0xFF6CE6A8) else Color(0xFFFFE588),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = s.worldPassTitle,
+                            color = theme.goldText,
+                            fontFamily = AtlasDisplayFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                    }
+                    if (hasWorldPass) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x336CE6A8))
+                                .border(1.dp, Color(0xFF6CE6A8), RoundedCornerShape(50))
+                                .padding(horizontal = 9.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = s.worldPassActiveBadge,
+                                color = Color(0xFF8FF5C0),
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFE899), Color(0xFFD9952B))))
+                                .border(1.dp, Color(0xFFFFFBE0), RoundedCornerShape(50))
+                                .clickable(enabled = !billingInProgress, onClick = onPurchaseWorldPass)
+                                .padding(horizontal = 11.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = if (billingInProgress) "..." else "${s.worldPassBuyPrefix} · $worldPassPriceLabel",
+                                color = Color(0xFF1F1406),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = s.worldPassDescription,
+                    color = theme.warmCream.copy(alpha = 0.88f),
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!hasWorldPass) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = s.restorePurchaseBtn,
+                        color = theme.brassLight,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clickable(enabled = !billingInProgress, onClick = onRestorePurchases)
+                            .padding(vertical = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
             GoldenActionButton(text = s.doneBtn, onClick = onClose, theme = theme)
         }
     }
@@ -901,12 +1049,18 @@ internal fun DailyClearedCard(
     score: Int,
     dailyStreak: Int,
     theme: CityVisualTheme,
+    board: BoardState? = null,
+    specialTiles: Map<GridPos, SpecialTileType> = emptyMap(),
+    onShareResult: () -> Unit = {},
     onReplayDaily: () -> Unit,
     onMainMenu: () -> Unit
 ) {
     val s = LocalStrings.current
     OrnateCard(theme = theme) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
@@ -922,40 +1076,40 @@ internal fun DailyClearedCard(
                     letterSpacing = 1.3.sp
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = s.dailyClearedTitle,
                 color = theme.goldText,
                 fontFamily = AtlasDisplayFont,
-                fontSize = 23.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.8.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = cityName,
                 color = theme.warmCream,
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = String.format(Locale.US, "%,d %s", score, s.pointsSuffix),
                 color = theme.previewCore,
                 fontFamily = AtlasDisplayFont,
-                fontSize = 28.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold
             )
             if (dailyStreak > 0) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(Brush.horizontalGradient(listOf(Color(0xFFFF9838), Color(0xFFD94A1E))))
                         .border(1.2.dp, Color(0xFFFFF0B8), RoundedCornerShape(50))
-                        .padding(horizontal = 14.dp, vertical = 5.dp),
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -963,21 +1117,244 @@ internal fun DailyClearedCard(
                         imageVector = Icons.Rounded.LocalFireDepartment,
                         contentDescription = null,
                         tint = Color(0xFFFFF6CC),
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = if (dailyStreak == 1) s.oneDayStreak else String.format(Locale.US, s.multiDayStreakTemplate, dailyStreak),
                         color = Color.White,
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.1.sp
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
-            GoldenActionButton(text = s.mainMenuBtn, onClick = onMainMenu, theme = theme)
-            Spacer(modifier = Modifier.height(10.dp))
+            if (board != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                DailyResultMiniBoard(
+                    board = board,
+                    specialTiles = specialTiles,
+                    theme = theme
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            // Primary Share Result CTA
+            val shareShape = RoundedCornerShape(50)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .shadow(8.dp, shareShape)
+                    .clip(shareShape)
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFEE9E), Color(0xFFD9952B))))
+                    .border(1.5.dp, Color(0xFFFFFBE0), shareShape)
+                    .clickable(onClick = onShareResult),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = null,
+                        tint = Color(0xFF1F1406),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = s.shareResultBtn,
+                        color = Color(0xFF1F1406),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.2.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            GoldenActionButton(text = s.mainMenuBtn, onClick = onMainMenu, secondary = true, theme = theme)
+            Spacer(modifier = Modifier.height(9.dp))
             GoldenActionButton(text = s.replayTodaysSeedBtn, onClick = onReplayDaily, secondary = true, theme = theme)
         }
+    }
+}
+
+@Composable
+private fun DailyResultMiniBoard(
+    board: BoardState,
+    specialTiles: Map<GridPos, SpecialTileType>,
+    theme: CityVisualTheme
+) {
+    Box(
+        modifier = Modifier
+            .size(104.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xCC11192E))
+            .border(1.4.dp, theme.brassLight.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+            .padding(6.dp)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cell = size.minDimension / BoardState.BOARD_SIZE.toFloat()
+            for (r in 0 until BoardState.BOARD_SIZE) {
+                for (c in 0 until BoardState.BOARD_SIZE) {
+                    val pos = GridPos(r, c)
+                    val topLeft = Offset(c * cell, r * cell)
+                    val isObstacle = specialTiles[pos] == SpecialTileType.OBSTACLE
+                    val color = board.cellAt(r, c)
+                    when {
+                        isObstacle -> drawObstacleStone(topLeft = topLeft, size = cell, seed = r * 8 + c, theme = theme)
+                        color != null -> {
+                            val gemStyle = when (color) {
+                                BlockColor.CRIMSON -> theme.crimson
+                                BlockColor.SAPPHIRE -> theme.sapphire
+                                BlockColor.GOLD -> theme.gold
+                                BlockColor.EMERALD -> theme.emerald
+                            }
+                            drawGemBlock(topLeft = topLeft, size = cell, style = gemStyle, withShadow = false)
+                        }
+                        else -> {
+                            drawRoundRect(
+                                color = Color(0x443B4D78),
+                                topLeft = Offset(topLeft.x + 1f, topLeft.y + 1f),
+                                size = Size(cell - 2f, cell - 2f),
+                                cornerRadius = CornerRadius(2f, 2f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TestRewardedAdOverlay(
+    showing: RewardedAdState.Showing,
+    theme: CityVisualTheme,
+    onDismissWithoutReward: () -> Unit
+) {
+    val s = LocalStrings.current
+    val progress = ((showing.totalSeconds - showing.remainingSeconds + 1).toFloat() /
+        showing.totalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+
+    OrnateModalOverlay(onDismiss = {}) {
+        OrnateCard(theme = theme) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x3342BA7E))
+                        .border(1.dp, Color(0xFF6CE6A8), RoundedCornerShape(50))
+                        .padding(horizontal = 11.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "TEST AD · ADMOB",
+                        color = Color(0xFF9DF5C8),
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.4.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = s.testAdTitle,
+                    color = theme.goldText,
+                    fontFamily = AtlasDisplayFont,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = s.testAdSubtitle,
+                    color = theme.warmCream,
+                    fontSize = 11.5.sp,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 16.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = showing.adUnitId,
+                    color = theme.warmCream.copy(alpha = 0.58f),
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = String.format(Locale.US, s.testAdCountdownTemplate, showing.remainingSeconds),
+                    color = theme.previewCore,
+                    fontFamily = AtlasDisplayFont,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF0E1528))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(Color(0xFF5CE09B), Color(0xFFFFE58A))))
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                GoldenActionButton(
+                    text = s.testAdCloseBtn,
+                    onClick = onDismissWithoutReward,
+                    secondary = true,
+                    theme = theme
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Daily Seed Result Share Card")
+@Composable
+private fun DailyClearedCardPreview() {
+    AtlasGridTheme {
+        val sampleCells = MutableList<BlockColor?>(BoardState.BOARD_SIZE * BoardState.BOARD_SIZE) { idx ->
+            when {
+                idx % 7 == 0 -> BlockColor.CRIMSON
+                idx % 5 == 0 -> BlockColor.SAPPHIRE
+                idx % 4 == 0 -> BlockColor.GOLD
+                idx % 3 == 0 -> BlockColor.EMERALD
+                else -> null
+            }
+        }
+        DailyClearedCard(
+            displayDate = "DEC 20",
+            cityName = "PARIS",
+            score = 14820,
+            dailyStreak = 5,
+            theme = CityThemes.PARIS,
+            board = BoardState(sampleCells),
+            onShareResult = {},
+            onReplayDaily = {},
+            onMainMenu = {}
+        )
+    }
+}
+
+@Preview(name = "Out of Moves Rewarded Revive")
+@Composable
+private fun OutOfMovesCardPreview() {
+    AtlasGridTheme {
+        OutOfMovesCard(
+            cityName = "LONDON",
+            score = 4280,
+            targetScore = 5000,
+            canRevive = true,
+            hasWorldPass = false,
+            theme = CityThemes.LONDON,
+            onRevive = {},
+            onRetry = {},
+            onWorldMap = {}
+        )
     }
 }

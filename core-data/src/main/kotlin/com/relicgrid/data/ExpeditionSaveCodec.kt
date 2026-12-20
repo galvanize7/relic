@@ -13,6 +13,7 @@ import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.engine.model.UndoSnapshot
+import com.relicgrid.engine.stats.ExpeditionStats
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -34,6 +35,19 @@ object ExpeditionSaveCodec {
     private const val KEY_DAILY_LAST_DATE = "dailyLastDate"
     private const val KEY_DAILY_SCORES = "dailyScores"
     private const val KEY_LANGUAGE = "lang"
+    private const val KEY_STATS = "stats"
+    private const val KEY_WORLD_PASS = "worldPass"
+
+    private const val KEY_STAT_GAMES = "games"
+    private const val KEY_STAT_CITIES = "cities"
+    private const val KEY_STAT_LINES = "lines"
+    private const val KEY_STAT_BLOCKS = "blocks"
+    private const val KEY_STAT_BEST_MOVE = "bestMove"
+    private const val KEY_STAT_BEST_STREAK = "bestStreak"
+    private const val KEY_STAT_DAILY_CLEARS = "dailyClears"
+    private const val KEY_STAT_BEST_DAILY = "bestDaily"
+    private const val KEY_STAT_RELICS = "relics"
+    private const val KEY_STAT_HIGHEST_CITY = "highestCity"
 
     private const val KEY_DEST_ID = "destId"
     private const val KEY_BOARD = "board"
@@ -89,6 +103,8 @@ object ExpeditionSaveCodec {
         root.put(KEY_DAILY_LAST_DATE, data.lastDailyClearedDateKey)
         root.put(KEY_DAILY_SCORES, encodeDailyScores(data.dailyBestScores))
         root.put(KEY_LANGUAGE, data.languageCode)
+        root.put(KEY_STATS, encodeStats(data.stats))
+        root.put(KEY_WORLD_PASS, data.hasWorldPass)
         return root.toString()
     }
 
@@ -123,7 +139,9 @@ object ExpeditionSaveCodec {
             dailyStreak = root.optInt(KEY_DAILY_STREAK, 0).coerceAtLeast(0),
             lastDailyClearedDateKey = root.optInt(KEY_DAILY_LAST_DATE, 0).coerceAtLeast(0),
             dailyBestScores = decodeDailyScores(root.optJSONArray(KEY_DAILY_SCORES)),
-            languageCode = root.optString(KEY_LANGUAGE, "")
+            languageCode = root.optString(KEY_LANGUAGE, ""),
+            stats = decodeStats(root.optJSONObject(KEY_STATS)),
+            hasWorldPass = root.optBoolean(KEY_WORLD_PASS, false)
         )
     }.getOrNull()
 
@@ -445,5 +463,34 @@ object ExpeditionSaveCodec {
             }
         }
         return result
+    }
+
+    private fun encodeStats(stats: ExpeditionStats): JSONObject = JSONObject().apply {
+        put(KEY_STAT_GAMES, stats.totalGamesPlayed)
+        put(KEY_STAT_CITIES, stats.totalCitiesCleared)
+        put(KEY_STAT_LINES, stats.totalLinesCleared)
+        put(KEY_STAT_BLOCKS, stats.totalBlocksPlaced)
+        put(KEY_STAT_BEST_MOVE, stats.bestSingleMoveScore)
+        put(KEY_STAT_BEST_STREAK, stats.bestStreakEver)
+        put(KEY_STAT_DAILY_CLEARS, stats.totalDailyChallengesCleared)
+        put(KEY_STAT_BEST_DAILY, stats.bestDailyStreak)
+        put(KEY_STAT_RELICS, stats.totalRelicTriggers)
+        put(KEY_STAT_HIGHEST_CITY, stats.highestCityScore)
+    }
+
+    private fun decodeStats(obj: JSONObject?): ExpeditionStats {
+        if (obj == null) return ExpeditionStats()
+        return ExpeditionStats(
+            totalGamesPlayed = obj.optInt(KEY_STAT_GAMES, 0).coerceAtLeast(0),
+            totalCitiesCleared = obj.optInt(KEY_STAT_CITIES, 0).coerceAtLeast(0),
+            totalLinesCleared = obj.optInt(KEY_STAT_LINES, 0).coerceAtLeast(0),
+            totalBlocksPlaced = obj.optInt(KEY_STAT_BLOCKS, 0).coerceAtLeast(0),
+            bestSingleMoveScore = obj.optInt(KEY_STAT_BEST_MOVE, 0).coerceAtLeast(0),
+            bestStreakEver = obj.optInt(KEY_STAT_BEST_STREAK, 0).coerceAtLeast(0),
+            totalDailyChallengesCleared = obj.optInt(KEY_STAT_DAILY_CLEARS, 0).coerceAtLeast(0),
+            bestDailyStreak = obj.optInt(KEY_STAT_BEST_DAILY, 0).coerceAtLeast(0),
+            totalRelicTriggers = obj.optInt(KEY_STAT_RELICS, 0).coerceAtLeast(0),
+            highestCityScore = obj.optInt(KEY_STAT_HIGHEST_CITY, 0).coerceAtLeast(0)
+        )
     }
 }

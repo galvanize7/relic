@@ -13,6 +13,7 @@ import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.engine.model.UndoSnapshot
+import com.relicgrid.engine.stats.ExpeditionStats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -208,5 +209,43 @@ class ExpeditionPersistenceTest {
         assertEquals(6, decoded.dailyStreak)
         assertEquals(20261220, decoded.lastDailyClearedDateKey)
         assertEquals(sample.dailyBestScores, decoded.dailyBestScores)
+    }
+
+    @Test
+    fun `codec round-trips ExpeditionStats and hasWorldPass entitlement`() {
+        val richStats = ExpeditionStats(
+            totalGamesPlayed = 24,
+            totalCitiesCleared = 11,
+            totalLinesCleared = 185,
+            totalBlocksPlaced = 1640,
+            bestSingleMoveScore = 4120,
+            bestStreakEver = 6,
+            totalDailyChallengesCleared = 5,
+            bestDailyStreak = 4,
+            totalRelicTriggers = 92,
+            highestCityScore = 31500
+        )
+        val sample = buildRichSampleData().copy(
+            stats = richStats,
+            hasWorldPass = true
+        )
+        val encoded = ExpeditionSaveCodec.encode(sample)
+        val decoded = ExpeditionSaveCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(richStats, decoded!!.stats)
+        assertEquals(true, decoded.hasWorldPass)
+    }
+
+    @Test
+    fun `codec decodes legacy v1 saves missing stats and worldPass cleanly`() {
+        val sample = buildRichSampleData()
+        val raw = org.json.JSONObject(ExpeditionSaveCodec.encode(sample)).apply {
+            remove("stats")
+            remove("worldPass")
+        }.toString()
+        val decoded = ExpeditionSaveCodec.decode(raw)
+        assertNotNull(decoded)
+        assertEquals(ExpeditionStats(), decoded!!.stats)
+        assertEquals(false, decoded.hasWorldPass)
     }
 }
