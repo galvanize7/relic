@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Official Google AdMob test IDs and Google Play Billing product identifiers.
@@ -96,7 +98,7 @@ class TestRewardedAdController(
                     remainingSeconds = sec,
                     totalSeconds = durationSeconds
                 )
-                delay(1_000L)
+                delay(1.seconds)
             }
             _adState.value = RewardedAdState.Ready
             if (!deferred.isCompleted) {
@@ -179,7 +181,7 @@ class TestBillingController(
         if (_worldPassOwned.value) return BillingPurchaseResult.AlreadyOwned
         _purchaseInProgress.value = true
         return try {
-            delay(450L)
+            delay(450.milliseconds)
             _worldPassOwned.value = true
             BillingPurchaseResult.Purchased
         } finally {
@@ -190,7 +192,7 @@ class TestBillingController(
     override suspend fun restorePurchases(): Boolean {
         _purchaseInProgress.value = true
         return try {
-            delay(300L)
+            delay(300.milliseconds)
             _worldPassOwned.value
         } finally {
             _purchaseInProgress.value = false

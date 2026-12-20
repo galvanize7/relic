@@ -7,7 +7,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -71,7 +70,7 @@ fun DrawScope.drawEmptyBoardCell(
 
     when (theme.cellMotif) {
         EmptyCellMotif.DIAMOND_CREST -> {
-            val motif = Path().apply {
+            val motif = DrawScratchPaths.use(0) {
                 moveTo(cx, cy - r)
                 lineTo(cx + r, cy)
                 lineTo(cx, cy + r)
@@ -82,7 +81,7 @@ fun DrawScope.drawEmptyBoardCell(
             drawCircle(color = motifColor, radius = r * 0.18f, center = Offset(cx, cy))
         }
         EmptyCellMotif.FLEUR_STAR -> {
-            val star = Path().apply {
+            val star = DrawScratchPaths.use(0) {
                 moveTo(cx, cy - r * 1.15f)
                 quadraticTo(cx, cy, cx + r * 1.15f, cy)
                 quadraticTo(cx, cy, cx, cy + r * 1.15f)
@@ -111,7 +110,7 @@ fun DrawScope.drawEmptyBoardCell(
             )
         }
         EmptyCellMotif.AMBER_HEX -> {
-            val hex = Path().apply {
+            val hex = DrawScratchPaths.use(0) {
                 for (k in 0 until 6) {
                     val a = k * PI / 3.0 - PI / 6.0
                     val px = cx + (cos(a) * r).toFloat()
@@ -125,7 +124,7 @@ fun DrawScope.drawEmptyBoardCell(
         }
         EmptyCellMotif.OTTOMAN_STAR -> {
             for (rot in 0..1) {
-                val sq = Path().apply {
+                val sq = DrawScratchPaths.use(0) {
                     for (k in 0 until 4) {
                         val a = k * PI / 2.0 + rot * PI / 4.0
                         val px = cx + (cos(a) * r).toFloat()
@@ -253,7 +252,7 @@ fun DrawScope.drawEmberTile(
         blendMode = BlendMode.Plus
     )
     val r = size * (0.24f + 0.04f * pulse)
-    val diamond = Path().apply {
+    val diamond = DrawScratchPaths.use(0) {
         moveTo(cx, cy - r * 1.15f)
         lineTo(cx + r * 0.88f, cy)
         lineTo(cx, cy + r * 1.15f)
@@ -289,7 +288,7 @@ fun DrawScope.drawDiyaLampTile(
         blendMode = BlendMode.Plus
     )
     // Lamp bowl
-    val bowl = Path().apply {
+    val bowl = DrawScratchPaths.use(0) {
         moveTo(cx - size * 0.28f, cy + size * 0.06f)
         quadraticTo(cx, cy + size * 0.30f, cx + size * 0.28f, cy + size * 0.06f)
         close()
@@ -297,7 +296,7 @@ fun DrawScope.drawDiyaLampTile(
     drawPath(bowl, color = theme.brassMid.copy(alpha = 0.85f))
     // Glowing flame teardrop
     val fh = size * (0.28f + 0.04f * pulse)
-    val flame = Path().apply {
+    val flame = DrawScratchPaths.use(0) {
         moveTo(cx, cy - fh)
         quadraticTo(cx + size * 0.16f, cy - size * 0.02f, cx, cy + size * 0.08f)
         quadraticTo(cx - size * 0.16f, cy - size * 0.02f, cx, cy - fh)
@@ -412,7 +411,7 @@ private fun DrawScope.drawFourPointStar(
     withTransform({
         rotate(degrees = rotationDeg, pivot = center)
     }) {
-        val star = Path().apply {
+        val star = DrawScratchPaths.use(1) {
             moveTo(center.x, center.y - outerRadius)
             lineTo(center.x + inner, center.y - inner)
             lineTo(center.x + outerRadius, center.y)
@@ -465,19 +464,19 @@ fun DrawScope.drawObstacleStone(
         cornerRadius = corner
     )
     // Light top/left and dark bottom/right bevels
-    val top = Path().apply {
+    val top = DrawScratchPaths.use(0) {
         moveTo(x, y); lineTo(x + s, y); lineTo(x + s - bevel, y + bevel); lineTo(x + bevel, y + bevel); close()
     }
     drawPath(top, color = Color(0xFFD5D8E0).copy(alpha = 0.70f))
-    val left = Path().apply {
+    val left = DrawScratchPaths.use(0) {
         moveTo(x, y); lineTo(x + bevel, y + bevel); lineTo(x + bevel, y + s - bevel); lineTo(x, y + s); close()
     }
     drawPath(left, color = Color(0xFFB9BDC8).copy(alpha = 0.45f))
-    val bottom = Path().apply {
+    val bottom = DrawScratchPaths.use(0) {
         moveTo(x, y + s); lineTo(x + bevel, y + s - bevel); lineTo(x + s - bevel, y + s - bevel); lineTo(x + s, y + s); close()
     }
     drawPath(bottom, color = Color(0xFF2B2E38).copy(alpha = 0.80f))
-    val right = Path().apply {
+    val right = DrawScratchPaths.use(0) {
         moveTo(x + s, y); lineTo(x + s, y + s); lineTo(x + s - bevel, y + s - bevel); lineTo(x + s - bevel, y + bevel); close()
     }
     drawPath(right, color = Color(0xFF353844).copy(alpha = 0.70f))
@@ -486,7 +485,7 @@ fun DrawScope.drawObstacleStone(
     val crackColor = Color(0xFF22242C).copy(alpha = 0.75f)
     val r1 = ((seed * 37) % 100) / 100f
     val r2 = ((seed * 71 + 19) % 100) / 100f
-    val crack = Path().apply {
+    val crack = DrawScratchPaths.use(0) {
         moveTo(x + bevel + (s - bevel * 2f) * r1, y + bevel)
         lineTo(x + s * 0.48f, y + s * 0.42f)
         lineTo(x + s * (0.30f + 0.3f * r2), y + s * 0.64f)
@@ -499,20 +498,26 @@ fun DrawScope.drawObstacleStone(
     val cx = x + s / 2f
     val cy = y + s / 2f
     val rr = s * 0.17f
-    val rune = Path().apply {
+    val rune = DrawScratchPaths.use(0) {
         moveTo(cx, cy - rr); lineTo(cx + rr * 0.35f, cy); lineTo(cx, cy + rr); lineTo(cx - rr * 0.35f, cy); close()
         moveTo(cx - rr, cy); lineTo(cx, cy - rr * 0.35f); lineTo(cx + rr, cy); lineTo(cx, cy + rr * 0.35f); close()
     }
     drawPath(rune, color = theme.brassMid.copy(alpha = 0.55f), style = Stroke(width = 1.1f))
     drawCircle(color = theme.brassLight.copy(alpha = 0.6f), radius = rr * 0.18f, center = Offset(cx, cy))
 
-    // Iron rivets
+    // Iron rivets (zero List/Iterator allocation)
     val rv = s * 0.055f
     val ri = bevel * 0.55f
-    for (p in listOf(Offset(x + ri, y + ri), Offset(x + s - ri, y + ri), Offset(x + ri, y + s - ri), Offset(x + s - ri, y + s - ri))) {
+    val rivetShine = Offset(rv * 0.3f, rv * 0.3f)
+    fun drawRivet(rx: Float, ry: Float) {
+        val p = Offset(rx, ry)
         drawCircle(color = Color(0xFF2A2C33), radius = rv, center = p)
-        drawCircle(color = Color.White.copy(alpha = 0.55f), radius = rv * 0.4f, center = p - Offset(rv * 0.3f, rv * 0.3f))
+        drawCircle(color = Color.White.copy(alpha = 0.55f), radius = rv * 0.4f, center = p - rivetShine)
     }
+    drawRivet(x + ri, y + ri)
+    drawRivet(x + s - ri, y + ri)
+    drawRivet(x + ri, y + s - ri)
+    drawRivet(x + s - ri, y + s - ri)
 
     drawRoundRect(
         color = Color(0xFF1E2028).copy(alpha = 0.85f),
@@ -562,7 +567,7 @@ fun DrawScope.drawGemBlock(
         cornerRadius = corner
     )
 
-    val topFacet = Path().apply {
+    val topFacet = DrawScratchPaths.use(0) {
         moveTo(x, y)
         lineTo(x + s, y)
         lineTo(x + s - bevel, y + bevel)
@@ -571,7 +576,7 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(topFacet, color = style.lightFacet.copy(alpha = 0.96f * alpha))
 
-    val leftFacet = Path().apply {
+    val leftFacet = DrawScratchPaths.use(0) {
         moveTo(x, y)
         lineTo(x + bevel, y + bevel)
         lineTo(x + bevel, y + s - bevel)
@@ -580,7 +585,7 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(leftFacet, color = style.lightFacet.copy(alpha = 0.64f * alpha))
 
-    val rightFacet = Path().apply {
+    val rightFacet = DrawScratchPaths.use(0) {
         moveTo(x + s, y)
         lineTo(x + s, y + s)
         lineTo(x + s - bevel, y + s - bevel)
@@ -589,7 +594,7 @@ fun DrawScope.drawGemBlock(
     }
     drawPath(rightFacet, color = style.darkFacet.copy(alpha = 0.78f * alpha))
 
-    val bottomFacet = Path().apply {
+    val bottomFacet = DrawScratchPaths.use(0) {
         moveTo(x, y + s)
         lineTo(x + bevel, y + s - bevel)
         lineTo(x + s - bevel, y + s - bevel)
@@ -645,7 +650,7 @@ fun DrawScope.drawGemBlock(
         blendMode = BlendMode.Plus
     )
 
-    val gloss = Path().apply {
+    val gloss = DrawScratchPaths.use(0) {
         moveTo(fx, fy)
         lineTo(fx + faceSize * 0.92f, fy)
         lineTo(fx, fy + faceSize * 0.72f)
@@ -845,7 +850,7 @@ private fun DrawScope.drawPenguinBlock(
     drawOval(color = blush, topLeft = Offset(cx + s * 0.095f, y + s * 0.405f), size = Size(s * 0.085f, s * 0.048f))
 
     // Cute bright orange beak
-    val beak = Path().apply {
+    val beak = DrawScratchPaths.use(0) {
         moveTo(cx - s * 0.075f, y + s * 0.39f)
         lineTo(cx + s * 0.075f, y + s * 0.39f)
         lineTo(cx, y + s * 0.47f)
@@ -1254,7 +1259,7 @@ fun DrawScope.drawLineClearBurst(
                 withTransform({
                     rotate(degrees = spin, pivot = Offset(sx, sy))
                 }) {
-                    val diamond = Path().apply {
+                    val diamond = DrawScratchPaths.use(0) {
                         moveTo(sx, sy - shardR * 1.25f)
                         lineTo(sx + shardR * 0.8f, sy)
                         lineTo(sx, sy + shardR * 1.25f)

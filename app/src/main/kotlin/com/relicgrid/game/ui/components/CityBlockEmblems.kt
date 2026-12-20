@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -13,6 +12,10 @@ import com.relicgrid.game.ui.theme.BlockRenderStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+private val GATE_COL_X = floatArrayOf(-0.74f, -0.37f, 0f, 0.37f, 0.74f)
+private val LOTUS_DIRS = intArrayOf(-1, 1)
+private val MASK_CROWN_DX = floatArrayOf(-0.34f, 0f, 0.34f)
 
 /**
  * Draws a crisp, luminous embossed city emblem centered on a 3D crystal gem block face.
@@ -48,7 +51,7 @@ private fun DrawScope.drawEmblemShape(
     when (style) {
         BlockRenderStyle.CROWN -> {
             // London: Royal Victorian Crown
-            val p = Path().apply {
+            val p = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.85f, cy + r * 0.55f)
                 lineTo(cx - r * 0.95f, cy - r * 0.35f)
                 lineTo(cx - r * 0.40f, cy + r * 0.05f)
@@ -70,7 +73,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.EIFFEL -> {
             // Paris: Iconic Eiffel Tower
-            val tower = Path().apply {
+            val tower = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.98f)
                 lineTo(cx + r * 0.16f, cy - r * 0.20f)
                 quadraticTo(cx + r * 0.36f, cy + r * 0.45f, cx + r * 0.78f, cy + r * 0.88f)
@@ -90,8 +93,7 @@ private fun DrawScope.drawEmblemShape(
             drawRect(color, Offset(cx - r * 0.92f, cy - r * 0.46f), Size(r * 1.84f, r * 0.24f))
             drawRect(color, Offset(cx - r * 0.50f, cy - r * 0.74f), Size(r * 1.00f, r * 0.24f))
             drawCircle(color, radius = r * 0.16f, center = Offset(cx, cy - r * 0.82f))
-            val colX = floatArrayOf(-0.74f, -0.37f, 0f, 0.37f, 0.74f)
-            for (fx in colX) {
+            for (fx in GATE_COL_X) {
                 drawRect(color, Offset(cx + r * fx - r * 0.10f, cy - r * 0.22f), Size(r * 0.20f, r * 0.94f))
             }
             drawRect(color, Offset(cx - r * 0.95f, cy + r * 0.70f), Size(r * 1.90f, r * 0.18f))
@@ -99,7 +101,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.SHIELD -> {
             // Warsaw: Royal Crest Shield with Star
-            val shield = Path().apply {
+            val shield = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.92f)
                 lineTo(cx + r * 0.78f, cy - r * 0.62f)
                 lineTo(cx + r * 0.68f, cy + r * 0.18f)
@@ -109,7 +111,7 @@ private fun DrawScope.drawEmblemShape(
                 close()
             }
             drawPath(shield, color = color, style = Stroke(width = strokeW * 1.35f))
-            val inner = Path().apply {
+            val inner = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.50f)
                 lineTo(cx + r * 0.42f, cy)
                 lineTo(cx, cy + r * 0.50f)
@@ -121,7 +123,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.TULIP -> {
             // Istanbul: Ottoman Tulip Blossom
-            val tulip = Path().apply {
+            val tulip = DrawScratchPaths.use(2) {
                 moveTo(cx, cy + r * 0.56f)
                 cubicTo(cx - r * 0.82f, cy + r * 0.46f, cx - r * 0.85f, cy - r * 0.36f, cx - r * 0.56f, cy - r * 0.74f)
                 quadraticTo(cx - r * 0.26f, cy - r * 0.44f, cx - r * 0.16f, cy - r * 0.22f)
@@ -137,7 +139,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.FLAME -> {
             // Baku: Iconic Flame Emblem
-            val outer = Path().apply {
+            val outer = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.96f)
                 cubicTo(cx + r * 0.65f, cy - r * 0.32f, cx + r * 0.82f, cy + r * 0.40f, cx + r * 0.28f, cy + r * 0.84f)
                 quadraticTo(cx, cy + r * 0.96f, cx - r * 0.28f, cy + r * 0.84f)
@@ -149,15 +151,15 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.LOTUS -> {
             // New Delhi: Blooming Diwali Lotus
-            val centerPetal = Path().apply {
+            val centerPetal = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.88f)
                 quadraticTo(cx + r * 0.42f, cy - r * 0.10f, cx, cy + r * 0.58f)
                 quadraticTo(cx - r * 0.42f, cy - r * 0.10f, cx, cy - r * 0.88f)
                 close()
             }
             drawPath(centerPetal, color = color)
-            for (dir in intArrayOf(-1, 1)) {
-                val side = Path().apply {
+            for (dir in LOTUS_DIRS) {
+                val side = DrawScratchPaths.use(2) {
                     moveTo(cx, cy + r * 0.56f)
                     quadraticTo(cx + dir * r * 0.85f, cy + r * 0.28f, cx + dir * r * 0.78f, cy - r * 0.42f)
                     quadraticTo(cx + dir * r * 0.28f, cy - r * 0.14f, cx, cy + r * 0.56f)
@@ -180,14 +182,15 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.PAGODA_STAR -> {
             // Hanoi: Graceful Tiered Pagoda Roof
-            val roof1 = Path().apply {
+            val roof1 = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.90f)
                 quadraticTo(cx + r * 0.38f, cy - r * 0.42f, cx + r * 0.74f, cy - r * 0.26f)
                 lineTo(cx - r * 0.74f, cy - r * 0.26f)
                 quadraticTo(cx - r * 0.38f, cy - r * 0.42f, cx, cy - r * 0.90f)
                 close()
             }
-            val roof2 = Path().apply {
+            drawPath(roof1, color = color)
+            val roof2 = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.52f, cy - r * 0.12f)
                 lineTo(cx + r * 0.52f, cy - r * 0.12f)
                 quadraticTo(cx + r * 0.78f, cy + r * 0.20f, cx + r * 0.92f, cy + r * 0.32f)
@@ -195,7 +198,6 @@ private fun DrawScope.drawEmblemShape(
                 quadraticTo(cx - r * 0.78f, cy + r * 0.20f, cx - r * 0.52f, cy - r * 0.12f)
                 close()
             }
-            drawPath(roof1, color = color)
             drawPath(roof2, color = color)
             drawRect(color, Offset(cx - r * 0.48f, cy + r * 0.36f), Size(r * 0.96f, r * 0.44f))
         }
@@ -217,7 +219,7 @@ private fun DrawScope.drawEmblemShape(
         BlockRenderStyle.PYRAMID -> {
             // Cairo: Great Pyramid & Golden Sun Disk
             drawCircle(color, radius = r * 0.25f, center = Offset(cx, cy - r * 0.62f))
-            val pyr = Path().apply {
+            val pyr = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.22f)
                 lineTo(cx + r * 0.92f, cy + r * 0.78f)
                 lineTo(cx - r * 0.92f, cy + r * 0.78f)
@@ -228,7 +230,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.MASK -> {
             // Abuja: Royal Benin Stylized Mask Crest
-            val mask = Path().apply {
+            val mask = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.56f, cy - r * 0.62f)
                 quadraticTo(cx, cy - r * 0.96f, cx + r * 0.56f, cy - r * 0.62f)
                 lineTo(cx + r * 0.62f, cy + r * 0.16f)
@@ -238,7 +240,7 @@ private fun DrawScope.drawEmblemShape(
             }
             drawPath(mask, color = color, style = Stroke(width = strokeW * 1.35f))
             // Crown pips
-            for (dx in floatArrayOf(-0.34f, 0f, 0.34f)) {
+            for (dx in MASK_CROWN_DX) {
                 drawCircle(color, radius = r * 0.11f, center = Offset(cx + r * dx, cy - r * 0.78f))
             }
             // Stylized almond eyes + bridge
@@ -250,7 +252,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.LEAF -> {
             // Kinshasa: Lush Emerald Rainforest Leaf
-            val leaf = Path().apply {
+            val leaf = DrawScratchPaths.use(2) {
                 moveTo(cx + r * 0.66f, cy - r * 0.76f)
                 cubicTo(cx - r * 0.65f, cy - r * 0.65f, cx - r * 0.84f, cy + r * 0.34f, cx - r * 0.28f, cy + r * 0.68f)
                 cubicTo(cx + r * 0.38f, cy + r * 0.86f, cx + r * 0.86f, cy + r * 0.18f, cx + r * 0.66f, cy - r * 0.76f)
@@ -262,7 +264,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.DIAMOND -> {
             // South Africa: Radiant Faceted Kimberley Diamond
-            val diamond = Path().apply {
+            val diamond = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.54f, cy - r * 0.64f)
                 lineTo(cx + r * 0.54f, cy - r * 0.64f)
                 lineTo(cx + r * 0.90f, cy - r * 0.12f)
@@ -278,7 +280,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.BAOBAB -> {
             // Madagascar: Iconic Ancient Baobab Tree
-            val trunk = Path().apply {
+            val trunk = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.34f, cy + r * 0.86f)
                 quadraticTo(cx - r * 0.26f, cy + r * 0.16f, cx - r * 0.22f, cy - r * 0.26f)
                 lineTo(cx + r * 0.22f, cy - r * 0.26f)
@@ -294,26 +296,26 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.OPERA_SAILS -> {
             // Sydney: Opera House Billowing Sails
-            val sail1 = Path().apply {
+            val sail1 = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.88f, cy + r * 0.58f)
                 quadraticTo(cx - r * 0.58f, cy - r * 0.56f, cx - r * 0.04f, cy - r * 0.78f)
                 quadraticTo(cx - r * 0.18f, cy + r * 0.12f, cx - r * 0.06f, cy + r * 0.58f)
                 close()
             }
-            val sail2 = Path().apply {
+            drawPath(sail1, color = color)
+            val sail2 = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.14f, cy + r * 0.58f)
                 quadraticTo(cx + r * 0.16f, cy - r * 0.36f, cx + r * 0.56f, cy - r * 0.52f)
                 quadraticTo(cx + r * 0.44f, cy + r * 0.16f, cx + r * 0.48f, cy + r * 0.58f)
                 close()
             }
-            val sail3 = Path().apply {
+            drawPath(sail2, color = color)
+            val sail3 = DrawScratchPaths.use(2) {
                 moveTo(cx + r * 0.42f, cy + r * 0.58f)
                 quadraticTo(cx + r * 0.62f, cy - r * 0.08f, cx + r * 0.90f, cy - r * 0.18f)
                 lineTo(cx + r * 0.86f, cy + r * 0.58f)
                 close()
             }
-            drawPath(sail1, color = color)
-            drawPath(sail2, color = color)
             drawPath(sail3, color = color)
             drawLine(color, Offset(cx - r * 0.92f, cy + r * 0.72f), Offset(cx + r * 0.92f, cy + r * 0.72f), strokeW * 1.15f, cap = StrokeCap.Round)
         }
@@ -323,7 +325,7 @@ private fun DrawScope.drawEmblemShape(
             for (k in 0 until 5) {
                 val deg = k * 72f - 18f
                 withTransform({ rotate(degrees = deg, pivot = c) }) {
-                    val petal = Path().apply {
+                    val petal = DrawScratchPaths.use(2) {
                         moveTo(cx, cy - r * 0.08f)
                         quadraticTo(cx - r * 0.36f, cy - r * 0.48f, cx - r * 0.14f, cy - r * 0.88f)
                         lineTo(cx, cy - r * 0.72f)
@@ -338,7 +340,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.STAR_REEL -> {
             // Los Angeles: Radiant 5-Point Hollywood Star
-            val star = Path().apply {
+            val star = DrawScratchPaths.use(2) {
                 for (i in 0 until 10) {
                     val a = -PI / 2.0 + i * (PI / 5.0)
                     val rad = if (i % 2 == 0) r * 0.94f else r * 0.42f
@@ -353,7 +355,7 @@ private fun DrawScope.drawEmblemShape(
 
         BlockRenderStyle.TORCH -> {
             // New York: Statue of Liberty Torch & Flame
-            val flame = Path().apply {
+            val flame = DrawScratchPaths.use(2) {
                 moveTo(cx, cy - r * 0.96f)
                 quadraticTo(cx + r * 0.42f, cy - r * 0.56f, cx + r * 0.24f, cy - r * 0.22f)
                 lineTo(cx - r * 0.24f, cy - r * 0.22f)
@@ -367,7 +369,7 @@ private fun DrawScope.drawEmblemShape(
                 size = Size(r * 0.88f, r * 0.22f),
                 cornerRadius = CornerRadius(r * 0.08f, r * 0.08f)
             )
-            val handle = Path().apply {
+            val handle = DrawScratchPaths.use(2) {
                 moveTo(cx - r * 0.26f, cy + r * 0.04f)
                 lineTo(cx + r * 0.26f, cy + r * 0.04f)
                 lineTo(cx + r * 0.14f, cy + r * 0.92f)

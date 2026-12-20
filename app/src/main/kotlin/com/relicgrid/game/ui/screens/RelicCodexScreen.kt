@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +49,7 @@ import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
-import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
@@ -61,7 +62,7 @@ fun RelicCodexScreen(
     equippedRelicIds: List<String>,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
-    val sheenPhase = rememberLoopingPhase(2800, "codexShimmer")
+    val sheenPhaseState = rememberLoopingPhaseState(2800, "codexShimmer")
 
     Column(
         modifier = Modifier
@@ -141,7 +142,7 @@ fun RelicCodexScreen(
                         CodexRelicCard(
                             relic = relic,
                             isEquipped = equipped,
-                            sheenPhase = sheenPhase
+                            sheenPhaseState = sheenPhaseState
                         )
                     }
                 }
@@ -156,7 +157,7 @@ fun RelicCodexScreen(
 private fun CodexRelicCard(
     relic: RelicSpec,
     isEquipped: Boolean,
-    sheenPhase: Float
+    sheenPhaseState: State<Float>
 ) {
     val s = LocalStrings.current
     val originName = s.cityName(relic.originCityId)
@@ -284,7 +285,7 @@ private fun CodexRelicCard(
         }
         if (isEquipped) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                drawSpecularSweep(phase = sheenPhase, alpha = 0.24f, halfWidth = 44f, overshoot = 0.4f)
+                drawSpecularSweep(phase = sheenPhaseState.value, alpha = 0.24f, halfWidth = 44f, overshoot = 0.4f)
             }
         }
     }

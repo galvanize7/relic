@@ -63,7 +63,7 @@ import com.relicgrid.game.R
 import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawSpecularSweep
-import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import kotlinx.coroutines.launch
@@ -89,7 +89,7 @@ fun WorldMapScreen(
     val vScrollState = rememberScrollState()
     val density = LocalDensity.current
 
-    val pulse = rememberLoopingPhase(1400, "pinPulse", FastOutSlowInEasing)
+    val pulseState = rememberLoopingPhaseState(1400, "pinPulse", FastOutSlowInEasing)
 
     val s = LocalStrings.current
     val selectedCity = DestinationCatalog.byId(selectedCityId)
@@ -417,6 +417,7 @@ fun WorldMapScreen(
                                     ) {
                                         if (isSelected || isFrontier) {
                                             Canvas(modifier = Modifier.fillMaxSize()) {
+                                                val pulse = pulseState.value
                                                 drawCircle(
                                                     color = Color(0xFFFFE599).copy(alpha = (1f - pulse) * 0.72f),
                                                     radius = size.minDimension * (0.42f + 0.35f * pulse),
@@ -582,7 +583,7 @@ fun WorldMapScreen(
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
                             Canvas(modifier = Modifier.matchParentSize()) {
-                                drawSpecularSweep(phase = pulse, alpha = 0.42f, halfWidth = 36f, overshoot = 0.4f)
+                                drawSpecularSweep(phase = pulseState.value, alpha = 0.42f, halfWidth = 36f, overshoot = 0.4f)
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

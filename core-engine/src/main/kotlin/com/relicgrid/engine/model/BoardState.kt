@@ -56,43 +56,64 @@ data class BoardState(
 
     fun occupancyRatio(): Float = occupiedCount().toFloat() / (BOARD_SIZE * BOARD_SIZE)
 
-    fun canPlace(shape: PieceShape, anchorRow: Int, anchorCol: Int): Boolean =
-        shape.cells.all { offset ->
+    fun canPlace(shape: PieceShape, anchorRow: Int, anchorCol: Int): Boolean {
+        val offsets = shape.cells
+        for (i in offsets.indices) {
+            val offset = offsets[i]
             val r = anchorRow + offset.row
             val c = anchorCol + offset.col
-            isInBounds(r, c) && cellAt(r, c) == null
+            if (r !in 0 until BOARD_SIZE || c !in 0 until BOARD_SIZE) return false
+            if (cells[r * BOARD_SIZE + c] != null) return false
         }
+        return true
+    }
 
     fun previewClears(shape: PieceShape, anchorRow: Int, anchorCol: Int): ClearPreview {
         if (!canPlace(shape, anchorRow, anchorCol)) {
             return ClearPreview.invalid(anchorRow, anchorCol)
         }
-        val placed = shape.cells.mapTo(mutableSetOf()) { GridPos(anchorRow + it.row, anchorCol + it.col) }
-        val fullRows = mutableSetOf<Int>()
-        val fullCols = mutableSetOf<Int>()
+
+        // Pack 8x8 occupancy + newly placed piece into a single 64-bit Long bitmask
+        // so row/column completion checks execute in O(1) bit ops with zero GridPos allocations.
+        var mask = 0L
+        for (idx in cells.indices) {
+            if (cells[idx] != null) {
+                mask = mask or (1L shl idx)
+            }
+        }
+        val placed = LinkedHashSet<GridPos>(shape.cells.size * 2)
+        for (i in shape.cells.indices) {
+            val offset = shape.cells[i]
+            val r = anchorRow + offset.row
+            val c = anchorCol + offset.col
+            placed.add(GridPos(r, c))
+            mask = mask or (1L shl (r * BOARD_SIZE + c))
+        }
+
+        val fullRows = LinkedHashSet<Int>()
+        val fullCols = LinkedHashSet<Int>()
 
         for (r in 0 until BOARD_SIZE) {
-            val rowFull = (0 until BOARD_SIZE).all { c ->
-                val pos = GridPos(r, c)
-                pos in placed || cellAt(r, c) != null
-            }
-            if (rowFull) fullRows.add(r)
+            val rowMask = ROW0_MASK shl (r * BOARD_SIZE)
+            if ((mask and rowMask) == rowMask) fullRows.add(r)
         }
 
         for (c in 0 until BOARD_SIZE) {
-            val colFull = (0 until BOARD_SIZE).all { r ->
-                val pos = GridPos(r, c)
-                pos in placed || cellAt(r, c) != null
-            }
-            if (colFull) fullCols.add(c)
+            val colMask = COL0_MASK shl c
+            if ((mask and colMask) == colMask) fullCols.add(c)
         }
 
-        val clearingCells = mutableSetOf<GridPos>()
-        for (r in fullRows) {
-            for (c in 0 until BOARD_SIZE) clearingCells.add(GridPos(r, c))
-        }
-        for (c in fullCols) {
-            for (r in 0 until BOARD_SIZE) clearingCells.add(GridPos(r, c))
+        val clearingCells = if (fullRows.isEmpty() && fullCols.isEmpty()) {
+            emptySet()
+        } else {
+            val set = LinkedHashSet<GridPos>((fullRows.size + fullCols.size) * BOARD_SIZE)
+            for (r in fullRows) {
+                for (c in 0 until BOARD_SIZE) set.add(GridPos(r, c))
+            }
+            for (c in fullCols) {
+                for (r in 0 until BOARD_SIZE) set.add(GridPos(r, c))
+            }
+            set
         }
 
         return ClearPreview(
@@ -173,6 +194,8 @@ data class BoardState(
 
     companion object {
         const val BOARD_SIZE = 8
+        private const val ROW0_MASK = 0xFFL
+        private const val COL0_MASK = 0x0101010101010101L
 
         fun fromRows(rows: List<String>, color: BlockColor = BlockColor.GOLD): BoardState {
             require(rows.size == BOARD_SIZE) { "Expected $BOARD_SIZE rows." }

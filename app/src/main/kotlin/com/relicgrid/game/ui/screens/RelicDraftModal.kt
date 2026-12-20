@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,8 +46,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -61,8 +61,9 @@ import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
 import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.CityAmbientParticles
+import com.relicgrid.game.ui.components.SharedBackdropFilters
 import com.relicgrid.game.ui.components.drawSpecularSweep
-import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
@@ -96,18 +97,8 @@ fun RelicDraftModal(
     }
     val nextTheme = CityThemes.themeFor(backdropId)
 
-    val sheenPhase = rememberLoopingPhase(2600, "draftShimmer")
+    val sheenPhaseState = rememberLoopingPhaseState(2600, "draftShimmer")
     var inspectedRelic by remember { mutableStateOf<RelicSpec?>(null) }
-    val brightenFilter = ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                1.14f, 0f, 0f, 0f, 18f,
-                0f, 1.12f, 0f, 0f, 14f,
-                0f, 0f, 1.12f, 0f, 12f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
 
     Box(
         modifier = Modifier
@@ -119,7 +110,7 @@ fun RelicDraftModal(
             painter = painterResource(id = CityThemes.backdropDrawableFor(backdropId)),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            colorFilter = brightenFilter,
+            colorFilter = SharedBackdropFilters.RelicDraftBackdrop,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -145,6 +136,8 @@ fun RelicDraftModal(
         val s = LocalStrings.current
         Column(
             modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 580.dp)
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
@@ -332,7 +325,8 @@ fun RelicDraftModal(
                             relic = relic,
                             isSynergy = isSynergy,
                             isSelected = isSelectedForSwap,
-                            sheenPhase = (sheenPhase + idx * 0.16f) % 1f,
+                            sheenPhaseState = sheenPhaseState,
+                            phaseOffset = idx * 0.16f,
                             onClick = { onPickRelic(relic.id) },
                             onInspect = { inspectedRelic = relic },
                             modifier = Modifier.weight(1f)
@@ -401,7 +395,8 @@ private fun RelicDraftCard(
     relic: RelicSpec,
     isSynergy: Boolean,
     isSelected: Boolean,
-    sheenPhase: Float,
+    sheenPhaseState: State<Float>,
+    phaseOffset: Float,
     onClick: () -> Unit,
     onInspect: () -> Unit,
     modifier: Modifier = Modifier
@@ -633,7 +628,12 @@ private fun RelicDraftCard(
 
         // Animated sweeping diagonal metallic specular sheen
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawSpecularSweep(phase = sheenPhase, alpha = 0.22f, halfWidth = 55f, overshoot = 0.4f)
+            drawSpecularSweep(
+                phase = (sheenPhaseState.value + phaseOffset) % 1f,
+                alpha = 0.22f,
+                halfWidth = 55f,
+                overshoot = 0.4f
+            )
         }
     }
 }

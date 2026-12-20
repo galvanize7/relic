@@ -30,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -108,7 +111,7 @@ fun PlayableBoardAndTray(
     fun liftPxFor(piece: TrayPiece, cellSize: Float): Float =
         maxOf(baseThumbLiftPx, (piece.shape.height * cellSize) / 2f + extraClearancePx)
 
-    val shimmerPhase = rememberLoopingPhase(1400, "goldenClearBeam")
+    val shimmerPhaseState = rememberLoopingPhaseState(1400, "goldenClearBeam")
 
     val shakeOffsetX = remember { Animatable(0f) }
     val shakeOffsetY = remember { Animatable(0f) }
@@ -118,7 +121,7 @@ fun PlayableBoardAndTray(
     var clearingCols by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var clearingCellColors by remember { mutableStateOf<Map<GridPos, BlockColor>>(emptyMap()) }
     var lastPopupWasClear by remember { mutableStateOf(false) }
-    var lastPopupLinesCleared by remember { mutableStateOf(0) }
+    var lastPopupLinesCleared by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(lastPopupId) {
         if (lastPopupId > 0L) {
@@ -219,6 +222,14 @@ fun PlayableBoardAndTray(
 
             val boardOuterCorner = theme.frameCornerDp.dp
             val boardInnerCorner = (theme.frameCornerDp - 3f).coerceAtLeast(4f).dp
+            val outerBrassColors = remember(theme) {
+                listOf(
+                    theme.brassLight,
+                    Color.White.copy(alpha = 0.88f),
+                    theme.brassMid,
+                    theme.brassDark
+                )
+            }
             Box(
                 modifier = boardSizeModifier
                     .graphicsLayer {
@@ -227,18 +238,16 @@ fun PlayableBoardAndTray(
                     }
                     .shadow(18.dp, RoundedCornerShape(boardOuterCorner))
                     .clip(RoundedCornerShape(boardOuterCorner))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                theme.brassLight,
-                                Color.White.copy(alpha = 0.88f),
-                                theme.brassMid,
-                                theme.brassDark
-                            ),
-                            start = Offset(shimmerPhase * 1200f - 400f, 0f),
-                            end = Offset(shimmerPhase * 1200f + 220f, 460f)
+                    .drawBehind {
+                        val phase = shimmerPhaseState.value
+                        drawRect(
+                            Brush.linearGradient(
+                                colors = outerBrassColors,
+                                start = Offset(phase * 1200f - 400f, 0f),
+                                end = Offset(phase * 1200f + 220f, 460f)
+                            )
                         )
-                    )
+                    }
                     .padding(3.dp)
                     .clip(RoundedCornerShape(boardInnerCorner))
                     .background(
@@ -251,7 +260,7 @@ fun PlayableBoardAndTray(
                         drawOrnateFrameDecor(
                             band = 13.dp.toPx(),
                             theme = theme,
-                            glintPhase = shimmerPhase * 0.5f + 0.25f
+                            glintPhase = shimmerPhaseState.value * 0.5f + 0.25f
                         )
                     }
                     .padding(13.dp)
@@ -267,6 +276,7 @@ fun PlayableBoardAndTray(
                         }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
+                        val shimmerPhase = shimmerPhaseState.value
                         val cellSize = size.width / BoardState.BOARD_SIZE.toFloat()
 
                         // Layer A: Recessed empty slots with city-tinted filigree
@@ -735,7 +745,7 @@ private fun TrayPedestalSlot(
     val spawnScale = remember { Animatable(1f) }
     val spawnAlpha = remember { Animatable(1f) }
     val rotateKick = remember { Animatable(0f) }
-    var prevInstanceId by remember { mutableStateOf(piece.instanceId) }
+    var prevInstanceId by remember { mutableLongStateOf(piece.instanceId) }
     var prevShape by remember { mutableStateOf(piece.shape) }
 
     LaunchedEffect(piece.instanceId, piece.shape) {
