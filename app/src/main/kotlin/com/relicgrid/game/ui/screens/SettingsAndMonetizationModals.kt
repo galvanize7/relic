@@ -24,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.game.monetization.MonetizationConfig
@@ -38,7 +41,9 @@ import com.relicgrid.game.monetization.RewardedAdState
 import com.relicgrid.game.ui.i18n.AppLanguage
 import com.relicgrid.game.ui.i18n.LocalAppLanguage
 import com.relicgrid.game.ui.i18n.LocalStrings
+import com.relicgrid.game.ui.i18n.stringsFor
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
+import com.relicgrid.game.ui.theme.AtlasGridTheme
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import java.util.Locale
@@ -209,27 +214,25 @@ internal fun SettingsCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (hasWorldPass) Icons.Rounded.Check else Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = if (hasWorldPass) Color(0xFF6CE6A8) else Color(0xFFFFE588),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = s.worldPassTitle,
-                            color = theme.goldText,
-                            fontFamily = AtlasDisplayFont,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        )
-                    }
+                    Icon(
+                        imageVector = if (hasWorldPass) Icons.Rounded.Check else Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = if (hasWorldPass) Color(0xFF6CE6A8) else Color(0xFFFFE588),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = s.worldPassTitle,
+                        color = theme.goldText,
+                        fontFamily = AtlasDisplayFont,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     if (hasWorldPass) {
                         Box(
                             modifier = Modifier
@@ -243,37 +246,42 @@ internal fun SettingsCard(
                                 color = Color(0xFF8FF5C0),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Brush.verticalGradient(listOf(Color(0xFFFFE899), Color(0xFFD9952B))))
-                                .border(1.dp, Color(0xFFFFFBE0), RoundedCornerShape(50))
-                                .clickable(enabled = !billingInProgress, onClick = onPurchaseWorldPass)
-                                .padding(horizontal = 11.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = if (billingInProgress) "..." else "${s.worldPassBuyPrefix} · $worldPassPriceLabel",
-                                color = Color(0xFF1F1406),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.8.sp
+                                letterSpacing = 1.sp,
+                                maxLines = 1
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = s.worldPassDescription,
                     color = theme.warmCream.copy(alpha = 0.88f),
                     fontSize = 10.5.sp,
-                    lineHeight = 14.sp,
+                    lineHeight = 14.5.sp,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!hasWorldPass) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFFE899), Color(0xFFD9952B))))
+                            .border(1.dp, Color(0xFFFFFBE0), RoundedCornerShape(50))
+                            .clickable(enabled = !billingInProgress, onClick = onPurchaseWorldPass)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (billingInProgress) "..." else "${s.worldPassBuyPrefix} · $worldPassPriceLabel",
+                            color = Color(0xFF1F1406),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = s.restorePurchaseBtn,
@@ -407,6 +415,32 @@ internal fun TestRewardedAdOverlay(
                     theme = theme
                 )
             }
+        }
+    }
+}
+
+@Preview(name = "Settings World Pass (Russian)")
+@Composable
+private fun SettingsWorldPassRussianPreview() {
+    val ru = stringsFor(AppLanguage.RUSSIAN)
+    CompositionLocalProvider(
+        LocalAppLanguage provides AppLanguage.RUSSIAN,
+        LocalStrings provides ru
+    ) {
+        AtlasGridTheme {
+            SettingsCard(
+                musicEnabled = true,
+                soundEnabled = true,
+                hapticsEnabled = true,
+                selectedLanguageCode = AppLanguage.RUSSIAN.code,
+                theme = CityThemes.LONDON,
+                hasWorldPass = false,
+                onToggleMusic = {},
+                onToggleSound = {},
+                onToggleHaptics = {},
+                onSelectLanguage = {},
+                onClose = {}
+            )
         }
     }
 }
