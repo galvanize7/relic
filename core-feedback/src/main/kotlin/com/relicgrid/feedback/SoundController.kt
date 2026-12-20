@@ -126,7 +126,12 @@ class AndroidSoundController(context: Context) : SoundController {
         if (released.get()) return 0
         if (!file.exists() || file.length() <= WAV_HEADER_BYTES) {
             val samples = generator()
-            file.writeBytes(encodeWavMono16(samples))
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            tmp.writeBytes(encodeWavMono16(samples))
+            if (!tmp.renameTo(file)) {
+                file.writeBytes(tmp.readBytes())
+                tmp.delete()
+            }
         }
         if (released.get()) return 0
         return runCatching { soundPool.load(file.absolutePath, 1) }.getOrDefault(0)

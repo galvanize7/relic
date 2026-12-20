@@ -9,7 +9,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -51,7 +50,7 @@ fun DrawScope.drawCornerRosette(center: Offset, radius: Float, theme: CityVisual
     for (k in 0 until 4) {
         val angle = k * PI / 2.0 + PI / 4.0
         val tip = center + Offset((cos(angle) * radius * 1.25f).toFloat(), (sin(angle) * radius * 1.25f).toFloat())
-        val petal = Path().apply {
+        val petal = DrawScratchPaths.use(0) {
             moveTo(center.x, center.y)
             val side = PI / 7.0
             lineTo(
@@ -373,7 +372,7 @@ fun DrawScope.drawTrayTrimDecor(theme: CityVisualTheme) {
 }
 
 private fun DrawScope.drawDiamondTrim(center: Offset, radius: Float, color: Color) {
-    val path = Path().apply {
+    val path = DrawScratchPaths.use(0) {
         moveTo(center.x, center.y - radius)
         lineTo(center.x + radius, center.y)
         lineTo(center.x, center.y + radius)
@@ -403,7 +402,7 @@ private fun DrawScope.drawAmberCabochon(center: Offset, radius: Float, theme: Ci
 }
 
 private fun DrawScope.drawHexShield(center: Offset, radius: Float, theme: CityVisualTheme) {
-    val hex = Path().apply {
+    val hex = DrawScratchPaths.use(0) {
         for (k in 0 until 6) {
             val a = k * PI / 3.0 - PI / 6.0
             val px = center.x + (cos(a) * radius).toFloat()
@@ -426,7 +425,7 @@ private fun DrawScope.drawChevronTriangle(
     color: Color
 ) {
     val dir = if (pointInward) 1f else -1f
-    val path = Path().apply {
+    val path = DrawScratchPaths.use(0) {
         if (vertical) {
             moveTo(center.x - halfBase, center.y - height * dir * 0.5f)
             lineTo(center.x, center.y + height * dir * 0.5f)
@@ -444,7 +443,7 @@ private fun DrawScope.drawChevronTriangle(
 
 private fun DrawScope.drawEightPointStar(center: Offset, radius: Float, theme: CityVisualTheme) {
     for (rot in 0..1) {
-        val sq = Path().apply {
+        val sq = DrawScratchPaths.use(0) {
             for (k in 0 until 4) {
                 val a = k * PI / 2.0 + rot * PI / 4.0
                 val px = center.x + (cos(a) * radius).toFloat()
@@ -473,7 +472,7 @@ fun DrawScope.drawFiligreeCorner(
     val sy = if (flipY) -1f else 1f
     fun p(x: Float, y: Float) = Offset(origin.x + x * span * sx, origin.y + y * span * sy)
 
-    val scroll = Path().apply {
+    val scroll = DrawScratchPaths.use(0) {
         val a = p(0.08f, 0.62f)
         moveTo(a.x, a.y)
         val c1 = p(0.06f, 0.18f); val c2 = p(0.20f, 0.06f); val e1 = p(0.62f, 0.08f)
@@ -484,7 +483,7 @@ fun DrawScope.drawFiligreeCorner(
     drawPath(scroll, color = Color.Black.copy(alpha = 0.35f), style = Stroke(width = 3.2f, cap = StrokeCap.Round))
     drawPath(scroll, color = theme.brassLight.copy(alpha = 0.92f), style = Stroke(width = 1.8f, cap = StrokeCap.Round))
 
-    val inner = Path().apply {
+    val inner = DrawScratchPaths.use(1) {
         val a = p(0.20f, 0.50f)
         moveTo(a.x, a.y)
         val c1 = p(0.18f, 0.26f); val c2 = p(0.30f, 0.20f); val e = p(0.44f, 0.22f)
@@ -506,9 +505,10 @@ fun AtmosphericLightRays(
     theme: CityVisualTheme,
     intensity: Float = 1f
 ) {
-    val phase = rememberLoopingPhase(18000, "atmosphere")
+    val phaseState = rememberLoopingPhaseState(18000, "atmosphere")
 
     Canvas(modifier = modifier) {
+        val phase = phaseState.value
         val twoPi = 2.0 * PI
         val origin = Offset(size.width * 0.22f, -size.height * 0.10f)
         val length = size.height * 1.3f
@@ -520,7 +520,7 @@ fun AtmosphericLightRays(
             val perp = Offset(-dir.y, dir.x)
             val halfWidth = size.width * (0.035f + (i % 3) * 0.022f)
             val end = origin + dir * length
-            val ray = Path().apply {
+            val ray = DrawScratchPaths.use(0) {
                 moveTo(origin.x, origin.y)
                 lineTo(end.x + perp.x * halfWidth, end.y + perp.y * halfWidth)
                 lineTo(end.x - perp.x * halfWidth, end.y - perp.y * halfWidth)

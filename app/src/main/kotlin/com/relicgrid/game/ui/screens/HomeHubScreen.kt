@@ -44,8 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -64,9 +62,11 @@ import com.relicgrid.game.ui.components.BottomNavTab
 import com.relicgrid.game.ui.components.BrassIconCircle
 import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.OrnateBottomNavBar
+import com.relicgrid.game.ui.components.SharedBackdropFilters
 import com.relicgrid.game.ui.components.drawGemBlock
+import com.relicgrid.game.ui.components.drawShimmerBorder
 import com.relicgrid.game.ui.components.drawSpecularSweep
-import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
@@ -97,17 +97,7 @@ fun HomeHubScreen(
     val activeCityName = s.cityName(activeCity.id)
     val dailyCityName = s.cityName(todayDaily.destination.id)
     val dailyTwistTitle = s.twistTitle(todayDaily.destination)
-    val sheenPhase = rememberLoopingPhase(2600, "homeShimmer")
-    val brightenFilter = ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                1.18f, 0f, 0f, 0f, 22f,
-                0f, 1.15f, 0f, 0f, 18f,
-                0f, 0f, 1.14f, 0f, 16f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
+    val sheenPhaseState = rememberLoopingPhaseState(2600, "homeShimmer")
 
     Column(
         modifier = Modifier
@@ -123,7 +113,7 @@ fun HomeHubScreen(
                 painter = painterResource(id = R.drawable.bg_london),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                colorFilter = brightenFilter,
+                colorFilter = SharedBackdropFilters.LuminousHome,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -371,14 +361,13 @@ fun HomeHubScreen(
                         .shadow(20.dp, cardShape)
                         .clip(cardShape)
                         .background(Brush.verticalGradient(listOf(Color(0xCC2C3D66), Color(0xDD182442))))
-                        .border(
+                        .drawShimmerBorder(
+                            phaseState = sheenPhaseState,
+                            colors = listOf(Color(0xFFFFF8DB), Color(0xFFEBC066), Color.White, Color(0xFFD99D3B)),
                             width = 2.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(Color(0xFFFFF8DB), Color(0xFFEBC066), Color.White, Color(0xFFD99D3B)),
-                                start = Offset(sheenPhase * 900f - 250f, 0f),
-                                end = Offset(sheenPhase * 900f + 200f, 320f)
-                            ),
-                            shape = cardShape
+                            cornerRadius = 20.dp,
+                            travelPx = 900f,
+                            gradientEndY = 320f
                         )
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -411,7 +400,7 @@ fun HomeHubScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.matchParentSize()) {
-                            drawSpecularSweep(phase = sheenPhase, alpha = 0.50f, halfWidth = 56f, overshoot = 0.4f)
+                            drawSpecularSweep(phase = sheenPhaseState.value, alpha = 0.50f, halfWidth = 56f, overshoot = 0.4f)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

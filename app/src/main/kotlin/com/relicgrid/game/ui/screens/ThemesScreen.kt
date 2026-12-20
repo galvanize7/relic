@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +48,7 @@ import com.relicgrid.game.ui.components.drawEmptyBoardCell
 import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.components.drawOrnateFrameDecor
 import com.relicgrid.game.ui.components.drawSpecularSweep
-import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.BoardThemePreset
@@ -65,7 +66,7 @@ fun ThemesScreen(
     onSelectTheme: (String) -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
-    val sheenPhase = rememberLoopingPhase(2800, "themesShimmer")
+    val sheenPhaseState = rememberLoopingPhaseState(2800, "themesShimmer")
     val s = LocalStrings.current
 
     Column(
@@ -141,7 +142,7 @@ fun ThemesScreen(
                         ThemePresetCard(
                             preset = preset,
                             isSelected = preset.id == selectedThemeId,
-                            sheenPhase = sheenPhase,
+                            sheenPhaseState = sheenPhaseState,
                             onClick = { onSelectTheme(preset.id) }
                         )
                     }
@@ -157,7 +158,7 @@ fun ThemesScreen(
 private fun ThemePresetCard(
     preset: BoardThemePreset,
     isSelected: Boolean,
-    sheenPhase: Float,
+    sheenPhaseState: State<Float>,
     onClick: () -> Unit
 ) {
     val t = preset.previewTheme
@@ -256,7 +257,7 @@ private fun ThemePresetCard(
 
         if (isSelected) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                drawSpecularSweep(phase = sheenPhase, alpha = 0.22f, halfWidth = 52f, overshoot = 0.4f)
+                drawSpecularSweep(phase = sheenPhaseState.value, alpha = 0.22f, halfWidth = 52f, overshoot = 0.4f)
             }
         }
     }

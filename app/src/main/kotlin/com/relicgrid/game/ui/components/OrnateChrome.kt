@@ -47,12 +47,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -112,7 +112,15 @@ fun CityHeaderPlaque(
         animationSpec = tween(320, easing = FastOutSlowInEasing),
         label = "trophyScale"
     )
-    val sheenPhase = rememberLoopingPhase(3600, "plaqueShimmer", FastOutSlowInEasing)
+    val sheenPhaseState = rememberLoopingPhaseState(3600, "plaqueShimmer", FastOutSlowInEasing)
+    val plaqueBrassColors = remember(theme) {
+        listOf(
+            theme.brassLight,
+            Color.White.copy(alpha = 0.85f),
+            theme.brassMid,
+            theme.brassDark
+        )
+    }
     val outerShape = RoundedCornerShape(theme.frameCornerDp.dp)
     val innerShape = RoundedCornerShape((theme.frameCornerDp - 3f).coerceAtLeast(4f).dp)
 
@@ -122,18 +130,16 @@ fun CityHeaderPlaque(
             .widthIn(max = 500.dp)
             .shadow(14.dp, outerShape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(outerShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        theme.brassLight,
-                        Color.White.copy(alpha = 0.85f),
-                        theme.brassMid,
-                        theme.brassDark
-                    ),
-                    start = Offset(sheenPhase * 1200f - 400f, 0f),
-                    end = Offset(sheenPhase * 1200f + 160f, 220f)
+            .drawBehind {
+                val sheenPhase = sheenPhaseState.value
+                drawRect(
+                    Brush.linearGradient(
+                        colors = plaqueBrassColors,
+                        start = Offset(sheenPhase * 1200f - 400f, 0f),
+                        end = Offset(sheenPhase * 1200f + 160f, 220f)
+                    )
                 )
-            )
+            }
             .padding(2.dp)
             .clip(innerShape)
             .background(
@@ -273,7 +279,7 @@ fun CityHeaderPlaque(
                             )
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawSpecularSweep(phase = sheenPhase, alpha = 0.55f, halfWidth = 50f, overshoot = 0.2f)
+                            drawSpecularSweep(phase = sheenPhaseState.value, alpha = 0.55f, halfWidth = 50f, overshoot = 0.2f)
                         }
                     }
 
@@ -399,7 +405,7 @@ fun OrnateRelicBar(
     theme: CityVisualTheme = CityThemes.LONDON
 ) {
     val transition = rememberInfiniteTransition(label = "relicGlow")
-    val glowAlpha by transition.animateFloat(
+    val glowAlphaState = transition.animateFloat(
         initialValue = 0.55f,
         targetValue = 0.98f,
         animationSpec = infiniteRepeatable(
@@ -408,7 +414,7 @@ fun OrnateRelicBar(
         ),
         label = "glowAlpha"
     )
-    val sheenPhase by transition.animateFloat(
+    val sheenPhaseState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -459,7 +465,7 @@ fun OrnateRelicBar(
                 )
         )
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawSpecularSweep(phase = sheenPhase, alpha = 0.30f, halfWidth = 48f, overshoot = 0.3f)
+            drawSpecularSweep(phase = sheenPhaseState.value, alpha = 0.30f, halfWidth = 48f, overshoot = 0.3f)
         }
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -468,14 +474,15 @@ fun OrnateRelicBar(
         ) {
             repeat(4) { index ->
                 val relicId = equippedRelicIds.getOrNull(index)
-                val pulse = slotPulses[index].value
-                val scale = 1f + 0.26f * pulse
+                val pulseAnim = slotPulses[index]
                 Box(
                     modifier = Modifier.size(56.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (relicId != null) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
+                            val pulse = pulseAnim.value
+                            val glowAlpha = glowAlphaState.value
                             val haloAlpha = (0.65f * glowAlpha + 0.35f * pulse).coerceAtMost(1f)
                             drawCircle(
                                 brush = Brush.radialGradient(
@@ -501,8 +508,9 @@ fun OrnateRelicBar(
                             modifier = Modifier
                                 .size(50.dp)
                                 .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
+                                    val s = 1f + 0.26f * pulseAnim.value
+                                    scaleX = s
+                                    scaleY = s
                                 }
                                 .shadow(6.dp, CircleShape)
                                 .clip(CircleShape)
@@ -514,8 +522,8 @@ fun OrnateRelicBar(
                                     }
                                 )
                                 .border(
-                                    width = if (pulse > 0.05f) 2.5.dp else 2.dp,
-                                    color = if (pulse > 0.05f) Color.White else theme.brassLight,
+                                    width = 2.dp,
+                                    color = theme.brassLight,
                                     shape = CircleShape
                                 )
                         ) {
@@ -614,9 +622,9 @@ fun EmbossedBrassActionButton(
                         )
                 )
                 if (enabled) {
-                    val glintPos = rememberLoopingPhase(2900, "brassBtnGlint", FastOutSlowInEasing)
+                    val glintState = rememberLoopingPhaseState(2900, "brassBtnGlint", FastOutSlowInEasing)
                     Canvas(modifier = Modifier.matchParentSize()) {
-                        drawSpecularSweep(phase = glintPos, alpha = 0.32f, halfWidth = 18f, overshoot = 0.5f)
+                        drawSpecularSweep(phase = glintState.value, alpha = 0.32f, halfWidth = 18f, overshoot = 0.5f)
                     }
                 }
                 Icon(
@@ -777,9 +785,10 @@ fun CityAmbientParticles(
     particleStyle: ParticleStyle = ParticleStyle.MIST,
     theme: CityVisualTheme = CityThemes.LONDON
 ) {
-    val phase = rememberLoopingPhase(14000, "cityParticles", FastOutSlowInEasing)
+    val phaseState = rememberLoopingPhaseState(14000, "cityParticles", FastOutSlowInEasing)
 
     Canvas(modifier = modifier) {
+        val phase = phaseState.value
         val count = when (particleStyle) {
             ParticleStyle.SPARKLES, ParticleStyle.SNOWFLAKES -> 26
             ParticleStyle.LEAVES -> 16
@@ -812,7 +821,7 @@ fun CityAmbientParticles(
                     withTransform({
                         rotate(degrees = angle, pivot = center)
                     }) {
-                        val leaf = Path().apply {
+                        val leaf = DrawScratchPaths.use(0) {
                             moveTo(center.x, center.y - 7f)
                             quadraticTo(center.x + 6f, center.y, center.x, center.y + 7f)
                             quadraticTo(center.x - 6f, center.y, center.x, center.y - 7f)
@@ -938,7 +947,7 @@ fun CityAmbientParticles(
                     if (particleStyle == ParticleStyle.SPARKLES || i % 3 == 0) {
                         val r = radius * 2.4f
                         val inner = r * 0.25f
-                        val star = Path().apply {
+                        val star = DrawScratchPaths.use(0) {
                             moveTo(center.x, center.y - r)
                             lineTo(center.x + inner, center.y - inner)
                             lineTo(center.x + r, center.y)

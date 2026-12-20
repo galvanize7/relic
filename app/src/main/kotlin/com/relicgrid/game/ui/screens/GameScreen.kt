@@ -33,8 +33,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +49,7 @@ import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.CityHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.PlayableBoardAndTray
+import com.relicgrid.game.ui.components.SharedBackdropFilters
 import com.relicgrid.game.ui.i18n.LocalAppLanguage
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.StandaloneThemes
@@ -125,21 +124,11 @@ fun GameScreen(viewModel: GameViewModel) {
             .background(theme.twilightDeep)
     ) {
         // Layer 1 & 2: Luminous illustrated city skyline (+18% warmth & radiant lift)
-        val brightenFilter = ColorFilter.colorMatrix(
-            ColorMatrix(
-                floatArrayOf(
-                    1.18f, 0f, 0f, 0f, 22f,
-                    0f, 1.15f, 0f, 0f, 18f,
-                    0f, 0f, 1.14f, 0f, 14f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-        )
         Image(
             painter = painterResource(id = theme.backdropRes),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            colorFilter = brightenFilter,
+            colorFilter = SharedBackdropFilters.LuminousGameplay,
             alpha = theme.backdropAlpha,
             modifier = Modifier.fillMaxSize()
         )
