@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.engine.model.RelicTriggerEvent
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
@@ -672,11 +673,12 @@ fun OrnateBottomNavBar(
     onSelectTab: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val s = LocalStrings.current
     val items = listOf(
-        Triple(BottomNavTab.HOME, "HOME", Icons.Rounded.Home),
-        Triple(BottomNavTab.MAP, "MAP", Icons.Rounded.Public),
-        Triple(BottomNavTab.RELICS, "RELICS", Icons.Rounded.AutoAwesome),
-        Triple(BottomNavTab.THEMES, "THEMES", Icons.Rounded.Palette)
+        Triple(BottomNavTab.HOME, s.navHome, Icons.Rounded.Home),
+        Triple(BottomNavTab.MAP, s.navMap, Icons.Rounded.Public),
+        Triple(BottomNavTab.RELICS, s.navRelics, Icons.Rounded.AutoAwesome),
+        Triple(BottomNavTab.THEMES, s.navThemes, Icons.Rounded.Palette)
     )
 
     Box(
@@ -754,9 +756,10 @@ fun OrnateBottomNavBar(
                         Text(
                             text = label,
                             color = if (selected) Color(0xFFFFECAF) else Color(0xFFB3A998),
-                            fontSize = 10.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            letterSpacing = 1.4.sp
+                            letterSpacing = 0.8.sp,
+                            maxLines = 1
                         )
                     }
                 }

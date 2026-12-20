@@ -63,6 +63,7 @@ import com.relicgrid.game.ui.components.OrnateBottomNavBar
 import com.relicgrid.game.ui.components.drawGemBlock
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 
@@ -86,6 +87,10 @@ fun HomeHubScreen(
     onOpenSettings: () -> Unit,
     onSelectTab: (BottomNavTab) -> Unit
 ) {
+    val s = LocalStrings.current
+    val activeCityName = s.cityName(activeCity.id)
+    val dailyCityName = s.cityName(todayDaily.destination.id)
+    val dailyTwistTitle = s.twistTitle(todayDaily.destination)
     val sheenPhase = rememberLoopingPhase(2600, "homeShimmer")
     val brightenFilter = ColorFilter.colorMatrix(
         ColorMatrix(
@@ -175,7 +180,7 @@ fun HomeHubScreen(
                             .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFFE59E))))
                     )
                     Text(
-                        text = "WORLD EXPEDITION",
+                        text = s.worldExpedition,
                         color = Color(0xFFFFF0C7),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -237,7 +242,7 @@ fun HomeHubScreen(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "DAILY SEED · ${todayDaily.displayDate}",
+                                    text = "${s.dailySeed} · ${todayDaily.displayDate}",
                                     color = Color(0xFFFFEEAA),
                                     fontFamily = AtlasDisplayFont,
                                     fontSize = 12.5.sp,
@@ -260,7 +265,7 @@ fun HomeHubScreen(
                                             modifier = Modifier.size(10.dp)
                                         )
                                         Text(
-                                            text = "${dailyStreak}D",
+                                            text = "${dailyStreak}${s.dayShortSuffix}",
                                             color = Color.White,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.ExtraBold
@@ -271,9 +276,9 @@ fun HomeHubScreen(
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = if (isDailyClearedToday && todayDailyBestScore != null) {
-                                    "${todayDaily.destination.displayName} · Best ${String.format(java.util.Locale.US, "%,d", todayDailyBestScore)}"
+                                    "$dailyCityName · ${String.format(java.util.Locale.US, "%,d", todayDailyBestScore)} ${s.pointsSuffix}"
                                 } else {
-                                    "${todayDaily.destination.displayName} · ${todayDaily.destination.twistTitle}"
+                                    "$dailyCityName · $dailyTwistTitle"
                                 },
                                 color = Color(0xFFF3E8D2),
                                 fontSize = 11.5.sp,
@@ -308,7 +313,7 @@ fun HomeHubScreen(
                                 )
                             }
                             Text(
-                                text = if (isDailyClearedToday) "REPLAY" else "PLAY",
+                                text = if (isDailyClearedToday) s.replayBtn else s.playBtn,
                                 color = if (isDailyClearedToday) Color.White else Color(0xFF1F1406),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -345,7 +350,7 @@ fun HomeHubScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = activeCity.displayName,
+                        text = activeCityName,
                         color = Color(0xFFFFF4D6),
                         fontFamily = AtlasDisplayFont,
                         fontSize = 15.sp,
@@ -375,11 +380,12 @@ fun HomeHubScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = if (hasStartedRun) "CONTINUE · ${activeCity.displayName}" else "START EXPEDITION",
+                                text = if (hasStartedRun) "${s.continueCityPrefix} · $activeCityName" else s.startExpedition,
                                 color = Color(0xFF1F1406),
-                                fontSize = 15.sp,
+                                fontSize = 14.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.6.sp
+                                letterSpacing = 1.3.sp,
+                                maxLines = 1
                             )
                             Icon(
                                 imageVector = Icons.Rounded.Explore,
@@ -405,11 +411,11 @@ fun HomeHubScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (hasStartedRun) "NEW EXPEDITION" else "WORLD MAP",
+                            text = if (hasStartedRun) s.newExpedition else s.worldMapBtn,
                             color = Color(0xFFFFF2C2),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.8.sp
+                            letterSpacing = 1.6.sp
                         )
                     }
                 }
@@ -436,7 +442,7 @@ fun HomeHubScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "WORLD PASSPORT",
+                            text = s.worldPassport,
                             color = Color(0xFFFFF2C2),
                             fontFamily = AtlasDisplayFont,
                             fontSize = 13.5.sp,
@@ -445,7 +451,7 @@ fun HomeHubScreen(
                         )
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "$stampCount / $totalCities STAMPS",
+                                text = "$stampCount / $totalCities ${s.stampsSuffix}",
                                 color = Color(0xFFF0DFBF),
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -515,7 +521,7 @@ fun HomeHubScreen(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = city.displayName,
+                                    text = s.cityName(city.id),
                                     color = if (stamped) Color(0xFFFFF2C2) else Color(0xFF9EA6B8),
                                     fontSize = 7.5.sp,
                                     fontWeight = FontWeight.Bold,

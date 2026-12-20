@@ -63,6 +63,7 @@ import com.relicgrid.game.ui.components.AtmosphericLightRays
 import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhase
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
 
@@ -141,6 +142,7 @@ fun RelicDraftModal(
         )
         AtmosphericLightRays(modifier = Modifier.fillMaxSize(), theme = nextTheme, intensity = 1.3f)
 
+        val s = LocalStrings.current
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -180,7 +182,7 @@ fun RelicDraftModal(
                             .padding(horizontal = 20.dp, vertical = 7.dp)
                     ) {
                         Text(
-                            text = "CITY CLEARED",
+                            text = s.cityClearedStamp,
                             color = Color(0xFFFFF7D9),
                             fontFamily = AtlasDisplayFont,
                             fontSize = 15.5.sp,
@@ -193,9 +195,9 @@ fun RelicDraftModal(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 val headline = if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
-                    "NEXT: ${nextCity.displayName}"
+                    "${s.nextBadge}: ${s.cityName(nextCity.id)}"
                 } else {
-                    "EXPEDITION COMPLETE!"
+                    s.cityClearedStamp
                 }
 
                 Text(
@@ -218,7 +220,7 @@ fun RelicDraftModal(
                         .padding(horizontal = 18.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "CHOOSE 1 RELIC",
+                        text = s.relicDraftTitle,
                         color = Color(0xFFFFF8E6),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -263,12 +265,12 @@ fun RelicDraftModal(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "WHAT IS A RELIC?",
+                                    text = s.relicGuideTitle,
                                     color = Color(0xFFFFEEAA),
                                     fontFamily = AtlasDisplayFont,
-                                    fontSize = 14.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.2.sp
+                                    letterSpacing = 1.1.sp
                                 )
                             }
                             Box(
@@ -278,7 +280,7 @@ fun RelicDraftModal(
                                     .padding(horizontal = 9.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "SLOTS ${equippedRelicIds.size}/4",
+                                    text = "${equippedRelicIds.size}/4",
                                     color = Color(0xFF1E1406),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -288,7 +290,7 @@ fun RelicDraftModal(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Magic charms that boost your score automatically in every future city! Tap a card below to equip it (up to 4 active).",
+                            text = s.relicGuideBody,
                             color = Color(0xFFFFFBF0),
                             fontSize = 13.5.sp,
                             lineHeight = 18.sp,
@@ -305,7 +307,7 @@ fun RelicDraftModal(
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
-                                    text = "★ SYNERGY matches ${nextCity.displayName}'s ${nextCity.twistTitle}!",
+                                    text = "★ ${s.synergyBadge}: ${s.cityName(nextCity.id)} · ${s.twistTitle(nextCity)}",
                                     color = Color(0xFFA8ECFF),
                                     fontSize = 12.sp,
                                     lineHeight = 15.sp,
@@ -342,7 +344,7 @@ fun RelicDraftModal(
                     Spacer(modifier = Modifier.height(14.dp))
                     val incoming = RelicCatalog.byId(pendingReplaceRelicId)
                     ReplaceRelicBar(
-                        incomingName = incoming?.name ?: "RELIC",
+                        incomingName = incoming?.let { s.relicName(it.id) } ?: s.navRelics,
                         equippedRelicIds = equippedRelicIds,
                         onPickSlot = onConfirmReplaceSlot,
                         onCancel = onCancelReplace
@@ -361,7 +363,7 @@ fun RelicDraftModal(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 DraftActionButton(
-                    text = if (offer.rerollsRemaining > 0) "REROLL (${offer.rerollsRemaining})" else "REROLL",
+                    text = if (offer.rerollsRemaining > 0) "${s.rerollBtn} (${offer.rerollsRemaining})" else s.rerollBtn,
                     enabled = offer.rerollsRemaining > 0,
                     primary = false,
                     leadingIcon = Icons.Rounded.Refresh,
@@ -369,7 +371,7 @@ fun RelicDraftModal(
                     modifier = Modifier.weight(1f)
                 )
                 DraftActionButton(
-                    text = "SKIP",
+                    text = s.skipBtn,
                     enabled = true,
                     primary = true,
                     leadingIcon = null,
@@ -495,8 +497,13 @@ private fun RelicDraftCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            val s = LocalStrings.current
+            val relicNameText = s.relicName(relic.id)
+            val triggerText = s.relicTrigger(relic.id)
+            val shortText = s.relicShortEffect(relic.id)
+
             Text(
-                text = relic.name,
+                text = relicNameText,
                 color = Color(0xFFFFF6D6),
                 fontFamily = AtlasDisplayFont,
                 fontSize = 11.5.sp,
@@ -531,7 +538,7 @@ private fun RelicDraftCard(
                 ) {
                     Image(
                         painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
-                        contentDescription = relic.name,
+                        contentDescription = relicNameText,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
@@ -543,7 +550,7 @@ private fun RelicDraftCard(
                 }
             }
 
-            if (relic.triggerLabel.isNotBlank()) {
+            if (triggerText.isNotBlank()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
@@ -553,7 +560,7 @@ private fun RelicDraftCard(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = relic.triggerLabel,
+                        text = triggerText,
                         color = Color(0xFFFFEFA8),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -567,7 +574,7 @@ private fun RelicDraftCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = relic.shortEffect,
+                text = shortText,
                 color = Color(0xFFFFF9EC),
                 fontSize = 12.sp,
                 lineHeight = 15.5.sp,
@@ -598,7 +605,7 @@ private fun RelicDraftCard(
                         modifier = Modifier.size(10.dp)
                     )
                     Text(
-                        text = "SYNERGY",
+                        text = s.synergyBadge,
                         color = Color.White,
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -614,7 +621,7 @@ private fun RelicDraftCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "TAP TO EQUIP",
+                        text = s.equipBtn,
                         color = Color(0xFFFFF6D6),
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -638,6 +645,7 @@ private fun ReplaceRelicBar(
     onPickSlot: (Int) -> Unit,
     onCancel: () -> Unit
 ) {
+    val s = LocalStrings.current
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
@@ -649,7 +657,7 @@ private fun ReplaceRelicBar(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "TAP A SOCKET TO SWAP FOR $incomingName",
+            text = "${s.chooseSlotToReplace}: $incomingName",
             color = Color(0xFFFFF2C2),
             fontSize = 9.5.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -671,7 +679,7 @@ private fun ReplaceRelicBar(
                 ) {
                     Image(
                         painter = painterResource(id = CityThemes.relicDrawableFor(relicId)),
-                        contentDescription = "Replace Relic",
+                        contentDescription = s.replaceBtn,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
@@ -685,7 +693,7 @@ private fun ReplaceRelicBar(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "CANCEL",
+            text = s.cancelBtn,
             color = Color(0xFFD9CDB8),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,

@@ -533,9 +533,9 @@ fun DrawScope.drawGemBlock(
     style: GemBlockStyle,
     alpha: Float = 1f,
     withShadow: Boolean = true,
-    penguinMode: Boolean = false
+    blockStyle: BlockRenderStyle = BlockRenderStyle.GEM
 ) {
-    if (penguinMode) {
+    if (blockStyle == BlockRenderStyle.PENGUIN) {
         drawPenguinBlock(topLeft, size, style, alpha, withShadow)
         return
     }
@@ -661,6 +661,13 @@ fun DrawScope.drawGemBlock(
             start = Offset(fx, fy),
             end = Offset(fx + faceSize * 0.62f, fy + faceSize * 0.62f)
         )
+    )
+
+    drawCityBlockEmblem(
+        center = Offset(fx + faceSize / 2f, fy + faceSize / 2f),
+        faceSize = faceSize,
+        style = blockStyle,
+        alpha = alpha
     )
 
     drawRoundRect(
@@ -1194,7 +1201,7 @@ fun DrawScope.drawLineClearBurst(
                     style = style,
                     alpha = gemAlpha,
                     withShadow = false,
-                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
+                    blockStyle = theme.blockRenderStyle
                 )
                 if (flashSheen > 0.02f) {
                     val pad = cellSize * 0.05f

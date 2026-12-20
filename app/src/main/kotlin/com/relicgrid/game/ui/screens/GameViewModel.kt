@@ -67,6 +67,7 @@ data class GameUiState(
     val dailyStreak: Int = 0,
     val lastDailyClearedDateKey: Int = 0,
     val dailyBestScores: Map<Int, Int> = emptyMap(),
+    val languageCode: String = "",
     val isDailyMode: Boolean = false,
     val activeDailySpec: DailyChallengeSpec? = null,
     val savedExpeditionGameState: GameState? = null
@@ -121,6 +122,7 @@ class GameViewModel(
                         dailyStreak = saved.dailyStreak,
                         lastDailyClearedDateKey = saved.lastDailyClearedDateKey,
                         dailyBestScores = saved.dailyBestScores,
+                        languageCode = saved.languageCode,
                         selectedMapCityId = saved.gameState.destination.id,
                         selectedMapFilter = activeFilter
                     )
@@ -142,7 +144,8 @@ class GameViewModel(
         selectedThemeId = selectedThemeId,
         dailyStreak = dailyStreak,
         lastDailyClearedDateKey = lastDailyClearedDateKey,
-        dailyBestScores = dailyBestScores
+        dailyBestScores = dailyBestScores,
+        languageCode = languageCode
     )
 
     private fun updateAndPersist(transform: (GameUiState) -> GameUiState) {
@@ -154,6 +157,11 @@ class GameViewModel(
     fun selectTheme(themeId: String) {
         sound?.onPiecePickup()
         updateAndPersist { it.copy(selectedThemeId = themeId) }
+    }
+
+    fun selectLanguage(code: String) {
+        sound?.onPiecePickup()
+        updateAndPersist { it.copy(languageCode = code) }
     }
 
     fun startDailyChallenge() {

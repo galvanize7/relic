@@ -293,7 +293,7 @@ object DestinationCatalog {
 
     val NIGERIA = DestinationSpec(
         id = "nigeria",
-        displayName = "NIGERIA",
+        displayName = "ABUJA",
         country = "Nigeria",
         continent = Continent.AFRICA,
         difficulty = DifficultyTier.MEDIUM,
@@ -305,14 +305,14 @@ object DestinationCatalog {
         particleStyle = ParticleStyle.EMBERS,
         boardModifier = StageModifier.LAGOS_RHYTHM,
         signatureRelicId = "benin_bronze_mask",
-        twistTitle = "Lagos Rhythm",
+        twistTitle = "Abuja Rhythm",
         twistDescription = "Every 2nd clear streak scores +180 rhythm bonus"
     )
 
     val DR_CONGO = DestinationSpec(
         id = "dr_congo",
-        displayName = "DR CONGO",
-        country = "Democratic Republic of the Congo",
+        displayName = "KINSHASA",
+        country = "DR Congo",
         continent = Continent.AFRICA,
         difficulty = DifficultyTier.MEDIUM,
         routeOrder = 13,

@@ -320,7 +320,7 @@ fun PlayableBoardAndTray(
                                     topLeft = Offset(c * cellSize, r * cellSize),
                                     size = cellSize,
                                     style = theme.styleFor(blockColor),
-                                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
+                                    blockStyle = theme.blockRenderStyle
                                 )
                             }
                         }
@@ -353,7 +353,7 @@ fun PlayableBoardAndTray(
                                     style = ghostStyle,
                                     alpha = 0.56f,
                                     withShadow = false,
-                                    penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
+                                    blockStyle = theme.blockRenderStyle
                                 )
                             }
 
@@ -717,7 +717,7 @@ fun PlayableBoardAndTray(
                         size = cellSize,
                         style = style,
                         alpha = 0.96f,
-                        penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
+                        blockStyle = theme.blockRenderStyle
                     )
                 }
             }
@@ -827,7 +827,7 @@ private fun TrayPedestalSlot(
                         topLeft = Offset(offsetX + cell.col * cellSize, offsetY + cell.row * cellSize),
                         size = cellSize,
                         style = style,
-                        penguinMode = theme.blockRenderStyle == BlockRenderStyle.PENGUIN
+                        blockStyle = theme.blockRenderStyle
                     )
                 }
             }

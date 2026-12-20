@@ -33,6 +33,7 @@ object ExpeditionSaveCodec {
     private const val KEY_DAILY_STREAK = "dailyStreak"
     private const val KEY_DAILY_LAST_DATE = "dailyLastDate"
     private const val KEY_DAILY_SCORES = "dailyScores"
+    private const val KEY_LANGUAGE = "lang"
 
     private const val KEY_DEST_ID = "destId"
     private const val KEY_BOARD = "board"
@@ -87,6 +88,7 @@ object ExpeditionSaveCodec {
         root.put(KEY_DAILY_STREAK, data.dailyStreak)
         root.put(KEY_DAILY_LAST_DATE, data.lastDailyClearedDateKey)
         root.put(KEY_DAILY_SCORES, encodeDailyScores(data.dailyBestScores))
+        root.put(KEY_LANGUAGE, data.languageCode)
         return root.toString()
     }
 
@@ -120,7 +122,8 @@ object ExpeditionSaveCodec {
             selectedThemeId = root.optString(KEY_THEME_ID, "expedition").ifBlank { "expedition" },
             dailyStreak = root.optInt(KEY_DAILY_STREAK, 0).coerceAtLeast(0),
             lastDailyClearedDateKey = root.optInt(KEY_DAILY_LAST_DATE, 0).coerceAtLeast(0),
-            dailyBestScores = decodeDailyScores(root.optJSONArray(KEY_DAILY_SCORES))
+            dailyBestScores = decodeDailyScores(root.optJSONArray(KEY_DAILY_SCORES)),
+            languageCode = root.optString(KEY_LANGUAGE, "")
         )
     }.getOrNull()
 

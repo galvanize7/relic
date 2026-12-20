@@ -42,6 +42,8 @@ import com.relicgrid.game.ui.components.CityAmbientParticles
 import com.relicgrid.game.ui.components.CityHeaderPlaque
 import com.relicgrid.game.ui.components.OrnateRelicBar
 import com.relicgrid.game.ui.components.PlayableBoardAndTray
+import com.relicgrid.game.ui.i18n.LocalAppLanguage
+import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.StandaloneThemes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,6 +53,11 @@ fun GameScreen(viewModel: GameViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val game = uiState.gameState
     val theme = StandaloneThemes.resolve(game.destination.id, uiState.selectedThemeId)
+    val s = LocalStrings.current
+    val activeLang = LocalAppLanguage.current
+    val localizedCityName = s.cityName(game.destination.id)
+    val localizedTwistTitle = s.twistTitle(game.destination)
+    val localizedTwistDesc = s.twistDescription(game.destination)
     var inspectedRelicId by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
@@ -173,7 +180,7 @@ fun GameScreen(viewModel: GameViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CityHeaderPlaque(
-                    cityName = game.destination.displayName,
+                    cityName = localizedCityName,
                     score = game.score,
                     targetScore = game.destination.targetScore,
                     streak = game.streak,
@@ -187,7 +194,7 @@ fun GameScreen(viewModel: GameViewModel) {
                         },
                     theme = theme,
                     subtitle = if (uiState.isDailyMode) {
-                        "DAILY SEED · ${uiState.activeDailySpec?.displayDate ?: ""}"
+                        "${s.dailySeed} · ${uiState.activeDailySpec?.displayDate ?: ""}"
                     } else {
                         null
                     }
@@ -265,7 +272,7 @@ fun GameScreen(viewModel: GameViewModel) {
                     OrnateModalOverlay(onDismiss = {}) {
                         DailyClearedCard(
                             displayDate = uiState.activeDailySpec?.displayDate ?: "",
-                            cityName = game.destination.displayName,
+                            cityName = localizedCityName,
                             score = game.score,
                             dailyStreak = uiState.dailyStreak,
                             theme = theme,
@@ -292,7 +299,7 @@ fun GameScreen(viewModel: GameViewModel) {
             game.status == GameStatus.OUT_OF_MOVES -> {
                 OrnateModalOverlay(onDismiss = {}) {
                     OutOfMovesCard(
-                        cityName = game.destination.displayName,
+                        cityName = localizedCityName,
                         score = game.score,
                         targetScore = game.destination.targetScore,
                         canRevive = game.canRevive,
@@ -318,10 +325,10 @@ fun GameScreen(viewModel: GameViewModel) {
             uiState.showCityBriefing -> {
                 OrnateModalOverlay(onDismiss = viewModel::dismissCityBriefing) {
                     CityBriefingCard(
-                        cityName = game.destination.displayName,
+                        cityName = localizedCityName,
                         targetScore = game.destination.targetScore,
-                        twistTitle = game.destination.twistTitle,
-                        twistDescription = game.destination.twistDescription,
+                        twistTitle = localizedTwistTitle,
+                        twistDescription = localizedTwistDesc,
                         obstacleCount = game.destination.obstacleCount,
                         equippedRelicIds = game.equippedRelicIds,
                         theme = theme,
@@ -333,7 +340,7 @@ fun GameScreen(viewModel: GameViewModel) {
             uiState.isExitConfirmOpen -> {
                 OrnateModalOverlay(onDismiss = { viewModel.setExitConfirmOpen(false) }) {
                     ExitToMenuConfirmCard(
-                        cityName = game.destination.displayName,
+                        cityName = localizedCityName,
                         theme = theme,
                         onKeepPlaying = { viewModel.setExitConfirmOpen(false) },
                         onExitToMenu = viewModel::confirmExitToHome,
@@ -344,9 +351,9 @@ fun GameScreen(viewModel: GameViewModel) {
             uiState.isPaused -> {
                 OrnateModalOverlay(onDismiss = { viewModel.setPaused(false) }) {
                     PauseCard(
-                        cityName = game.destination.displayName,
-                        twistTitle = game.destination.twistTitle,
-                        twistDescription = game.destination.twistDescription,
+                        cityName = localizedCityName,
+                        twistTitle = localizedTwistTitle,
+                        twistDescription = localizedTwistDesc,
                         theme = theme,
                         onResume = { viewModel.setPaused(false) },
                         onHowToPlay = viewModel::openCityBriefing,
@@ -361,10 +368,12 @@ fun GameScreen(viewModel: GameViewModel) {
                     musicEnabled = uiState.musicEnabled,
                     soundEnabled = uiState.soundEnabled,
                     hapticsEnabled = uiState.hapticsEnabled,
+                    selectedLanguageCode = activeLang.code,
                     theme = theme,
                     onToggleMusic = viewModel::toggleMusic,
                     onToggleSound = viewModel::toggleSound,
                     onToggleHaptics = viewModel::toggleHaptics,
+                    onSelectLanguage = viewModel::selectLanguage,
                     onClose = { viewModel.setSettingsOpen(false) }
                 )
             }
