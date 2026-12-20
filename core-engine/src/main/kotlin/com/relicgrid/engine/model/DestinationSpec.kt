@@ -291,7 +291,7 @@ object DestinationCatalog {
         boardModifier = StageModifier.NEON_OVERDRIVE,
         signatureRelicId = "sakura_katana",
         twistTitle = "Neon Overdrive",
-        twistDescription = "Full-tray clear streak triggers ×2"
+        twistDescription = "3+ clear streak triggers ×2 Overdrive"
     )
 
     val LOS_ANGELES = DestinationSpec(
@@ -349,7 +349,9 @@ object DestinationCatalog {
 
     val EUROPE_EASY: List<DestinationSpec> = listOf(LONDON, PARIS, BERLIN, WARSAW, ISTANBUL)
 
-    val PLAYABLE_M2_IDS: Set<String> = setOf("london", "paris", "berlin", "warsaw", "istanbul")
+    val PLAYABLE_IDS: Set<String> = ALL.mapTo(mutableSetOf()) { it.id }
+
+    val PLAYABLE_M2_IDS: Set<String> = PLAYABLE_IDS
 
     fun byId(id: String): DestinationSpec = ALL.firstOrNull { it.id == id } ?: LONDON
 

@@ -221,6 +221,182 @@ fun DrawScope.drawStarlightTile(
 }
 
 /**
+ * Baku glowing fiery Ember diamond rune (zero text overlay).
+ */
+fun DrawScope.drawEmberTile(
+    topLeft: Offset,
+    size: Float,
+    shimmerPhase: Float,
+    theme: CityVisualTheme = CityThemes.BAKU
+) {
+    val cx = topLeft.x + size / 2f
+    val cy = topLeft.y + size / 2f
+    val pulse = 0.68f + 0.32f * sin(shimmerPhase * 2f * PI).toFloat()
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFB247).copy(alpha = 0.56f * pulse), Color(0xFFFF5E26).copy(alpha = 0.24f * pulse), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = size * 0.58f
+        ),
+        radius = size * 0.58f,
+        center = Offset(cx, cy),
+        blendMode = BlendMode.Plus
+    )
+    drawRoundRect(
+        color = Color(0xFFFF9C38).copy(alpha = 0.72f * pulse),
+        topLeft = Offset(topLeft.x + size * 0.09f, topLeft.y + size * 0.09f),
+        size = Size(size * 0.82f, size * 0.82f),
+        cornerRadius = CornerRadius(size * 0.14f, size * 0.14f),
+        style = Stroke(width = 2.0f),
+        blendMode = BlendMode.Plus
+    )
+    val r = size * (0.24f + 0.04f * pulse)
+    val diamond = Path().apply {
+        moveTo(cx, cy - r * 1.15f)
+        lineTo(cx + r * 0.88f, cy)
+        lineTo(cx, cy + r * 1.15f)
+        lineTo(cx - r * 0.88f, cy)
+        close()
+    }
+    drawPath(diamond, color = Color(0xFFFF7A2E).copy(alpha = 0.75f * pulse), blendMode = BlendMode.Plus)
+    drawPath(diamond, color = theme.previewCore.copy(alpha = 0.92f), style = Stroke(width = 1.6f), blendMode = BlendMode.Plus)
+    drawCircle(color = Color.White.copy(alpha = 0.92f * pulse), radius = size * 0.09f, center = Offset(cx, cy), blendMode = BlendMode.Plus)
+}
+
+/**
+ * New Delhi warm glowing Diya festival lamp tile (zero text overlay).
+ */
+fun DrawScope.drawDiyaLampTile(
+    topLeft: Offset,
+    size: Float,
+    shimmerPhase: Float,
+    theme: CityVisualTheme = CityThemes.NEW_DELHI
+) {
+    val cx = topLeft.x + size / 2f
+    val cy = topLeft.y + size / 2f
+    val pulse = 0.72f + 0.28f * sin(shimmerPhase * 2f * PI).toFloat()
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFE585).copy(alpha = 0.56f * pulse), Color(0xFFFF8F2B).copy(alpha = 0.24f * pulse), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = size * 0.56f
+        ),
+        radius = size * 0.56f,
+        center = Offset(cx, cy),
+        blendMode = BlendMode.Plus
+    )
+    // Lamp bowl
+    val bowl = Path().apply {
+        moveTo(cx - size * 0.28f, cy + size * 0.06f)
+        quadraticTo(cx, cy + size * 0.30f, cx + size * 0.28f, cy + size * 0.06f)
+        close()
+    }
+    drawPath(bowl, color = theme.brassMid.copy(alpha = 0.85f))
+    // Glowing flame teardrop
+    val fh = size * (0.28f + 0.04f * pulse)
+    val flame = Path().apply {
+        moveTo(cx, cy - fh)
+        quadraticTo(cx + size * 0.16f, cy - size * 0.02f, cx, cy + size * 0.08f)
+        quadraticTo(cx - size * 0.16f, cy - size * 0.02f, cx, cy - fh)
+        close()
+    }
+    drawPath(flame, color = Color(0xFFFFB838).copy(alpha = 0.90f), blendMode = BlendMode.Plus)
+    drawCircle(color = Color.White.copy(alpha = 0.92f * pulse), radius = size * 0.08f, center = Offset(cx, cy - size * 0.04f), blendMode = BlendMode.Plus)
+}
+
+/**
+ * Los Angeles Art Deco golden Spotlight tile (zero text overlay).
+ */
+fun DrawScope.drawSpotlightTile(
+    topLeft: Offset,
+    size: Float,
+    shimmerPhase: Float,
+    theme: CityVisualTheme = CityThemes.LOS_ANGELES
+) {
+    val cx = topLeft.x + size / 2f
+    val cy = topLeft.y + size / 2f
+    val pulse = 0.70f + 0.30f * sin(shimmerPhase * 2f * PI).toFloat()
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFF6CC).copy(alpha = 0.56f * pulse), Color(0xFFFFB3E6).copy(alpha = 0.22f * pulse), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = size * 0.58f
+        ),
+        radius = size * 0.58f,
+        center = Offset(cx, cy),
+        blendMode = BlendMode.Plus
+    )
+    drawCircle(
+        color = theme.brassLight.copy(alpha = 0.82f * pulse),
+        radius = size * 0.32f,
+        center = Offset(cx, cy),
+        style = Stroke(width = 1.9f),
+        blendMode = BlendMode.Plus
+    )
+    drawFourPointStar(
+        center = Offset(cx, cy),
+        outerRadius = size * (0.24f + 0.05f * pulse),
+        color = Color.White,
+        alpha = 0.95f * pulse,
+        rotationDeg = shimmerPhase * 45f
+    )
+}
+
+/**
+ * Unobstructed shimmering golden bonus row frame for Beijing Dragon Line & New York Finale Rush.
+ * Pure additive light & sparkles — zero text overlay across playable board cells.
+ */
+fun DrawScope.drawGoldenBonusRow(
+    row: Int,
+    boardWidth: Float,
+    cellSize: Float,
+    shimmerPhase: Float,
+    theme: CityVisualTheme
+) {
+    val y = row * cellSize
+    val pulse = 0.65f + 0.35f * sin(shimmerPhase * 2f * PI).toFloat()
+    val sweepX = ((shimmerPhase * 1.4f) - 0.2f) * boardWidth
+
+    drawRoundRect(
+        brush = Brush.horizontalGradient(
+            colors = listOf(
+                theme.previewGlow.copy(alpha = 0.14f * pulse),
+                theme.previewCore.copy(alpha = 0.32f * pulse),
+                theme.previewGlow.copy(alpha = 0.14f * pulse)
+            ),
+            startX = sweepX - boardWidth * 0.32f,
+            endX = sweepX + boardWidth * 0.32f
+        ),
+        topLeft = Offset(2f, y + 2f),
+        size = Size(boardWidth - 4f, cellSize - 4f),
+        cornerRadius = CornerRadius(cellSize * 0.18f, cellSize * 0.18f),
+        blendMode = BlendMode.Plus
+    )
+    drawRoundRect(
+        color = theme.previewCore.copy(alpha = 0.78f * pulse),
+        topLeft = Offset(2f, y + 2f),
+        size = Size(boardWidth - 4f, cellSize - 4f),
+        cornerRadius = CornerRadius(cellSize * 0.18f, cellSize * 0.18f),
+        style = Stroke(width = 2.6f),
+        blendMode = BlendMode.Plus
+    )
+    for (i in 0 until 4) {
+        val sx = ((i * 0.24f + shimmerPhase * 0.35f) % 1f) * boardWidth
+        val sy = y + cellSize * (0.2f + (i % 2) * 0.6f)
+        drawFourPointStar(
+            center = Offset(sx, sy),
+            outerRadius = cellSize * 0.16f * pulse,
+            color = Color.White,
+            alpha = 0.90f * pulse,
+            rotationDeg = shimmerPhase * 60f + i * 35f
+        )
+    }
+}
+
+/**
  * Draws a crisp 4-point additive diamond star glint.
  */
 private fun DrawScope.drawFourPointStar(

@@ -170,4 +170,25 @@ class ExpeditionPersistenceTest {
             assertNull(repo2.load())
             scope2.coroutineContext.job.cancelAndJoin()
         }
+
+    @Test
+    fun `codec round-trips clearTurnsCount and M3 special tile types`() {
+        val sample = buildRichSampleData()
+        val withM3 = sample.copy(
+            gameState = sample.gameState.copy(
+                clearTurnsCount = 7,
+                specialTiles = mapOf(
+                    GridPos(0, 1) to SpecialTileType.EMBER,
+                    GridPos(2, 3) to SpecialTileType.DIYA_LAMP,
+                    GridPos(4, 5) to SpecialTileType.SPOTLIGHT,
+                    GridPos(6, 7) to SpecialTileType.OBSTACLE
+                )
+            )
+        )
+        val encoded = ExpeditionSaveCodec.encode(withM3)
+        val decoded = ExpeditionSaveCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(7, decoded!!.gameState.clearTurnsCount)
+        assertEquals(withM3.gameState.specialTiles, decoded.gameState.specialTiles)
+    }
 }

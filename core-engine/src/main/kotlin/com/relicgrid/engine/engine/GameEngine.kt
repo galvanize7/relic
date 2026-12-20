@@ -126,13 +126,16 @@ class GameEngine(
             rngState = state.rngState,
             nextPieceId = state.nextPieceId,
             status = state.status,
-            specialTiles = state.specialTiles
+            specialTiles = state.specialTiles,
+            clearTurnsCount = state.clearTurnsCount
         )
 
         val outcome = state.board.placeAndClear(piece.shape, piece.color, anchorRow, anchorCol)
         val nextStreak = if (outcome.linesCleared > 0) state.streak + 1 else 0
         val nextBestStreak = maxOf(state.bestStreak, nextStreak)
         val nextMovesCount = state.movesCount + 1
+        val nextClearTurnsCount = if (outcome.linesCleared > 0) state.clearTurnsCount + 1 else state.clearTurnsCount
+        val goldenRow = state.activeGoldenRow()
 
         val rng = SeededRandom.fromRawState(state.rngState)
         val pipelineResult = relicPipeline.evaluateMove(
@@ -143,7 +146,9 @@ class GameEngine(
             outcome = outcome,
             specialTiles = state.specialTiles,
             streakAfter = nextStreak,
-            rng = rng
+            rng = rng,
+            clearTurnsBefore = state.clearTurnsCount,
+            goldenRow = goldenRow
         )
 
         val nextScore = state.score + pipelineResult.pointsAwarded
@@ -193,7 +198,8 @@ class GameEngine(
             nextPieceId = nextPieceId,
             undoSnapshot = undo,
             lastMoveEvent = event,
-            specialTiles = pipelineResult.specialTilesAfter
+            specialTiles = pipelineResult.specialTilesAfter,
+            clearTurnsCount = nextClearTurnsCount
         )
 
         return MoveResult(state = nextState, accepted = true, event = event)
@@ -214,6 +220,7 @@ class GameEngine(
             nextPieceId = snapshot.nextPieceId,
             status = snapshot.status,
             specialTiles = snapshot.specialTiles,
+            clearTurnsCount = snapshot.clearTurnsCount,
             freeUndosRemaining = state.freeUndosRemaining - 1,
             undoSnapshot = null,
             lastMoveEvent = null

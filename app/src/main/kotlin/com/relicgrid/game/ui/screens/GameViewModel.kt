@@ -192,7 +192,7 @@ class GameViewModel(
             sound?.onPiecePickup()
             navigateTo(AppScreen.PLAY)
         } else {
-            val frontier = DestinationCatalog.EUROPE_EASY
+            val frontier = DestinationCatalog.ALL
                 .lastOrNull { it.id in current.unlockedCityIds }
                 ?: DestinationCatalog.LONDON
             flyToCity(frontier.id)
@@ -231,7 +231,7 @@ class GameViewModel(
 
     fun flyToCity(cityId: String, relicsOverride: List<String>? = null) {
         val current = _uiState.value
-        if (cityId !in DestinationCatalog.PLAYABLE_M2_IDS || cityId !in current.unlockedCityIds) return
+        if (cityId !in DestinationCatalog.PLAYABLE_IDS || cityId !in current.unlockedCityIds) return
         val dest = DestinationCatalog.byId(cityId)
         val relics = relicsOverride ?: current.expeditionRelicIds
         runCounter += 1L
@@ -333,7 +333,7 @@ class GameViewModel(
             val prevBest = nextBestScores[cityId] ?: 0
             nextBestScores[cityId] = maxOf(prevBest, result.state.score)
             val nextCity = DestinationCatalog.nextAfter(cityId)
-            if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+            if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
                 nextUnlocked.add(nextCity.id)
             }
             nextDraftOffer = draftEngine.createOffer(
@@ -405,7 +405,7 @@ class GameViewModel(
 
     private fun advanceAfterDraft(offer: RelicDraftOffer, updatedRelics: List<String>) {
         val nextCity = offer.nextCity
-        if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_M2_IDS) {
+        if (nextCity != null && nextCity.id in DestinationCatalog.PLAYABLE_IDS) {
             flyToCity(nextCity.id, relicsOverride = updatedRelics)
         } else {
             music?.setLocation("menu", inGameplay = false)
@@ -415,8 +415,8 @@ class GameViewModel(
                     activeDraftOffer = null,
                     pendingReplaceRelicId = null,
                     isExitConfirmOpen = false,
-                    selectedMapCityId = DestinationCatalog.BAKU.id,
-                    selectedMapFilter = MapTierFilter.ASIA_AFRICA,
+                    selectedMapCityId = DestinationCatalog.NEW_YORK.id,
+                    selectedMapFilter = MapTierFilter.AMERICA,
                     currentScreen = AppScreen.MAP
                 )
             }

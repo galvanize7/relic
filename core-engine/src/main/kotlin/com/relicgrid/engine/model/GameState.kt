@@ -8,6 +8,9 @@ enum class GameStatus {
 
 enum class SpecialTileType {
     STARLIGHT,
+    EMBER,
+    DIYA_LAMP,
+    SPOTLIGHT,
 
     /** Carved stone obstacle: blocks placement, counts as filled, shatters when its row/column clears. */
     OBSTACLE
@@ -23,7 +26,8 @@ data class UndoSnapshot(
     val rngState: Long,
     val nextPieceId: Long,
     val status: GameStatus,
-    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap()
+    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap(),
+    val clearTurnsCount: Int = 0
 )
 
 data class MoveEvent(
@@ -65,7 +69,8 @@ data class GameState(
     val nextPieceId: Long,
     val undoSnapshot: UndoSnapshot? = null,
     val lastMoveEvent: MoveEvent? = null,
-    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap()
+    val specialTiles: Map<GridPos, SpecialTileType> = emptyMap(),
+    val clearTurnsCount: Int = 0
 ) {
     val canUndo: Boolean
         get() = undoSnapshot != null && freeUndosRemaining > 0 && status != GameStatus.CITY_CLEARED
@@ -75,4 +80,13 @@ data class GameState(
 
     val canRevive: Boolean
         get() = freeRevivesRemaining > 0 && status == GameStatus.OUT_OF_MOVES
+
+    /** Active golden bonus row index (0..7) for Beijing (every 5th move) & New York (rotates every 3 moves). */
+    fun activeGoldenRow(): Int? = when (destination.boardModifier) {
+        StageModifier.DRAGON_LINE -> {
+            if (movesCount > 0 && movesCount % 5 == 4) ((movesCount / 5) * 3 + 2) % BoardState.BOARD_SIZE else null
+        }
+        StageModifier.FINALE_RUSH -> ((movesCount / 3) * 3 + 3) % BoardState.BOARD_SIZE
+        else -> null
+    }
 }

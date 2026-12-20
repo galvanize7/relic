@@ -130,7 +130,7 @@ fun RelicCodexScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(RelicCatalog.M2_DRAFT_POOL, key = { it.id }) { relic ->
+                    items(RelicCatalog.ALL, key = { it.id }) { relic ->
                         val equipped = relic.id in equippedRelicIds
                         CodexRelicCard(
                             relic = relic,

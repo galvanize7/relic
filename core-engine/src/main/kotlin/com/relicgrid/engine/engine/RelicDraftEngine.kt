@@ -14,7 +14,7 @@ data class RelicDraftOffer(
 )
 
 class RelicDraftEngine(
-    private val pool: List<RelicSpec> = RelicCatalog.M2_DRAFT_POOL
+    private val pool: List<RelicSpec> = RelicCatalog.ALL
 ) {
     fun createOffer(
         clearedCity: DestinationSpec,

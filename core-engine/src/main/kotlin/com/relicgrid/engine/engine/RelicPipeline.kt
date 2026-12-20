@@ -24,9 +24,9 @@ data class PipelineResult(
 
 /**
  * Deterministic 5-stage Relic & Destination Twist scoring pipeline:
- * 1. OnPiecePlaced  -> base points + flat per-tile bonuses + turn-counter triggers
- * 2. OnLinesCleared -> location twists + line-clear Relic bonuses & multipliers
- * 3. OnScoreCompute -> additive bonuses BEFORE multiplicative multipliers, then streak
+ * 1. OnPiecePlaced      -> base points + flat per-tile bonuses + turn-counter triggers
+ * 2. OnLinesCleared     -> location twists + line-clear Relic bonuses & multipliers
+ * 3. OnScoreCompute     -> additive bonuses BEFORE multiplicative multipliers, then streak
  * 4. OnPostClearEffects -> single-pass secondary board blasts + special-tile respawn
  * 5. OnDestinationCheck -> handled by GameEngine right after this result
  */
@@ -36,9 +36,12 @@ class RelicPipeline {
         destination: DestinationSpec,
         board: BoardState,
         rng: SeededRandom
-    ): Map<GridPos, SpecialTileType> {
-        if (destination.boardModifier != StageModifier.STARLIGHT_CELLS) return emptyMap()
-        return refillStarlightTiles(existing = emptyMap(), board = board, rng = rng)
+    ): Map<GridPos, SpecialTileType> = when (destination.boardModifier) {
+        StageModifier.STARLIGHT_CELLS -> refillSpecialTiles(emptyMap(), board, rng, SpecialTileType.STARLIGHT, STARLIGHT_TARGET_COUNT)
+        StageModifier.EMBER_CELLS -> refillSpecialTiles(emptyMap(), board, rng, SpecialTileType.EMBER, EMBER_TARGET_COUNT)
+        StageModifier.DIYA_LAMPS -> refillSpecialTiles(emptyMap(), board, rng, SpecialTileType.DIYA_LAMP, DIYA_TARGET_COUNT)
+        StageModifier.SPOTLIGHT_PRESSURE -> refillSpecialTiles(emptyMap(), board, rng, SpecialTileType.SPOTLIGHT, SPOTLIGHT_TARGET_COUNT)
+        else -> emptyMap()
     }
 
     fun evaluateMove(
@@ -49,9 +52,12 @@ class RelicPipeline {
         outcome: PlacementOutcome,
         specialTiles: Map<GridPos, SpecialTileType>,
         streakAfter: Int,
-        rng: SeededRandom
+        rng: SeededRandom,
+        clearTurnsBefore: Int = 0,
+        goldenRow: Int? = null
     ): PipelineResult {
         val linesCleared = outcome.linesCleared
+        val nextClearTurns = if (linesCleared > 0) clearTurnsBefore + 1 else clearTurnsBefore
         val isCrossClear = outcome.clearingRows.isNotEmpty() && outcome.clearingCols.isNotEmpty()
         val outerRowsClearedCount = outcome.clearingRows.count { it == 0 || it == BoardState.BOARD_SIZE - 1 }
         val hasOuterRowClear = outerRowsClearedCount > 0
@@ -64,8 +70,16 @@ class RelicPipeline {
         var placementAdditive = 0
         var lineAdditive = 0
         var totalLineMultiplier = 1.0f
+        var extraStreakBonus = 0.0f
         val triggers = mutableListOf<RelicTriggerEvent>()
         val pendingBlasts = mutableListOf<Pair<Int, Int>>() // (triggerIndex, blastCount)
+        var jadeDragonTriggerIdx = -1
+        var triggerKatanaSlice = false
+        var triggerTidalWave = false
+        var clearedEmberPositions = emptySet<GridPos>()
+        var clearedStarlightPositions = emptySet<GridPos>()
+        var clearedDiyaPositions = emptySet<GridPos>()
+        var clearedSpotlightPositions = emptySet<GridPos>()
 
         for (relicId in equippedRelicIds) {
             when (relicId) {
@@ -97,6 +111,21 @@ class RelicPipeline {
                         pendingBlasts.add(idx to 1)
                     }
                 }
+
+                RelicCatalog.JADE_DRAGON_SEAL.id -> {
+                    if (tilesPlaced >= 4) {
+                        placementAdditive += basePoints
+                        jadeDragonTriggerIdx = triggers.size
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.JADE_DRAGON_SEAL.name,
+                                callout = "+$basePoints DRAGON!",
+                                bonusPoints = basePoints
+                            )
+                        )
+                    }
+                }
             }
         }
 
@@ -109,7 +138,7 @@ class RelicPipeline {
         }
 
         val twistCallouts = mutableListOf<String>()
-        var clearedStarlightPositions = emptySet<GridPos>()
+        var respawnAllDiyas = false
 
         if (linesCleared > 0) {
             when (destination.boardModifier) {
@@ -146,10 +175,86 @@ class RelicPipeline {
                     }
                 }
 
+                StageModifier.EMBER_CELLS -> {
+                    clearedEmberPositions = specialTiles
+                        .filterValues { it == SpecialTileType.EMBER }
+                        .keys
+                        .intersect(outcome.clearedCells)
+                    if (clearedEmberPositions.isNotEmpty()) {
+                        val emberBonus = clearedEmberPositions.size * EMBER_BONUS
+                        lineAdditive += emberBonus
+                        twistCallouts.add("+$emberBonus EMBER!")
+                    }
+                }
+
+                StageModifier.DIYA_LAMPS -> {
+                    val allDiyas = specialTiles.filterValues { it == SpecialTileType.DIYA_LAMP }.keys
+                    clearedDiyaPositions = allDiyas.intersect(outcome.clearedCells)
+                    if (clearedDiyaPositions.isNotEmpty()) {
+                        val remaining = allDiyas.size - clearedDiyaPositions.size
+                        val litBonus = clearedDiyaPositions.size * DIYA_BONUS
+                        lineAdditive += litBonus
+                        if (remaining == 0) {
+                            lineAdditive += DIWALI_BURST_BONUS
+                            respawnAllDiyas = true
+                            twistCallouts.add("+$DIWALI_BURST_BONUS DIWALI!")
+                        } else {
+                            twistCallouts.add("+$litBonus DIYA!")
+                        }
+                    }
+                }
+
+                StageModifier.DRAGON_LINE -> {
+                    if (goldenRow != null && goldenRow in outcome.clearingRows) {
+                        totalLineMultiplier *= 2.0f
+                        twistCallouts.add("×2 DRAGON!")
+                    }
+                }
+
+                StageModifier.LANTERN_CHAIN -> {
+                    if (streakAfter >= 2) {
+                        extraStreakBonus += 0.20f * (streakAfter - 1)
+                        twistCallouts.add("LANTERN CHAIN!")
+                    }
+                }
+
+                StageModifier.TIDAL_WAVE -> {
+                    if (linesCleared >= 3) {
+                        lineAdditive += 120
+                        triggerTidalWave = true
+                        twistCallouts.add("TIDAL WAVE!")
+                    }
+                }
+
+                StageModifier.NEON_OVERDRIVE -> {
+                    if (streakAfter >= 3) {
+                        totalLineMultiplier *= 2.0f
+                        twistCallouts.add("×2 OVERDRIVE!")
+                    }
+                }
+
+                StageModifier.SPOTLIGHT_PRESSURE -> {
+                    clearedSpotlightPositions = specialTiles
+                        .filterValues { it == SpecialTileType.SPOTLIGHT }
+                        .keys
+                        .intersect(outcome.clearedCells)
+                    if (clearedSpotlightPositions.isNotEmpty()) {
+                        totalLineMultiplier *= 2.5f
+                        twistCallouts.add("×2.5 SPOTLIGHT!")
+                    }
+                }
+
+                StageModifier.FINALE_RUSH -> {
+                    if (goldenRow != null && goldenRow in outcome.clearingRows) {
+                        totalLineMultiplier *= 2.0f
+                        twistCallouts.add("×2 FINALE!")
+                    }
+                }
+
                 else -> Unit
             }
 
-            // Collect line-clear Relic bonuses & multipliers in equipped slot order
+            // Collect line-clear Relic bonuses & multipliers in equipped slot order (GOLDEN_REEL evaluated last)
             for (relicId in equippedRelicIds) {
                 when (relicId) {
                     RelicCatalog.BRANDENBURG_KEYSTONE.id -> if (hasOuterRowClear) {
@@ -238,17 +343,96 @@ class RelicPipeline {
                             )
                         )
                     }
+
+                    RelicCatalog.LOTUS_MEDALLION.id -> if (nextClearTurns % 3 == 0) {
+                        lineAdditive += 200
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.LOTUS_MEDALLION.name,
+                                callout = "+200 LOTUS!",
+                                bonusPoints = 200
+                            )
+                        )
+                    }
+
+                    RelicCatalog.JADE_DRAGON_SEAL.id -> if (jadeDragonTriggerIdx >= 0) {
+                        val lineBonus = linesCleared * 40
+                        lineAdditive += lineBonus
+                        val prev = triggers[jadeDragonTriggerIdx]
+                        triggers[jadeDragonTriggerIdx] = prev.copy(
+                            callout = "+${prev.bonusPoints + lineBonus} DRAGON!",
+                            bonusPoints = prev.bonusPoints + lineBonus
+                        )
+                    }
+
+                    RelicCatalog.HOAN_KIEM_LANTERN.id -> if (streakAfter >= 2) {
+                        extraStreakBonus += 0.25f * (streakAfter - 1)
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.HOAN_KIEM_LANTERN.name,
+                                callout = "LANTERN STREAK!"
+                            )
+                        )
+                    }
+
+                    RelicCatalog.SAKURA_KATANA.id -> if (streakAfter >= 3) {
+                        lineAdditive += 120
+                        triggerKatanaSlice = true
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.SAKURA_KATANA.name,
+                                callout = "+120 KATANA!",
+                                bonusPoints = 120
+                            )
+                        )
+                    }
+
+                    RelicCatalog.LIBERTY_CROWN.id -> {
+                        totalLineMultiplier += 0.5f
+                        val multiBonus = if (linesCleared >= 2) 250 else 0
+                        lineAdditive += multiBonus
+                        triggers.add(
+                            RelicTriggerEvent(
+                                relicId = relicId,
+                                displayName = RelicCatalog.LIBERTY_CROWN.name,
+                                callout = if (multiBonus > 0) "+250 & +0.5× CROWN!" else "+0.5× CROWN!",
+                                bonusPoints = multiBonus,
+                                multiplier = 1.5f
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (RelicCatalog.GOLDEN_REEL.id in equippedRelicIds) {
+                val otherCount = triggers.mapTo(mutableSetOf()) { it.relicId }.count { it != RelicCatalog.GOLDEN_REEL.id }
+                if (otherCount > 0) {
+                    val boost = otherCount * 0.5f
+                    totalLineMultiplier += boost
+                    val boostLabel = if (boost % 1f == 0f) boost.toInt().toString() else boost.toString()
+                    triggers.add(
+                        RelicTriggerEvent(
+                            relicId = RelicCatalog.GOLDEN_REEL.id,
+                            displayName = RelicCatalog.GOLDEN_REEL.name,
+                            callout = "+${boostLabel}× REEL!",
+                            multiplier = 1f + boost
+                        )
+                    )
                 }
             }
         }
 
         // Stage 3: OnScoreCompute (strictly additive BEFORE multiplicative, then streak multiplier)
-        val streakMultiplier = when {
+        val baseStreakMultiplier = when {
             streakAfter <= 1 -> 1.0f
             streakAfter == 2 -> 1.25f
             streakAfter == 3 -> 1.5f
             else -> 1.75f
         }
+        val streakMultiplier = (baseStreakMultiplier + extraStreakBonus).coerceAtMost(MAX_STREAK_MULTIPLIER)
         val cappedMultiplier = totalLineMultiplier.coerceAtMost(MAX_RELIC_MULTIPLIER)
         val placementSubtotal = basePoints + placementAdditive
         val lineSubtotal = if (linesCleared > 0) {
@@ -263,7 +447,16 @@ class RelicPipeline {
         val extraBlasted = linkedSetOf<GridPos>()
         val mergedColors = outcome.clearedCellColors.toMutableMap()
 
-        if (pendingBlasts.isNotEmpty()) {
+        fun blastCell(target: GridPos): Boolean {
+            val idx = target.row * BoardState.BOARD_SIZE + target.col
+            val color = nextCells[idx] ?: return false
+            nextCells[idx] = null
+            extraBlasted.add(target)
+            mergedColors[target] = color
+            return true
+        }
+
+        if (pendingBlasts.isNotEmpty() || triggerTidalWave) {
             val occupiedPool = mutableListOf<GridPos>()
             for (r in 0 until BoardState.BOARD_SIZE) {
                 for (c in 0 until BoardState.BOARD_SIZE) {
@@ -278,16 +471,8 @@ class RelicPipeline {
                 val clearedByTrigger = linkedSetOf<GridPos>()
                 repeat(blastCount) {
                     if (occupiedPool.isNotEmpty()) {
-                        val pickIdx = rng.nextInt(occupiedPool.size)
-                        val target = occupiedPool.removeAt(pickIdx)
-                        val cellIdx = target.row * BoardState.BOARD_SIZE + target.col
-                        val color = nextCells[cellIdx]
-                        if (color != null) {
-                            nextCells[cellIdx] = null
-                            clearedByTrigger.add(target)
-                            extraBlasted.add(target)
-                            mergedColors[target] = color
-                        }
+                        val target = occupiedPool.removeAt(rng.nextInt(occupiedPool.size))
+                        if (blastCell(target)) clearedByTrigger.add(target)
                     }
                 }
                 val prev = triggers[triggerIndex]
@@ -303,26 +488,94 @@ class RelicPipeline {
                     )
                 }
             }
+
+            if (triggerTidalWave) {
+                repeat(TIDAL_WAVE_BLAST_COUNT) {
+                    if (occupiedPool.isNotEmpty()) {
+                        blastCell(occupiedPool.removeAt(rng.nextInt(occupiedPool.size)))
+                    }
+                }
+            }
+        }
+
+        // Baku Ember scorch: clear 1 adjacent occupied neighbor per cleared Ember tile
+        if (clearedEmberPositions.isNotEmpty()) {
+            val dirs = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+            for (ember in clearedEmberPositions) {
+                val neighbors = dirs.mapNotNull { (dr, dc) ->
+                    val nr = ember.row + dr
+                    val nc = ember.col + dc
+                    if (nr in 0 until BoardState.BOARD_SIZE && nc in 0 until BoardState.BOARD_SIZE &&
+                        nextCells[nr * BoardState.BOARD_SIZE + nc] != null
+                    ) GridPos(nr, nc) else null
+                }
+                if (neighbors.isNotEmpty()) {
+                    blastCell(neighbors[rng.nextInt(neighbors.size)])
+                }
+            }
+        }
+
+        // Sakura Katana slice: clear fullest remaining row/col that has >= 4 blocks
+        if (triggerKatanaSlice) {
+            var bestCells: List<GridPos> = emptyList()
+            for (r in 0 until BoardState.BOARD_SIZE) {
+                val filled = (0 until BoardState.BOARD_SIZE).mapNotNull { c ->
+                    if (nextCells[r * BoardState.BOARD_SIZE + c] != null) GridPos(r, c) else null
+                }
+                if (filled.size > bestCells.size) bestCells = filled
+            }
+            for (c in 0 until BoardState.BOARD_SIZE) {
+                val filled = (0 until BoardState.BOARD_SIZE).mapNotNull { r ->
+                    if (nextCells[r * BoardState.BOARD_SIZE + c] != null) GridPos(r, c) else null
+                }
+                if (filled.size > bestCells.size) bestCells = filled
+            }
+            if (bestCells.size >= 4) {
+                bestCells.forEach { blastCell(it) }
+            }
         }
 
         val finalBoard = if (extraBlasted.isEmpty()) outcome.boardAfter else BoardState(nextCells)
 
-        // Stone obstacles shatter once their cell is cleared (by a line or a Relic blast)
+        // Stone obstacles shatter once their cell is cleared (Cairo awards +150 each; others +60)
         val stoneTiles = specialTiles.filterValues { it == SpecialTileType.OBSTACLE }
         val survivingStones = stoneTiles.filterKeys { finalBoard.cellAt(it.row, it.col) != null }
         val shatteredStones = stoneTiles.size - survivingStones.size
-        val stoneBonus = shatteredStones * STONE_SHATTER_BONUS
+        val perStoneBonus = if (destination.boardModifier == StageModifier.PHARAOH_STONES) {
+            PHARAOH_STONE_BONUS
+        } else {
+            STONE_SHATTER_BONUS
+        }
+        val stoneBonus = shatteredStones * perStoneBonus
         if (shatteredStones > 0) {
-            twistCallouts.add("+$stoneBonus STONE!")
+            val stoneLabel = if (destination.boardModifier == StageModifier.PHARAOH_STONES) "PHARAOH" else "STONE"
+            twistCallouts.add("+$stoneBonus $stoneLabel!")
         }
 
-        val starlightTiles = if (destination.boardModifier == StageModifier.STARLIGHT_CELLS) {
-            val surviving = specialTiles.filterValues { it == SpecialTileType.STARLIGHT } - clearedStarlightPositions
-            refillStarlightTiles(existing = surviving, board = finalBoard, rng = rng)
-        } else {
-            emptyMap()
+        val modifierSpecials = when (destination.boardModifier) {
+            StageModifier.STARLIGHT_CELLS -> {
+                val surviving = specialTiles.filterValues { it == SpecialTileType.STARLIGHT } - clearedStarlightPositions
+                refillSpecialTiles(surviving, finalBoard, rng, SpecialTileType.STARLIGHT, STARLIGHT_TARGET_COUNT, survivingStones.keys)
+            }
+            StageModifier.EMBER_CELLS -> {
+                val surviving = specialTiles.filterValues { it == SpecialTileType.EMBER } - clearedEmberPositions
+                refillSpecialTiles(surviving, finalBoard, rng, SpecialTileType.EMBER, EMBER_TARGET_COUNT, survivingStones.keys)
+            }
+            StageModifier.DIYA_LAMPS -> {
+                if (respawnAllDiyas) {
+                    refillSpecialTiles(emptyMap(), finalBoard, rng, SpecialTileType.DIYA_LAMP, DIYA_TARGET_COUNT, survivingStones.keys)
+                } else {
+                    specialTiles.filterValues { it == SpecialTileType.DIYA_LAMP } - clearedDiyaPositions
+                }
+            }
+            StageModifier.SPOTLIGHT_PRESSURE -> {
+                val surviving = specialTiles.filterValues { it == SpecialTileType.SPOTLIGHT } - clearedSpotlightPositions
+                refillSpecialTiles(surviving, finalBoard, rng, SpecialTileType.SPOTLIGHT, SPOTLIGHT_TARGET_COUNT, survivingStones.keys)
+            }
+            else -> emptyMap()
         }
-        val nextSpecialTiles = starlightTiles + survivingStones
+
+        val nextSpecialTiles = modifierSpecials + survivingStones
         val finalPoints = (totalPoints + stoneBonus).coerceIn(0, MAX_POINTS_PER_MOVE)
 
         return PipelineResult(
@@ -336,24 +589,26 @@ class RelicPipeline {
         )
     }
 
-    private fun refillStarlightTiles(
+    private fun refillSpecialTiles(
         existing: Map<GridPos, SpecialTileType>,
         board: BoardState,
-        rng: SeededRandom
+        rng: SeededRandom,
+        type: SpecialTileType,
+        targetCount: Int,
+        blocked: Set<GridPos> = emptySet()
     ): Map<GridPos, SpecialTileType> {
         val result = existing.toMutableMap()
-        if (result.size >= STARLIGHT_TARGET_COUNT) return result
+        if (result.size >= targetCount) return result
 
         val interiorEmpty = mutableListOf<GridPos>()
         for (r in 1..6) {
             for (c in 1..6) {
                 val pos = GridPos(r, c)
-                if (pos !in result && board.cellAt(r, c) == null) {
+                if (pos !in result && pos !in blocked && board.cellAt(r, c) == null) {
                     interiorEmpty.add(pos)
                 }
             }
         }
-        // Fallback to any empty cell if interior is completely filled
         val candidates = if (interiorEmpty.isNotEmpty()) {
             interiorEmpty
         } else {
@@ -361,23 +616,31 @@ class RelicPipeline {
             for (r in 0 until BoardState.BOARD_SIZE) {
                 for (c in 0 until BoardState.BOARD_SIZE) {
                     val pos = GridPos(r, c)
-                    if (pos !in result && board.cellAt(r, c) == null) allEmpty.add(pos)
+                    if (pos !in result && pos !in blocked && board.cellAt(r, c) == null) allEmpty.add(pos)
                 }
             }
             allEmpty
         }
 
-        while (result.size < STARLIGHT_TARGET_COUNT && candidates.isNotEmpty()) {
-            val idx = rng.nextInt(candidates.size)
-            val chosen = candidates.removeAt(idx)
-            result[chosen] = SpecialTileType.STARLIGHT
+        while (result.size < targetCount && candidates.isNotEmpty()) {
+            val chosen = candidates.removeAt(rng.nextInt(candidates.size))
+            result[chosen] = type
         }
         return result
     }
 
     companion object {
         const val STARLIGHT_TARGET_COUNT = 2
+        const val EMBER_TARGET_COUNT = 2
+        const val DIYA_TARGET_COUNT = 3
+        const val SPOTLIGHT_TARGET_COUNT = 2
+        const val EMBER_BONUS = 75
+        const val DIYA_BONUS = 80
+        const val DIWALI_BURST_BONUS = 350
+        const val TIDAL_WAVE_BLAST_COUNT = 3
         const val STONE_SHATTER_BONUS = 60
+        const val PHARAOH_STONE_BONUS = 150
+        const val MAX_STREAK_MULTIPLIER = 4.0f
         const val MAX_RELIC_MULTIPLIER = 25.0f
         const val MAX_POINTS_PER_MOVE = 1_000_000
     }

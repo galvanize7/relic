@@ -115,16 +115,90 @@ object RelicCatalog {
         detailedEffect = "Clearing any outer edge line (top row, bottom row, left column, or right column) multiplies the score by ×2.5."
     )
 
-    val M2_DRAFT_POOL: List<RelicSpec> = listOf(
+    val LOTUS_MEDALLION = RelicSpec(
+        id = "lotus_medallion",
+        name = "LOTUS MEDALLION",
+        rarity = RelicRarity.RARE,
+        shortEffect = "Every 3rd clear blooms +200 pts",
+        originCityId = "new_delhi",
+        synergyModifiers = setOf(StageModifier.DIYA_LAMPS, StageModifier.LANTERN_CHAIN),
+        triggerLabel = "EVERY 3RD CLEAR",
+        detailedEffect = "Every 3rd move that clears a line blooms with a +200 festival bonus."
+    )
+
+    val JADE_DRAGON_SEAL = RelicSpec(
+        id = "jade_dragon_seal",
+        name = "JADE DRAGON SEAL",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "4+ tile pieces ×2 & +40/line",
+        originCityId = "beijing",
+        synergyModifiers = setOf(StageModifier.DRAGON_LINE, StageModifier.FINALE_RUSH),
+        triggerLabel = "4+ BLOCK PIECE",
+        detailedEffect = "Placing a piece with 4 or more blocks doubles its placement points and adds +40 bonus points per line cleared."
+    )
+
+    val HOAN_KIEM_LANTERN = RelicSpec(
+        id = "hoan_kiem_lantern",
+        name = "HOAN KIEM LANTERN",
+        rarity = RelicRarity.RARE,
+        shortEffect = "Streaks ramp 1.5× faster",
+        originCityId = "hanoi",
+        synergyModifiers = setOf(StageModifier.LANTERN_CHAIN, StageModifier.NEON_OVERDRIVE),
+        triggerLabel = "CLEAR STREAK",
+        detailedEffect = "Consecutive turns with line clears gain +0.25× extra streak multiplier per step."
+    )
+
+    val SAKURA_KATANA = RelicSpec(
+        id = "sakura_katana",
+        name = "SAKURA KATANA",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "Slices a half-full line & +120 pts",
+        originCityId = "tokyo",
+        synergyModifiers = setOf(StageModifier.NEON_OVERDRIVE, StageModifier.TIDAL_WAVE),
+        triggerLabel = "3+ CLEAR STREAK",
+        detailedEffect = "Reach a 3+ clear streak to slice away a row or column with 4+ blocks and earn +120 bonus points."
+    )
+
+    val GOLDEN_REEL = RelicSpec(
+        id = "golden_reel",
+        name = "GOLDEN REEL",
+        rarity = RelicRarity.EPIC,
+        shortEffect = "+0.5× per other Relic triggered",
+        originCityId = "los_angeles",
+        synergyModifiers = setOf(StageModifier.SPOTLIGHT_PRESSURE, StageModifier.FINALE_RUSH),
+        triggerLabel = "RELIC COMBO",
+        detailedEffect = "Each other Relic that activates on the same move adds +0.5× to your line clear multiplier."
+    )
+
+    val LIBERTY_CROWN = RelicSpec(
+        id = "liberty_crown",
+        name = "LIBERTY CROWN",
+        rarity = RelicRarity.LEGENDARY,
+        shortEffect = "+0.5× clear mult; multi +250 pts",
+        originCityId = "new_york",
+        synergyModifiers = setOf(StageModifier.FINALE_RUSH, StageModifier.SPOTLIGHT_PRESSURE),
+        triggerLabel = "ANY LINE CLEAR",
+        detailedEffect = "Adds +0.5× to every line clear multiplier (stacking with all Relics) and grants +250 bonus points on multi-line clears."
+    )
+
+    val ALL: List<RelicSpec> = listOf(
         BIG_BEN_CHIME,
         EIFFEL_SPIRE,
         BRANDENBURG_KEYSTONE,
         WARSAW_AMBER,
         BOSPHORUS_COMPASS,
         FLAME_TOWER_BEACON,
+        LOTUS_MEDALLION,
+        JADE_DRAGON_SEAL,
+        HOAN_KIEM_LANTERN,
         TIDAL_TOTEM,
-        SCARAB_SEAL
+        SCARAB_SEAL,
+        SAKURA_KATANA,
+        GOLDEN_REEL,
+        LIBERTY_CROWN
     )
 
-    fun byId(id: String): RelicSpec? = M2_DRAFT_POOL.firstOrNull { it.id == id }
+    val M2_DRAFT_POOL: List<RelicSpec> = ALL
+
+    fun byId(id: String): RelicSpec? = ALL.firstOrNull { it.id == id }
 }
