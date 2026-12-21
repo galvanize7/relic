@@ -279,7 +279,11 @@ internal val TurkishStrings = EnglishStrings.copy(
     testAdTitle = "GOOGLE TEST ÖDÜLLÜ REKLAM",
     testAdSubtitle = "AdMob Test Birimi · 4×4 Merkez Patlatma için izle",
     testAdCountdownTemplate = "Ödüle %ds kaldı",
-    testAdCloseBtn = "ÖDÜLSÜZ KAPAT"
+    testAdCloseBtn = "ÖDÜLSÜZ KAPAT",
+    privacyPolicyBtn = "Gizlilik Politikası",
+    aboutTitle = "HAKKINDA VE GİZLİLİK",
+    aboutBody = "Atlas Grid, SanTech Games tarafından geliştirilmiştir. İlerlemeniz ve ayarlarınız yalnızca cihazınızda saklanır. Hiçbir kişisel veri toplanmaz veya paylaşılmaz.",
+    openWebPolicyBtn = "POLİTİKAYI AÇ"
 )
 
 internal val RussianStrings = EnglishStrings.copy(
@@ -556,5 +560,9 @@ internal val RussianStrings = EnglishStrings.copy(
     testAdTitle = "ТЕСТОВАЯ РЕКЛАМА GOOGLE",
     testAdSubtitle = "Тестовый блок AdMob · Досмотрите для взрыва 4×4",
     testAdCountdownTemplate = "Награда через %d с",
-    testAdCloseBtn = "ЗАКРЫТЬ БЕЗ НАГРАДЫ"
+    testAdCloseBtn = "ЗАКРЫТЬ БЕЗ НАГРАДЫ",
+    privacyPolicyBtn = "Конфиденциальность",
+    aboutTitle = "ОБ ИГРЕ И ПРИВАТНОСТИ",
+    aboutBody = "Atlas Grid создана студией SanTech Games. Ваш прогресс и настройки хранятся локально на устройстве. Личные данные не собираются и не передаются.",
+    openWebPolicyBtn = "ОТКРЫТЬ ПОЛИТИКУ"
 )

@@ -197,7 +197,11 @@ internal val EnglishStrings = AtlasStrings(
     testAdTitle = "GOOGLE TEST REWARDED AD",
     testAdSubtitle = "AdMob Test Unit · Watch to earn 4×4 Center Blast",
     testAdCountdownTemplate = "Reward in %ds",
-    testAdCloseBtn = "CLOSE WITHOUT REWARD"
+    testAdCloseBtn = "CLOSE WITHOUT REWARD",
+    privacyPolicyBtn = "Privacy Policy",
+    aboutTitle = "ABOUT & PRIVACY",
+    aboutBody = "Atlas Grid is crafted by SanTech Games. Your progress, stamps, and settings are stored locally on your device. Zero personal data is collected or shared.",
+    openWebPolicyBtn = "VIEW FULL POLICY"
 )
 
 internal val FrenchStrings = EnglishStrings.copy(
@@ -474,5 +478,9 @@ internal val FrenchStrings = EnglishStrings.copy(
     testAdTitle = "PUB TEST GOOGLE RÉCOMPENSÉE",
     testAdSubtitle = "Unité test AdMob · Regardez pour obtenir l'explosion 4×4",
     testAdCountdownTemplate = "Récompense dans %ds",
-    testAdCloseBtn = "FERMER SANS RÉCOMPENSE"
+    testAdCloseBtn = "FERMER SANS RÉCOMPENSE",
+    privacyPolicyBtn = "Confidentialité",
+    aboutTitle = "À PROPOS & CONFIDENTIALITÉ",
+    aboutBody = "Atlas Grid est créé par SanTech Games. Votre progression et vos réglages sont enregistrés localement sur votre appareil. Aucune donnée personnelle n'est collectée.",
+    openWebPolicyBtn = "VOIR LA POLITIQUE"
 )

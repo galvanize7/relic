@@ -1,0 +1,12 @@
+# Copy this file to `signing.properties` (already gitignored) and fill in your upload keystore values
+# before running `./gradlew :app:bundleRelease` to build the signed Google Play .aab bundle.
+#
+# Generate a new upload keystore once with:
+#   keytool -genkeypair -v -keystore atlas-grid-upload.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias atlas-grid-upload
+#
+# NEVER commit `signing.properties` or your `.jks` keystore file to Git! Back it up securely offline.
+
+storeFile=atlas-grid-upload.jks
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyAlias=atlas-grid-upload
+keyPassword=REPLACE_WITH_KEY_PASSWORD

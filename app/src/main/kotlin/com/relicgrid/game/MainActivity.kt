@@ -280,6 +280,7 @@ class MainActivity : ComponentActivity() {
                                     soundEnabled = uiState.soundEnabled,
                                     hapticsEnabled = uiState.hapticsEnabled,
                                     selectedLanguageCode = activeLanguage.code,
+                                    showWorldPass = uiState.isMonetizationEnabled,
                                     hasWorldPass = uiState.hasWorldPass,
                                     worldPassPriceLabel = uiState.worldPassPriceLabel,
                                     billingInProgress = uiState.billingInProgress,

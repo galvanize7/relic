@@ -1,25 +1,61 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
+val signingPropsFile = rootProject.file("signing.properties")
+val signingProps = Properties().apply {
+    if (signingPropsFile.exists()) {
+        signingPropsFile.inputStream().use { load(it) }
+    }
+}
+val hasReleaseSigning = signingPropsFile.exists() &&
+    !signingProps.getProperty("storeFile").isNullOrBlank() &&
+    !signingProps.getProperty("storePassword").isNullOrBlank() &&
+    !signingProps.getProperty("keyAlias").isNullOrBlank() &&
+    !signingProps.getProperty("keyPassword").isNullOrBlank()
+
 android {
     namespace = "com.relicgrid.game"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.relicgrid.game"
+        applicationId = "com.santechgames.atlasgrid"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-m1"
+        versionName = "1.0.0"
+
+        // v1.0.0 launches 100% free & ad-free. Flip to true in v1.1 when enabling Play Billing + AdMob.
+        buildConfigField("boolean", "ENABLE_MONETIZATION", "false")
+        buildConfigField(
+            "String",
+            "PRIVACY_POLICY_URL",
+            "\"https://galvanize7.github.io/relic/privacy-policy.html\""
+        )
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -38,6 +74,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

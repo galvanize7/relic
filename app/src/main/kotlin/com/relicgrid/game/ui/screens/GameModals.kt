@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
 import com.relicgrid.engine.model.RelicSpec
+import com.relicgrid.game.BuildConfig
 import com.relicgrid.game.ui.components.drawObstacleStone
 import com.relicgrid.game.ui.components.drawSpecularSweep
 import com.relicgrid.game.ui.components.rememberLoopingPhaseState
@@ -159,6 +160,7 @@ internal fun OutOfMovesCard(
     targetScore: Int,
     canRevive: Boolean,
     hasWorldPass: Boolean = false,
+    monetizationEnabled: Boolean = BuildConfig.ENABLE_MONETIZATION,
     theme: CityVisualTheme,
     onRevive: () -> Unit,
     onRetry: () -> Unit,
@@ -189,15 +191,20 @@ internal fun OutOfMovesCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = String.format(Locale.US, "%s Â· %,d / %,d", cityName, score, targetScore),
+                    text = String.format(Locale.US, "%s · %,d / %,d", cityName, score, targetScore),
                     color = theme.warmCream,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(18.dp))
                 if (canRevive) {
+                    val reviveLabel = when {
+                        !monetizationEnabled -> s.centerBlastBtn
+                        hasWorldPass -> s.worldPassReviveBtn
+                        else -> s.watchAdReviveBtn
+                    }
                     GoldenActionButton(
-                        text = if (hasWorldPass) s.worldPassReviveBtn else s.watchAdReviveBtn,
+                        text = reviveLabel,
                         onClick = onRevive,
                         theme = theme
                     )

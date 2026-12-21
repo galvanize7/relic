@@ -147,7 +147,12 @@ data class AtlasStrings(
     val testAdTitle: String,
     val testAdSubtitle: String,
     val testAdCountdownTemplate: String, // %d -> seconds
-    val testAdCloseBtn: String
+    val testAdCloseBtn: String,
+    // About & Privacy
+    val privacyPolicyBtn: String,
+    val aboutTitle: String,
+    val aboutBody: String,
+    val openWebPolicyBtn: String
 ) {
     fun cityName(cityId: String): String = cityNames[cityId] ?: DestinationCatalog.byId(cityId).displayName
     fun countryName(cityId: String): String = countryNames[cityId] ?: DestinationCatalog.byId(cityId).country

@@ -279,7 +279,11 @@ internal val GermanStrings = EnglishStrings.copy(
     testAdTitle = "GOOGLE TEST-PRÄMIENWERBUNG",
     testAdSubtitle = "AdMob-Testeinheit · Ansehen für 4×4-Zentrumssprengung",
     testAdCountdownTemplate = "Belohnung in %ds",
-    testAdCloseBtn = "OHNE BELOHNUNG SCHLIESSEN"
+    testAdCloseBtn = "OHNE BELOHNUNG SCHLIESSEN",
+    privacyPolicyBtn = "Datenschutz",
+    aboutTitle = "INFO & DATENSCHUTZ",
+    aboutBody = "Atlas Grid wird von SanTech Games entwickelt. Spielfortschritt und Einstellungen bleiben lokal auf deinem Gerät. Es werden keine persönlichen Daten erhoben.",
+    openWebPolicyBtn = "VOLLSTÄNDIGE RICHTLINIE"
 )
 
 internal val SpanishStrings = EnglishStrings.copy(
@@ -556,5 +560,9 @@ internal val SpanishStrings = EnglishStrings.copy(
     testAdTitle = "ANUNCIO DE PRUEBA GOOGLE",
     testAdSubtitle = "Unidad de prueba AdMob · Mira para ganar Explosión 4×4",
     testAdCountdownTemplate = "Recompensa en %ds",
-    testAdCloseBtn = "CERRAR SIN RECOMPENSA"
+    testAdCloseBtn = "CERRAR SIN RECOMPENSA",
+    privacyPolicyBtn = "Privacidad",
+    aboutTitle = "ACERCA DE Y PRIVACIDAD",
+    aboutBody = "Atlas Grid es creado por SanTech Games. Tu progreso y ajustes se guardan localmente en tu dispositivo. No se recopilan ni comparten datos personales.",
+    openWebPolicyBtn = "VER POLÍTICA COMPLETA"
 )
