@@ -279,7 +279,11 @@ internal val HindiStrings = EnglishStrings.copy(
     testAdTitle = "GOOGLE टेस्ट रिवॉर्ड विज्ञापन",
     testAdSubtitle = "AdMob टेस्ट यूनिट · 4×4 सेंटर ब्लास्ट के लिए देखें",
     testAdCountdownTemplate = "%d सेकंड में इनाम",
-    testAdCloseBtn = "इनाम के बिना बंद करें"
+    testAdCloseBtn = "इनाम के बिना बंद करें",
+    privacyPolicyBtn = "गोपनीयता नीति",
+    aboutTitle = "परिचय और गोपनीयता",
+    aboutBody = "Atlas Grid को SanTech Games ने बनाया है। आपकी प्रगति और सेटिंग्स केवल आपके डिवाइस पर सहेजी जाती हैं। कोई भी व्यक्तिगत डेटा एकत्र नहीं किया जाता।",
+    openWebPolicyBtn = "पूरी नीति देखें"
 )
 
 internal val ChineseStrings = EnglishStrings.copy(
@@ -556,5 +560,9 @@ internal val ChineseStrings = EnglishStrings.copy(
     testAdTitle = "GOOGLE 测试激励广告",
     testAdSubtitle = "AdMob 测试单元 · 观看即可获得 4×4 中心爆破",
     testAdCountdownTemplate = "%d 秒后发放奖励",
-    testAdCloseBtn = "放弃奖励并关闭"
+    testAdCloseBtn = "放弃奖励并关闭",
+    privacyPolicyBtn = "隐私政策",
+    aboutTitle = "关于与隐私",
+    aboutBody = "《Atlas Grid》由 SanTech Games 打造。您的游戏进度与设置仅保存在本地设备中，不收集也不共享任何个人数据。",
+    openWebPolicyBtn = "查看完整政策"
 )

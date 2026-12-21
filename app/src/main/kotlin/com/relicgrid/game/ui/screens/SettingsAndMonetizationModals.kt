@@ -1,5 +1,7 @@
 package com.relicgrid.game.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -25,17 +28,23 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.relicgrid.game.BuildConfig
 import com.relicgrid.game.monetization.MonetizationConfig
 import com.relicgrid.game.monetization.RewardedAdState
 import com.relicgrid.game.ui.i18n.AppLanguage
@@ -60,30 +69,43 @@ fun SettingsModalOverlay(
     theme: CityVisualTheme = CityThemes.LONDON,
     selectedLanguageCode: String = LocalAppLanguage.current.code,
     onSelectLanguage: (String) -> Unit = {},
+    showWorldPass: Boolean = BuildConfig.ENABLE_MONETIZATION,
     hasWorldPass: Boolean = false,
     worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
     billingInProgress: Boolean = false,
     onPurchaseWorldPass: () -> Unit = {},
     onRestorePurchases: () -> Unit = {}
 ) {
-    OrnateModalOverlay(onDismiss = onClose) {
-        SettingsCard(
-            musicEnabled = musicEnabled,
-            soundEnabled = soundEnabled,
-            hapticsEnabled = hapticsEnabled,
-            selectedLanguageCode = selectedLanguageCode,
-            theme = theme,
-            hasWorldPass = hasWorldPass,
-            worldPassPriceLabel = worldPassPriceLabel,
-            billingInProgress = billingInProgress,
-            onToggleMusic = onToggleMusic,
-            onToggleSound = onToggleSound,
-            onToggleHaptics = onToggleHaptics,
-            onSelectLanguage = onSelectLanguage,
-            onPurchaseWorldPass = onPurchaseWorldPass,
-            onRestorePurchases = onRestorePurchases,
-            onClose = onClose
-        )
+    var showAboutPrivacy by remember { mutableStateOf(false) }
+    OrnateModalOverlay(onDismiss = {
+        if (showAboutPrivacy) showAboutPrivacy = false else onClose()
+    }) {
+        if (showAboutPrivacy) {
+            AboutPrivacyCard(
+                theme = theme,
+                onBack = { showAboutPrivacy = false }
+            )
+        } else {
+            SettingsCard(
+                musicEnabled = musicEnabled,
+                soundEnabled = soundEnabled,
+                hapticsEnabled = hapticsEnabled,
+                selectedLanguageCode = selectedLanguageCode,
+                theme = theme,
+                showWorldPass = showWorldPass,
+                hasWorldPass = hasWorldPass,
+                worldPassPriceLabel = worldPassPriceLabel,
+                billingInProgress = billingInProgress,
+                onToggleMusic = onToggleMusic,
+                onToggleSound = onToggleSound,
+                onToggleHaptics = onToggleHaptics,
+                onSelectLanguage = onSelectLanguage,
+                onPurchaseWorldPass = onPurchaseWorldPass,
+                onRestorePurchases = onRestorePurchases,
+                onOpenPrivacy = { showAboutPrivacy = true },
+                onClose = onClose
+            )
+        }
     }
 }
 
@@ -94,6 +116,7 @@ internal fun SettingsCard(
     hapticsEnabled: Boolean,
     selectedLanguageCode: String,
     theme: CityVisualTheme,
+    showWorldPass: Boolean = BuildConfig.ENABLE_MONETIZATION,
     hasWorldPass: Boolean = false,
     worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
     billingInProgress: Boolean = false,
@@ -103,6 +126,7 @@ internal fun SettingsCard(
     onSelectLanguage: (String) -> Unit,
     onPurchaseWorldPass: () -> Unit = {},
     onRestorePurchases: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
     onClose: () -> Unit
 ) {
     val s = LocalStrings.current
@@ -194,109 +218,206 @@ internal fun SettingsCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            if (showWorldPass) {
+                Spacer(modifier = Modifier.height(14.dp))
 
-            // Ethical one-time World Pass (Remove Ads) section tucked cleanly inside Settings
-            val passShape = RoundedCornerShape(12.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(passShape)
-                    .background(Brush.verticalGradient(listOf(Color(0x99253458), Color(0xBB15203A))))
-                    .border(
-                        width = 1.2.dp,
-                        color = if (hasWorldPass) Color(0xFF6CE6A8) else theme.brassLight.copy(alpha = 0.7f),
-                        shape = passShape
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Ethical one-time World Pass (Remove Ads) section tucked cleanly inside Settings
+                val passShape = RoundedCornerShape(12.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(passShape)
+                        .background(Brush.verticalGradient(listOf(Color(0x99253458), Color(0xBB15203A))))
+                        .border(
+                            width = 1.2.dp,
+                            color = if (hasWorldPass) Color(0xFF6CE6A8) else theme.brassLight.copy(alpha = 0.7f),
+                            shape = passShape
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = if (hasWorldPass) Icons.Rounded.Check else Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = if (hasWorldPass) Color(0xFF6CE6A8) else Color(0xFFFFE588),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = s.worldPassTitle,
-                        color = theme.goldText,
-                        fontFamily = AtlasDisplayFont,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.1.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (hasWorldPass) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0x336CE6A8))
-                                .border(1.dp, Color(0xFF6CE6A8), RoundedCornerShape(50))
-                                .padding(horizontal = 9.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = s.worldPassActiveBadge,
-                                color = Color(0xFF8FF5C0),
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.sp,
-                                maxLines = 1
-                            )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasWorldPass) Icons.Rounded.Check else Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = if (hasWorldPass) Color(0xFF6CE6A8) else Color(0xFFFFE588),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = s.worldPassTitle,
+                            color = theme.goldText,
+                            fontFamily = AtlasDisplayFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (hasWorldPass) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0x336CE6A8))
+                                    .border(1.dp, Color(0xFF6CE6A8), RoundedCornerShape(50))
+                                    .padding(horizontal = 9.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = s.worldPassActiveBadge,
+                                    color = Color(0xFF8FF5C0),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.sp,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(5.dp))
-                Text(
-                    text = s.worldPassDescription,
-                    color = theme.warmCream.copy(alpha = 0.88f),
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.5.sp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (!hasWorldPass) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(50))
-                            .background(Brush.verticalGradient(listOf(Color(0xFFFFE899), Color(0xFFD9952B))))
-                            .border(1.dp, Color(0xFFFFFBE0), RoundedCornerShape(50))
-                            .clickable(enabled = !billingInProgress, onClick = onPurchaseWorldPass)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = s.worldPassDescription,
+                        color = theme.warmCream.copy(alpha = 0.88f),
+                        fontSize = 10.5.sp,
+                        lineHeight = 14.5.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (!hasWorldPass) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFE899), Color(0xFFD9952B))))
+                                .border(1.dp, Color(0xFFFFFBE0), RoundedCornerShape(50))
+                                .clickable(enabled = !billingInProgress, onClick = onPurchaseWorldPass)
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (billingInProgress) "..." else "${s.worldPassBuyPrefix} · $worldPassPriceLabel",
+                                color = Color(0xFF1F1406),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.9.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (billingInProgress) "..." else "${s.worldPassBuyPrefix} · $worldPassPriceLabel",
-                            color = Color(0xFF1F1406),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.9.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = s.restorePurchaseBtn,
+                            color = theme.brassLight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clickable(enabled = !billingInProgress, onClick = onRestorePurchases)
+                                .padding(vertical = 2.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = s.restorePurchaseBtn,
-                        color = theme.brassLight,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clickable(enabled = !billingInProgress, onClick = onRestorePurchases)
-                            .padding(vertical = 2.dp)
-                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // SanTech Games studio attribution + Privacy Policy access
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x66121A30))
+                    .border(1.dp, theme.brassMid.copy(alpha = 0.40f), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onOpenPrivacy)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = theme.brassLight,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "SanTech Games · v${BuildConfig.VERSION_NAME}",
+                        color = theme.warmCream.copy(alpha = 0.85f),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = s.privacyPolicyBtn,
+                    color = theme.goldText,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
             GoldenActionButton(text = s.doneBtn, onClick = onClose, theme = theme)
+        }
+    }
+}
+
+@Composable
+private fun AboutPrivacyCard(
+    theme: CityVisualTheme,
+    onBack: () -> Unit
+) {
+    val s = LocalStrings.current
+    val context = LocalContext.current
+    OrnateCard(theme = theme) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = s.aboutTitle,
+                color = theme.goldText,
+                fontFamily = AtlasDisplayFont,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.6.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "ATLAS GRID · v${BuildConfig.VERSION_NAME}",
+                color = theme.brassLight,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.4.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = s.aboutBody,
+                color = theme.warmCream,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            GoldenActionButton(
+                text = s.openWebPolicyBtn,
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_POLICY_URL)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    runCatching { context.startActivity(intent) }
+                },
+                secondary = true,
+                theme = theme
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            GoldenActionButton(text = s.doneBtn, onClick = onBack, theme = theme)
         }
     }
 }

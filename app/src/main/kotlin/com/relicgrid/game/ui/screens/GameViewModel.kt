@@ -22,6 +22,7 @@ import com.relicgrid.engine.stats.ExpeditionStats
 import com.relicgrid.feedback.HapticsController
 import com.relicgrid.feedback.MusicController
 import com.relicgrid.feedback.SoundController
+import com.relicgrid.game.BuildConfig
 import com.relicgrid.game.monetization.BillingController
 import com.relicgrid.game.monetization.BillingPurchaseResult
 import com.relicgrid.game.monetization.MonetizationConfig
@@ -82,6 +83,7 @@ data class GameUiState(
     val activeDailySpec: DailyChallengeSpec? = null,
     val savedExpeditionGameState: GameState? = null,
     val stats: ExpeditionStats = ExpeditionStats(),
+    val isMonetizationEnabled: Boolean = BuildConfig.ENABLE_MONETIZATION,
     val hasWorldPass: Boolean = false,
     val worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
     val billingInProgress: Boolean = false,
@@ -634,7 +636,7 @@ class GameViewModel(
     fun requestReviveCenterBlast() {
         val current = _uiState.value
         if (!current.gameState.canRevive) return
-        if (current.hasWorldPass) {
+        if (!current.isMonetizationEnabled || current.hasWorldPass) {
             reviveCenterBlast()
             return
         }
@@ -652,6 +654,7 @@ class GameViewModel(
     }
 
     fun purchaseWorldPass() {
+        if (!BuildConfig.ENABLE_MONETIZATION) return
         if (_uiState.value.hasWorldPass || _uiState.value.billingInProgress) return
         viewModelScope.launch {
             when (billing.purchaseWorldPass()) {
@@ -666,6 +669,7 @@ class GameViewModel(
     }
 
     fun restorePurchases() {
+        if (!BuildConfig.ENABLE_MONETIZATION) return
         if (_uiState.value.billingInProgress) return
         viewModelScope.launch {
             val restored = billing.restorePurchases()
