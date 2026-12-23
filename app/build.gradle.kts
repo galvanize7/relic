@@ -20,13 +20,13 @@ val hasReleaseSigning = signingPropsFile.exists() &&
 
 android {
     namespace = "com.relicgrid.game"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.santechgames.atlasgrid"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
+        targetSdk = 36
+        versionCode = 2
         versionName = "1.0.0"
 
         // v1.0.0 launches 100% free & ad-free. Flip to true in v1.1 when enabling Play Billing + AdMob.
@@ -53,6 +53,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
