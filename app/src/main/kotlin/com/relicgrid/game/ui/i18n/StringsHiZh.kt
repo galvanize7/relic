@@ -76,7 +76,7 @@ internal val HindiStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "पत्थरों पर टुकड़े नहीं रख सकते। उन्हें तोड़ने के लिए उनकी पंक्ति या कॉलम पूरा करें (+60 प्रत्येक)।",
     activeRelicsLabel = "सक्रिय अवशेष",
     howToPlayTitle = "कैसे खेलें",
-    ruleRotate = "90° घुमाने के लिए ट्रे में किसी टुकड़े को टैप करें",
+    ruleRotate = "घुमाने या मिरर करने के लिए ट्रे में टुकड़े को टैप करें",
     ruleDrag = "पंक्तियाँ और कॉलम साफ़ करने के लिए 8×8 ग्रिड पर खींचें",
     ruleGoalExpedition = "शहर जीतने और नया अवशेष चुनने के लिए लक्ष्य अंक पाएँ",
     ruleGoalDaily = "आज की दैनिक चुनौती जीतने और स्ट्रीक बढ़ाने के लिए लक्ष्य पाएँ",
@@ -114,7 +114,7 @@ internal val HindiStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "यूरोप",
         MapTierFilter.AFRICA to "अफ़्रीका",
         MapTierFilter.ASIA to "एशिया",
-        MapTierFilter.SOUTH to "दक्षिण",
+        MapTierFilter.SOUTH to "ओशिनिया",
         MapTierFilter.AMERICA to "अमेरिका"
     ),
     rarities = mapOf(
@@ -357,7 +357,7 @@ internal val ChineseStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "无法在石块上放置方块。消除其所在行或列可击碎石块，每块 +60 分。",
     activeRelicsLabel = "已装备遗物",
     howToPlayTitle = "玩法说明",
-    ruleRotate = "轻点托盘中的方块可顺时针旋转 90°",
+    ruleRotate = "轻点托盘中的方块可旋转或镜像翻转",
     ruleDrag = "将方块拖入 8×8 棋盘，填满整行或整列即可消除",
     ruleGoalExpedition = "达到目标分数即可通关城市并抽取新遗物",
     ruleGoalDaily = "达到目标分数即可通关今日挑战并延续连胜",
@@ -395,7 +395,7 @@ internal val ChineseStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "欧洲",
         MapTierFilter.AFRICA to "非洲",
         MapTierFilter.ASIA to "亚洲",
-        MapTierFilter.SOUTH to "南半球",
+        MapTierFilter.SOUTH to "大洋洲",
         MapTierFilter.AMERICA to "美洲"
     ),
     rarities = mapOf(

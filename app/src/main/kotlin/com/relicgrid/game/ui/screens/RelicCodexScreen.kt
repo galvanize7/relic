@@ -116,9 +116,9 @@ fun RelicCodexScreen(
                 Text(
                     text = s.equippedSlotsLabel,
                     color = Color(0xFFE5D8BC),
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.8.sp
+                    letterSpacing = 1.4.sp
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -175,7 +175,7 @@ private fun CodexRelicCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(232.dp)
+            .height(266.dp)
             .shadow(if (isEquipped) 12.dp else 5.dp, shape)
             .clip(shape)
             .background(
@@ -206,9 +206,10 @@ private fun CodexRelicCard(
                 Text(
                     text = if (isEquipped) s.equippedBadge else s.rarityLabel(relic.rarity),
                     color = if (isEquipped) Color(0xFFFFF6D6) else accent,
-                    fontSize = 8.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.9.sp
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1
                 )
             }
 
@@ -239,7 +240,7 @@ private fun CodexRelicCard(
                 text = relicDisplayName,
                 color = Color(0xFFFFF6D6),
                 fontFamily = AtlasDisplayFont,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -247,36 +248,39 @@ private fun CodexRelicCard(
             )
             Text(
                 text = originName,
-                color = Color(0xFFC4BAA6),
-                fontSize = 8.5.sp,
+                color = Color(0xFFD6CCB8),
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
+                letterSpacing = 0.8.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (relicTrigger.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(Color(0x33FFE08A))
                         .border(0.8.dp, Color(0xBBFFE08A), RoundedCornerShape(50))
-                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = relicTrigger,
                         color = Color(0xFFFFEFA8),
-                        fontSize = 7.5.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp,
-                        maxLines = 1
+                        letterSpacing = 0.4.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = relicShort,
                 color = Color(0xFFF3E8D2),
-                fontSize = 11.5.sp,
-                lineHeight = 14.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 15.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 3,

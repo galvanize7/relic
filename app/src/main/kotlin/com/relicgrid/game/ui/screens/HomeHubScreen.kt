@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.DestinationCatalog
@@ -480,15 +481,15 @@ fun HomeHubScreen(
                             Text(
                                 text = "$stampCount / $totalCities ${s.stampsSuffix}",
                                 color = Color(0xFFF0DFBF),
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
+                                letterSpacing = 0.8.sp
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(72.dp)
-                                    .height(5.dp)
+                                    .width(84.dp)
+                                    .height(5.5.dp)
                                     .clip(RoundedCornerShape(50))
                                     .background(Color(0xFF10172B))
                                     .border(0.6.dp, Color(0xFF9C7E46), RoundedCornerShape(50))
@@ -515,13 +516,13 @@ fun HomeHubScreen(
                             val stamped = city.id in clearedCityBestScores
                             Column(
                                 modifier = Modifier
-                                    .width(56.dp)
+                                    .width(74.dp)
                                     .clickable(onClick = onOpenMap),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(46.dp)
+                                        .size(50.dp)
                                         .clip(CircleShape)
                                         .background(
                                             if (stamped) Color(0xFF33261A) else Color(0xFF19223B)
@@ -546,14 +547,15 @@ fun HomeHubScreen(
                                             }
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(5.dp))
                                 Text(
                                     text = s.cityName(city.id),
-                                    color = if (stamped) Color(0xFFFFF2C2) else Color(0xFF9EA6B8),
-                                    fontSize = 7.5.sp,
+                                    color = if (stamped) Color(0xFFFFF2C2) else Color(0xFFC4CCDB),
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
-                                    maxLines = 1
+                                    letterSpacing = 0.3.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

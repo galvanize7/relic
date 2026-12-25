@@ -251,9 +251,9 @@ class GameEngineTest {
     }
 
     @Test
-    fun `mirror-only fitting pieces trigger OUT_OF_MOVES under rotation-only rules`() {
+    fun `tapping a tray piece cycles through all unique rotations and mirrored orientations`() {
         // Board contains only a Z_4-shaped opening at rows 0..1, cols 0..2.
-        // S_4 cannot match Z_4 through any 90° rotation alone (requires mirror).
+        // S_4 cannot match Z_4 through any 90° rotation alone, but CAN match after mirroring!
         val zOpeningBoard = BoardState.fromRows(
             listOf(
                 "..BBBBBB",
@@ -270,12 +270,34 @@ class GameEngineTest {
         assertTrue(PieceCatalog.S_4.allUniqueOrientations().any { zOpeningBoard.hasAnyLegalPlacement(it) })
 
         val sOnlyEngine = GameEngine(trayGenerator = FairTrayGenerator(catalog = listOf(PieceCatalog.S_4)))
-        val stuck = sOnlyEngine.newGame(
+        var state = sOnlyEngine.newGame(
             DestinationCatalog.LONDON,
             seed = 77L,
             initialBoard = zOpeningBoard
         )
-        assertEquals(GameStatus.OUT_OF_MOVES, stuck.status)
+        // Playable because tapping S_4 now cycles into its mirrored Z_4 orientation
+        assertEquals(GameStatus.PLAYING, state.status)
+
+        // S_4 has 4 unique orientations (2 rotations + 2 mirrored rotations)
+        val visited = mutableSetOf<Set<GridPos>>()
+        repeat(4) {
+            visited.add(state.tray[0].shape.cells.toSet())
+            state = sOnlyEngine.rotateTrayPiece(state, trayIndex = 0)
+        }
+        assertEquals(4, visited.size)
+        assertTrue(PieceCatalog.Z_4.cells.toSet() in visited)
+        // Loops cleanly back to starting orientation after full cycle
+        assertEquals(PieceCatalog.S_4.cells.toSet(), state.tray[0].shape.cells.toSet())
+
+        // L_4_RIGHT has 8 unique orientations (4 rotations + 4 mirrored rotations)
+        val lVisited = mutableSetOf<Set<GridPos>>()
+        var lShape = PieceCatalog.L_4_RIGHT
+        repeat(8) {
+            lVisited.add(lShape.cells.toSet())
+            lShape = lShape.nextOrientation()
+        }
+        assertEquals(8, lVisited.size)
+        assertEquals(PieceCatalog.L_4_RIGHT.cells.toSet(), lShape.cells.toSet())
     }
 
     @Test

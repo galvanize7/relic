@@ -76,7 +76,7 @@ internal val TurkishStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "Taşların üzerine parça konulamaz. Satır veya sütununu temizleyerek her biri için +60 puan kazan.",
     activeRelicsLabel = "AKTİF YADİGARLAR",
     howToPlayTitle = "NASIL OYNANIR",
-    ruleRotate = "90° döndürmek için tepsideki parçaya dokun",
+    ruleRotate = "Döndürmek veya aynalamak için tepsideki parçaya dokun",
     ruleDrag = "Satır ve sütunları temizlemek için parçaları 8×8 tahtaya sürükle",
     ruleGoalExpedition = "Şehri tamamlamak ve yeni bir Yadigar seçmek için hedef puana ulaş",
     ruleGoalDaily = "Günün görevini tamamlamak ve serini büyütmek için hedef puana ulaş",
@@ -114,7 +114,7 @@ internal val TurkishStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "AVRUPA",
         MapTierFilter.AFRICA to "AFRİKA",
         MapTierFilter.ASIA to "ASYA",
-        MapTierFilter.SOUTH to "GÜNEY",
+        MapTierFilter.SOUTH to "OKYANUSYA",
         MapTierFilter.AMERICA to "AMERİKA"
     ),
     rarities = mapOf(
@@ -357,7 +357,7 @@ internal val RussianStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "На камни нельзя ставить фигуры. Очистите их ряд или столбец за +60 очков каждый.",
     activeRelicsLabel = "АКТИВНЫЕ РЕЛИКВИИ",
     howToPlayTitle = "КАК ИГРАТЬ",
-    ruleRotate = "Нажмите на фигуру в лотке, чтобы повернуть на 90°",
+    ruleRotate = "Нажмите на фигуру в лотке, чтобы повернуть или отразить её",
     ruleDrag = "Перетаскивайте фигуры на поле 8×8, чтобы очищать ряды и столбцы",
     ruleGoalExpedition = "Наберите целевые очки, чтобы пройти город и выбрать реликвию",
     ruleGoalDaily = "Наберите цель дня, чтобы продлить серию ежедневных побед",
@@ -395,7 +395,7 @@ internal val RussianStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "ЕВРОПА",
         MapTierFilter.AFRICA to "АФРИКА",
         MapTierFilter.ASIA to "АЗИЯ",
-        MapTierFilter.SOUTH to "ЮГ",
+        MapTierFilter.SOUTH to "ОКЕАНИЯ",
         MapTierFilter.AMERICA to "АМЕРИКА"
     ),
     rarities = mapOf(

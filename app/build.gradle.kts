@@ -26,8 +26,8 @@ android {
         applicationId = "com.santechgames.atlasgrid"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.1"
 
         // v1.0.0 launches 100% free & ad-free. Flip to true in v1.1 when enabling Play Billing + AdMob.
         buildConfigField("boolean", "ENABLE_MONETIZATION", "false")

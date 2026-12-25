@@ -46,7 +46,7 @@ enum class MapTierFilter(val label: String) {
     EUROPE("EUROPE"),
     AFRICA("AFRICA"),
     ASIA("ASIA"),
-    SOUTH("SOUTH"),
+    SOUTH("OCEANIA"),
     AMERICA("AMERICA")
 }
 
