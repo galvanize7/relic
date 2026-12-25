@@ -227,14 +227,14 @@ class GameEngine(
         )
     }
 
-    /** Rotates an unplaced tray piece 90° clockwise (the only player-driven transform). */
+    /** Cycles an unplaced tray piece through all unique 90° rotations and horizontal mirrors. */
     fun rotateTrayPiece(state: GameState, trayIndex: Int): GameState {
         if (state.status != GameStatus.PLAYING) return state
         val piece = state.tray.getOrNull(trayIndex) ?: return state
         if (piece.isPlaced) return state
 
         val updatedTray = state.tray.mapIndexed { idx, existing ->
-            if (idx == trayIndex) existing.copy(shape = existing.shape.rotated90Cw()) else existing
+            if (idx == trayIndex) existing.copy(shape = existing.shape.nextOrientation()) else existing
         }
         return state.copy(tray = updatedTray)
     }
@@ -296,7 +296,7 @@ class GameEngine(
 
     private fun hasAnyPlayableTrayPiece(board: BoardState, tray: List<TrayPiece>): Boolean =
         tray.any { piece ->
-            !piece.isPlaced && piece.shape.allUniqueRotations().any { oriented ->
+            !piece.isPlaced && piece.shape.allUniqueOrientations().any { oriented ->
                 board.hasAnyLegalPlacement(oriented)
             }
         }

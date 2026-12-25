@@ -77,7 +77,7 @@ internal val EnglishStrings = AtlasStrings(
     stoneObstaclesExplain = "Pieces can't be placed on stones. Clear their row or column to shatter them for +60 each.",
     activeRelicsLabel = "ACTIVE RELICS",
     howToPlayTitle = "HOW TO PLAY",
-    ruleRotate = "Tap a piece in the tray to rotate 90°",
+    ruleRotate = "Tap a piece in the tray to rotate or mirror it",
     ruleDrag = "Drag pieces onto the 8×8 grid to clear rows & columns",
     ruleGoalExpedition = "Hit the goal score to clear the city & draft a Relic",
     ruleGoalDaily = "Hit the goal score to clear today's Daily Seed & grow your streak",
@@ -115,7 +115,7 @@ internal val EnglishStrings = AtlasStrings(
         MapTierFilter.EUROPE to "EUROPE",
         MapTierFilter.AFRICA to "AFRICA",
         MapTierFilter.ASIA to "ASIA",
-        MapTierFilter.SOUTH to "SOUTH",
+        MapTierFilter.SOUTH to "OCEANIA",
         MapTierFilter.AMERICA to "AMERICA"
     ),
     rarities = mapOf(
@@ -275,7 +275,7 @@ internal val FrenchStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "Impossible de poser sur les pierres. Complétez leur ligne ou colonne pour +60 pts chacune.",
     activeRelicsLabel = "RELIQUES ACTIVES",
     howToPlayTitle = "COMMENT JOUER",
-    ruleRotate = "Touchez une pièce du plateau pour la pivoter de 90°",
+    ruleRotate = "Touchez une pièce du plateau pour la pivoter ou la retourner",
     ruleDrag = "Glissez les pièces sur la grille 8×8 pour compléter lignes et colonnes",
     ruleGoalExpedition = "Atteignez le score cible pour valider la ville et choisir une Relique",
     ruleGoalDaily = "Atteignez l'objectif pour réussir le Défi du Jour et prolonger votre série",
@@ -313,7 +313,7 @@ internal val FrenchStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "EUROPE",
         MapTierFilter.AFRICA to "AFRIQUE",
         MapTierFilter.ASIA to "ASIE",
-        MapTierFilter.SOUTH to "SUD",
+        MapTierFilter.SOUTH to "OCÉANIE",
         MapTierFilter.AMERICA to "AMÉRIQUE"
     ),
     rarities = mapOf(

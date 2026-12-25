@@ -28,6 +28,21 @@ data class PieceShape(
         cells.map { GridPos(row = it.row, col = width - 1 - it.col) }
     )
 
+    /**
+     * Advances to the next distinct orientation reachable by 90° CW rotation and horizontal
+     * mirroring (all rotations first, then mirrored rotations, deduplicated).
+     * Anchors the cycle to the canonical [PieceCatalog] shape so repeated taps visit every
+     * unique orientation—including mirrored forms of chiral pieces like L/J/S/Z—before looping.
+     */
+    fun nextOrientation(): PieceShape {
+        val canonical = PieceCatalog.byId(id) ?: this
+        val cycle = canonical.allUniqueOrientations()
+        if (cycle.size <= 1) return this
+        val currentKey = cells.toSet()
+        val idx = cycle.indexOfFirst { it.cells.toSet() == currentKey }
+        return if (idx >= 0) cycle[(idx + 1) % cycle.size] else rotated90Cw()
+    }
+
     fun allUniqueOrientations(): List<PieceShape> {
         val seen = LinkedHashSet<Set<GridPos>>()
         val result = mutableListOf<PieceShape>()
@@ -140,4 +155,8 @@ object PieceCatalog {
         Z_4, S_4,
         RECT_2X3, RECT_3X2
     )
+
+    private val byIdMap: Map<String, PieceShape> = ALL.associateBy { it.id }
+
+    fun byId(id: String): PieceShape? = byIdMap[id]
 }

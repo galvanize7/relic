@@ -76,7 +76,7 @@ internal val GermanStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "Auf Steinen kann man nicht bauen. Räume ihre Reihe/Spalte ab für je +60 Punkte.",
     activeRelicsLabel = "AKTIVE RELIKTE",
     howToPlayTitle = "SO WIRD GESPIELT",
-    ruleRotate = "Tippe auf ein Teil im Fach, um es um 90° zu drehen",
+    ruleRotate = "Tippe auf ein Teil im Fach, um es zu drehen oder zu spiegeln",
     ruleDrag = "Ziehe Teile aufs 8×8-Feld, um Reihen & Spalten zu leeren",
     ruleGoalExpedition = "Erreiche das Punktziel, um die Stadt abzuschließen & ein Relikt zu wählen",
     ruleGoalDaily = "Erreiche das Ziel für den heutigen Tages-Seed & deine Serie",
@@ -114,7 +114,7 @@ internal val GermanStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "EUROPA",
         MapTierFilter.AFRICA to "AFRIKA",
         MapTierFilter.ASIA to "ASIEN",
-        MapTierFilter.SOUTH to "SÜDEN",
+        MapTierFilter.SOUTH to "OZEANIEN",
         MapTierFilter.AMERICA to "AMERIKA"
     ),
     rarities = mapOf(
@@ -357,7 +357,7 @@ internal val SpanishStrings = EnglishStrings.copy(
     stoneObstaclesExplain = "No puedes colocar piezas sobre piedras. Despeja su fila o columna por +60 c/u.",
     activeRelicsLabel = "RELIQUIAS ACTIVAS",
     howToPlayTitle = "CÓMO JUGAR",
-    ruleRotate = "Toca una pieza en la bandeja para rotarla 90°",
+    ruleRotate = "Toca una pieza en la bandeja para rotarla o reflejarla",
     ruleDrag = "Arrastra piezas a la cuadrícula 8×8 para despejar filas y columnas",
     ruleGoalExpedition = "Alcanza la meta para superar la ciudad y elegir una Reliquia",
     ruleGoalDaily = "Alcanza la meta para completar el Reto Diario y subir tu racha",
@@ -395,7 +395,7 @@ internal val SpanishStrings = EnglishStrings.copy(
         MapTierFilter.EUROPE to "EUROPA",
         MapTierFilter.AFRICA to "ÁFRICA",
         MapTierFilter.ASIA to "ASIA",
-        MapTierFilter.SOUTH to "SUR",
+        MapTierFilter.SOUTH to "OCEANÍA",
         MapTierFilter.AMERICA to "AMÉRICA"
     ),
     rarities = mapOf(

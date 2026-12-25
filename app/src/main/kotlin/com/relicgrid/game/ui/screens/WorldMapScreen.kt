@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -165,16 +166,18 @@ fun WorldMapScreen(
                                 shape = RoundedCornerShape(50)
                             )
                             .clickable { onSelectFilter(filter) }
-                            .padding(vertical = 7.dp, horizontal = 4.dp),
+                            .padding(vertical = 7.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = s.mapFilterLabel(filter),
                             color = if (active) Color(0xFF1E1406) else Color(0xFFEADFC6),
-                            fontSize = 9.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.5.sp,
-                            maxLines = 1
+                            letterSpacing = 0.2.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -399,9 +402,9 @@ fun WorldMapScreen(
                                         Text(
                                             text = s.cityName(city.id),
                                             color = if (isSelected || isUnlocked || isCleared) Color(0xFFFFF5D4) else Color(0xFFC2CADB),
-                                            fontSize = 8.5.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                            letterSpacing = 0.5.sp,
+                                            letterSpacing = 0.4.sp,
                                             maxLines = 1,
                                             style = TextStyle(
                                                 shadow = Shadow(color = Color(0xF0080C17), offset = Offset(0f, 1.5f), blurRadius = 4f)

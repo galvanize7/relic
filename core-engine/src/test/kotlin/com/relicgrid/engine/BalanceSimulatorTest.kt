@@ -133,7 +133,8 @@ class BalanceSimulatorTest {
         for ((idx, piece) in tray.withIndex()) {
             if (piece.isPlaced) continue
             var shape = piece.shape
-            for (rot in 0 until 4) {
+            val maxOrientations = shape.allUniqueOrientations().size
+            for (rot in 0 until maxOrientations) {
                 for (r in 0 until BoardState.BOARD_SIZE) {
                     for (c in 0 until BoardState.BOARD_SIZE) {
                         if (!board.canPlace(shape, r, c)) continue
@@ -148,7 +149,7 @@ class BalanceSimulatorTest {
                         }
                     }
                 }
-                shape = shape.rotated90Cw()
+                shape = shape.nextOrientation()
             }
         }
         return best

@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.model.RelicCatalog
@@ -381,15 +382,15 @@ internal fun CityBriefingCard(
                         Text(
                             text = "${s.stoneObstaclesCountPrefix}$obstacleCount",
                             color = Color(0xFFE4E7EE),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.1.sp
+                            letterSpacing = 0.9.sp
                         )
                         Text(
                             text = s.stoneObstaclesExplain,
                             color = theme.warmCream,
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp
                         )
                     }
                 }
@@ -409,15 +410,16 @@ internal fun CityBriefingCard(
                         Text(
                             text = twistTitle.uppercase(),
                             color = theme.brassLight,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.2.sp
+                            letterSpacing = 1.1.sp
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = twistDescription,
                             color = theme.warmCream,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -434,26 +436,27 @@ internal fun CityBriefingCard(
                         .border(1.dp, theme.brassMid.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = s.activeRelicsLabel,
                             color = theme.brassLight,
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.2.sp,
+                            letterSpacing = 1.1.sp,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         )
                         equippedRelicIds.take(4).forEach { id ->
                             val relic = RelicCatalog.byId(id) ?: return@forEach
+                            val triggerLabel = s.relicTrigger(relic.id)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(30.dp)
+                                        .size(36.dp)
                                         .clip(CircleShape)
-                                        .border(1.2.dp, theme.brassLight, CircleShape)
+                                        .border(1.4.dp, theme.brassLight, CircleShape)
                                 ) {
                                     Image(
                                         painter = painterResource(id = CityThemes.relicDrawableFor(relic.id)),
@@ -467,20 +470,48 @@ internal fun CityBriefingCard(
                                             }
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(9.dp))
                                 Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = s.relicName(relic.id),
+                                            color = theme.goldText,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 0.4.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (triggerLabel.isNotBlank()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(Color(0x33FFE08A))
+                                                    .border(0.8.dp, Color(0xCCFFE08A), RoundedCornerShape(50))
+                                                    .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                            ) {
+                                                Text(
+                                                    text = triggerLabel,
+                                                    color = Color(0xFFFFEFA8),
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    letterSpacing = 0.4.sp,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = s.relicName(relic.id),
-                                        color = theme.goldText,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 0.6.sp
-                                    )
-                                    Text(
-                                        text = s.relicShortEffect(relic.id),
+                                        text = s.relicDetailedEffect(relic.id),
                                         color = theme.warmCream,
-                                        fontSize = 10.sp,
-                                        lineHeight = 13.sp
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 15.5.sp
                                     )
                                 }
                             }
@@ -503,9 +534,9 @@ internal fun CityBriefingCard(
                     Text(
                         text = s.howToPlayTitle,
                         color = theme.brassLight,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp,
+                        letterSpacing = 1.1.sp,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                     BriefingRuleRow(Icons.Rounded.RotateRight, s.ruleRotate, theme)
@@ -548,8 +579,8 @@ internal fun BriefingRuleRow(
         Text(
             text = text,
             color = theme.warmCream,
-            fontSize = 10.5.sp,
-            lineHeight = 14.sp
+            fontSize = 11.5.sp,
+            lineHeight = 15.5.sp
         )
     }
 }

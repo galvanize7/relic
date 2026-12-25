@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.relicgrid.engine.engine.RelicDraftOffer
@@ -468,9 +469,9 @@ private fun RelicDraftCard(
                     Text(
                         text = relic.rarity.label,
                         color = Color.White,
-                        fontSize = 8.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.9.sp
+                        letterSpacing = 0.7.sp
                     )
                 }
                 Box(
@@ -501,11 +502,12 @@ private fun RelicDraftCard(
                 text = relicNameText,
                 color = Color(0xFFFFF6D6),
                 fontFamily = AtlasDisplayFont,
-                fontSize = 11.5.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -557,11 +559,12 @@ private fun RelicDraftCard(
                     Text(
                         text = triggerText,
                         color = Color(0xFFFFEFA8),
-                        fontSize = 8.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.4.sp,
+                        letterSpacing = 0.3.sp,
                         textAlign = TextAlign.Center,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -576,6 +579,7 @@ private fun RelicDraftCard(
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
 
@@ -597,14 +601,15 @@ private fun RelicDraftCard(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(10.dp)
+                        modifier = Modifier.size(11.dp)
                     )
                     Text(
                         text = s.synergyBadge,
                         color = Color.White,
-                        fontSize = 8.5.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.7.sp
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1
                     )
                 }
             } else {
@@ -618,9 +623,10 @@ private fun RelicDraftCard(
                     Text(
                         text = s.equipBtn,
                         color = Color(0xFFFFF6D6),
-                        fontSize = 8.5.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1
                     )
                 }
             }
