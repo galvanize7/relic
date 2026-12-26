@@ -275,29 +275,40 @@ class GameEngineTest {
             seed = 77L,
             initialBoard = zOpeningBoard
         )
-        // Playable because tapping S_4 now cycles into its mirrored Z_4 orientation
+        // Playable because tapping S_4 rotates back to initial then mirrors to Z_4
         assertEquals(GameStatus.PLAYING, state.status)
 
-        // S_4 has 4 unique orientations (2 rotations + 2 mirrored rotations)
-        val visited = mutableSetOf<Set<GridPos>>()
-        repeat(4) {
-            visited.add(state.tray[0].shape.cells.toSet())
-            state = sOnlyEngine.rotateTrayPiece(state, trayIndex = 0)
-        }
-        assertEquals(4, visited.size)
-        assertTrue(PieceCatalog.Z_4.cells.toSet() in visited)
-        // Loops cleanly back to starting orientation after full cycle
-        assertEquals(PieceCatalog.S_4.cells.toSet(), state.tray[0].shape.cells.toSet())
+        // S_4 has 2 unique rotations: click 1 -> 90°, click 2 -> back to S_4 (0°), click 3 -> mirrors to Z_4!
+        val sStart = PieceCatalog.S_4.cells.toSet()
+        val s90 = PieceCatalog.S_4.rotated90Cw().cells.toSet()
+        val zStart = PieceCatalog.S_4.mirroredHorizontal().cells.toSet()
 
-        // L_4_RIGHT has 8 unique orientations (4 rotations + 4 mirrored rotations)
-        val lVisited = mutableSetOf<Set<GridPos>>()
-        var lShape = PieceCatalog.L_4_RIGHT
-        repeat(8) {
-            lVisited.add(lShape.cells.toSet())
-            lShape = lShape.nextOrientation()
-        }
-        assertEquals(8, lVisited.size)
-        assertEquals(PieceCatalog.L_4_RIGHT.cells.toSet(), lShape.cells.toSet())
+        state = sOnlyEngine.rotateTrayPiece(state, trayIndex = 0)
+        assertEquals(s90, state.tray[0].shape.cells.toSet())
+        state = sOnlyEngine.rotateTrayPiece(state, trayIndex = 0)
+        assertEquals(sStart, state.tray[0].shape.cells.toSet())
+        state = sOnlyEngine.rotateTrayPiece(state, trayIndex = 0)
+        assertEquals(zStart, state.tray[0].shape.cells.toSet())
+
+        // L_4_RIGHT has 4 unique rotations: clicks 1..4 rotate 90° CW returning to initial on click 4,
+        // then click 5 mirrors it cleanly in place!
+        var lPiece = TrayPiece(99L, PieceCatalog.L_4_RIGHT, BlockColor.GOLD)
+        val l0 = PieceCatalog.L_4_RIGHT.cells.toSet()
+        val l90 = PieceCatalog.L_4_RIGHT.rotated90Cw().cells.toSet()
+        val l180 = PieceCatalog.L_4_RIGHT.rotated90Cw().rotated90Cw().cells.toSet()
+        val l270 = PieceCatalog.L_4_RIGHT.rotated90Cw().rotated90Cw().rotated90Cw().cells.toSet()
+        val lMirrored0 = PieceCatalog.L_4_RIGHT.mirroredHorizontal().cells.toSet()
+
+        lPiece = lPiece.nextTapTransform(); assertEquals(l90, lPiece.shape.cells.toSet())
+        lPiece = lPiece.nextTapTransform(); assertEquals(l180, lPiece.shape.cells.toSet())
+        lPiece = lPiece.nextTapTransform(); assertEquals(l270, lPiece.shape.cells.toSet())
+        lPiece = lPiece.nextTapTransform(); assertEquals(l0, lPiece.shape.cells.toSet()) // returned to initial!
+        lPiece = lPiece.nextTapTransform(); assertEquals(lMirrored0, lPiece.shape.cells.toSet()) // mirrored in place!
+        // 4 more rotations return to mirrored initial, then click 10 mirrors back to original l0
+        repeat(4) { lPiece = lPiece.nextTapTransform() }
+        assertEquals(lMirrored0, lPiece.shape.cells.toSet())
+        lPiece = lPiece.nextTapTransform()
+        assertEquals(l0, lPiece.shape.cells.toSet())
     }
 
     @Test

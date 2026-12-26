@@ -99,6 +99,8 @@ data class CityVisualTheme(
     val backdropAlpha: Float = 1f,
     val blockRenderStyle: BlockRenderStyle = BlockRenderStyle.GEM
 ) {
+    val emptyCellGradientColors: List<Color> = listOf(emptyCellBottom, emptyCellTop)
+
     fun styleFor(color: BlockColor): GemBlockStyle = when (color) {
         BlockColor.CRIMSON -> crimson
         BlockColor.SAPPHIRE -> sapphire

@@ -73,6 +73,7 @@ object ExpeditionSaveCodec {
     private const val KEY_CELLS = "cells"
     private const val KEY_COLOR = "color"
     private const val KEY_PLACED = "placed"
+    private const val KEY_ROT_STEPS = "rotSteps"
 
     private const val KEY_ROW = "r"
     private const val KEY_COL = "c"
@@ -282,6 +283,7 @@ object ExpeditionSaveCodec {
                     .put(KEY_CELLS, cellsArr)
                     .put(KEY_COLOR, piece.color.name)
                     .put(KEY_PLACED, piece.isPlaced)
+                    .put(KEY_ROT_STEPS, piece.rotationsSinceMirror)
             )
         }
         return arr
@@ -299,6 +301,7 @@ object ExpeditionSaveCodec {
             val color = runCatching { BlockColor.valueOf(obj.optString(KEY_COLOR, "")) }.getOrNull()
                 ?: return null
             val isPlaced = obj.optBoolean(KEY_PLACED, false)
+            val rotSteps = obj.optInt(KEY_ROT_STEPS, 0).coerceAtLeast(0)
 
             val shape = decodePieceShape(shapeId, weight, obj.optJSONArray(KEY_CELLS)) ?: return null
             tray.add(
@@ -306,7 +309,8 @@ object ExpeditionSaveCodec {
                     instanceId = instanceId,
                     shape = shape,
                     color = color,
-                    isPlaced = isPlaced
+                    isPlaced = isPlaced,
+                    rotationsSinceMirror = rotSteps
                 )
             )
         }

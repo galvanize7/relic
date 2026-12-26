@@ -87,7 +87,6 @@ data class GameUiState(
     val hasWorldPass: Boolean = false,
     val worldPassPriceLabel: String = MonetizationConfig.DEFAULT_WORLD_PASS_PRICE,
     val billingInProgress: Boolean = false,
-    val isTestMonetization: Boolean = true,
     val rewardedAdState: RewardedAdState = RewardedAdState.Ready
 )
 
@@ -126,12 +125,7 @@ class GameViewModel(
         }
         viewModelScope.launch {
             billing.worldPassPriceLabel.collect { price ->
-                _uiState.update {
-                    it.copy(
-                        worldPassPriceLabel = price,
-                        isTestMonetization = billing.isTestMode || rewardedAds.isTestMode
-                    )
-                }
+                _uiState.update { it.copy(worldPassPriceLabel = price) }
             }
         }
         viewModelScope.launch {
@@ -254,7 +248,7 @@ class GameViewModel(
                 } else {
                     state.gameState
                 },
-                isDailyMode = if (exitingDaily) false else state.isDailyMode,
+                isDailyMode = !exitingDaily && state.isDailyMode,
                 activeDailySpec = if (exitingDaily) null else state.activeDailySpec,
                 savedExpeditionGameState = if (exitingDaily) null else state.savedExpeditionGameState,
                 currentScreen = screen,
