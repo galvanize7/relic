@@ -227,14 +227,17 @@ class GameEngine(
         )
     }
 
-    /** Cycles an unplaced tray piece through all unique 90° rotations and horizontal mirrors. */
+    /**
+     * Rotates an unplaced tray piece 90° CW; for chiral pieces, after completing a full rotation
+     * cycle back to its starting orientation, the very next tap mirrors it cleanly in place.
+     */
     fun rotateTrayPiece(state: GameState, trayIndex: Int): GameState {
         if (state.status != GameStatus.PLAYING) return state
         val piece = state.tray.getOrNull(trayIndex) ?: return state
         if (piece.isPlaced) return state
 
         val updatedTray = state.tray.mapIndexed { idx, existing ->
-            if (idx == trayIndex) existing.copy(shape = existing.shape.nextOrientation()) else existing
+            if (idx == trayIndex) existing.nextTapTransform() else existing
         }
         return state.copy(tray = updatedTray)
     }

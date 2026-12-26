@@ -71,7 +71,6 @@ import com.relicgrid.engine.model.GridPos
 import com.relicgrid.engine.model.SpecialTileType
 import com.relicgrid.engine.model.TrayPiece
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
-import com.relicgrid.game.ui.theme.BlockRenderStyle
 import com.relicgrid.game.ui.theme.CityThemes
 import com.relicgrid.game.ui.theme.CityVisualTheme
 import kotlinx.coroutines.NonCancellable
@@ -745,32 +744,49 @@ private fun TrayPedestalSlot(
     val spawnScale = remember { Animatable(1f) }
     val spawnAlpha = remember { Animatable(1f) }
     val rotateKick = remember { Animatable(0f) }
+    val mirrorFlipY = remember { Animatable(0f) }
     var prevInstanceId by remember { mutableLongStateOf(piece.instanceId) }
     var prevShape by remember { mutableStateOf(piece.shape) }
+    var prevRotationsSinceMirror by remember { mutableIntStateOf(piece.rotationsSinceMirror) }
 
-    LaunchedEffect(piece.instanceId, piece.shape) {
+    LaunchedEffect(piece.instanceId, piece.shape, piece.rotationsSinceMirror) {
         val isNewPiece = piece.instanceId != prevInstanceId
-        val isRotated = !isNewPiece && piece.shape != prevShape
+        val isMirrored = !isNewPiece && prevRotationsSinceMirror > 0 && piece.rotationsSinceMirror == 0 && piece.shape != prevShape
+        val isRotated = !isNewPiece && !isMirrored && (piece.shape != prevShape || piece.rotationsSinceMirror != prevRotationsSinceMirror)
         prevInstanceId = piece.instanceId
         prevShape = piece.shape
+        prevRotationsSinceMirror = piece.rotationsSinceMirror
 
-        if (!isNewPiece && !isRotated) return@LaunchedEffect
+        if (!isNewPiece && !isMirrored && !isRotated) return@LaunchedEffect
 
         try {
             coroutineScope {
-                if (isNewPiece) {
-                    rotateKick.snapTo(0f)
-                    spawnAlpha.snapTo(0.35f)
-                    spawnScale.snapTo(0.55f)
-                    launch { spawnAlpha.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
-                    spawnScale.animateTo(1.06f, tween(140, easing = FastOutSlowInEasing))
-                    spawnScale.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
-                } else {
-                    spawnAlpha.snapTo(1f)
-                    rotateKick.snapTo(-32f)
-                    spawnScale.snapTo(1.12f)
-                    launch { rotateKick.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
-                    spawnScale.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+                when {
+                    isNewPiece -> {
+                        rotateKick.snapTo(0f)
+                        mirrorFlipY.snapTo(0f)
+                        spawnAlpha.snapTo(0.35f)
+                        spawnScale.snapTo(0.55f)
+                        launch { spawnAlpha.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
+                        spawnScale.animateTo(1.06f, tween(140, easing = FastOutSlowInEasing))
+                        spawnScale.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
+                    }
+                    isMirrored -> {
+                        spawnAlpha.snapTo(1f)
+                        rotateKick.snapTo(0f)
+                        mirrorFlipY.snapTo(-82f)
+                        spawnScale.snapTo(1.16f)
+                        launch { mirrorFlipY.animateTo(0f, tween(210, easing = FastOutSlowInEasing)) }
+                        spawnScale.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
+                    }
+                    else -> {
+                        spawnAlpha.snapTo(1f)
+                        mirrorFlipY.snapTo(0f)
+                        rotateKick.snapTo(-32f)
+                        spawnScale.snapTo(1.12f)
+                        launch { rotateKick.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
+                        spawnScale.animateTo(1f, tween(150, easing = FastOutSlowInEasing))
+                    }
                 }
             }
         } finally {
@@ -778,6 +794,7 @@ private fun TrayPedestalSlot(
                 spawnAlpha.snapTo(1f)
                 spawnScale.snapTo(1f)
                 rotateKick.snapTo(0f)
+                mirrorFlipY.snapTo(0f)
             }
         }
     }
@@ -824,6 +841,8 @@ private fun TrayPedestalSlot(
                         scaleY = spawnScale.value
                         alpha = spawnAlpha.value
                         rotationZ = rotateKick.value
+                        rotationY = mirrorFlipY.value
+                        cameraDistance = 12f * density
                     }
             ) {
                 val maxDim = maxOf(piece.shape.width, piece.shape.height).coerceAtLeast(3)

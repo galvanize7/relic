@@ -248,4 +248,35 @@ class ExpeditionPersistenceTest {
         assertEquals(ExpeditionStats(), decoded!!.stats)
         assertEquals(false, decoded.hasWorldPass)
     }
+
+    @Test
+    fun `codec round-trips TrayPiece rotationsSinceMirror and defaults missing field to zero`() {
+        val sample = buildRichSampleData()
+        val tappedPiece = TrayPiece(
+            instanceId = 55L,
+            shape = PieceCatalog.L_4_RIGHT,
+            color = BlockColor.SAPPHIRE
+        ).nextTapTransform().nextTapTransform().nextTapTransform()
+        assertEquals(3, tappedPiece.rotationsSinceMirror)
+
+        val withRotatedTray = sample.copy(
+            gameState = sample.gameState.copy(
+                tray = listOf(tappedPiece, sample.gameState.tray[1], sample.gameState.tray[2])
+            )
+        )
+        val encoded = ExpeditionSaveCodec.encode(withRotatedTray)
+        val decoded = ExpeditionSaveCodec.decode(encoded)
+        assertNotNull(decoded)
+        assertEquals(3, decoded!!.gameState.tray[0].rotationsSinceMirror)
+        assertEquals(tappedPiece.shape, decoded.gameState.tray[0].shape)
+
+        // Legacy JSON without rotSteps decodes safely to 0
+        val legacyJson = org.json.JSONObject(encoded).apply {
+            val trayArr = getJSONObject("game").getJSONArray("tray")
+            trayArr.getJSONObject(0).remove("rotSteps")
+        }.toString()
+        val decodedLegacy = ExpeditionSaveCodec.decode(legacyJson)
+        assertNotNull(decodedLegacy)
+        assertEquals(0, decodedLegacy!!.gameState.tray[0].rotationsSinceMirror)
+    }
 }

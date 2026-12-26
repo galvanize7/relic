@@ -8,7 +8,14 @@ data class GemBlockStyle(
     val darkFacet: Color,
     val innerGlow: Color,
     val borderColor: Color
-)
+) {
+    val faceGradientColors: List<Color> = listOf(innerGlow, midFace)
+    val bounceGradientColors: List<Color> = listOf(
+        Color.White.copy(alpha = 0.34f),
+        lightFacet.copy(alpha = 0.22f),
+        Color.Transparent
+    )
+}
 
 object LondonPalette {
     // Luminous sunlit-twilight champagne brass & warm mahogany palette

@@ -1,5 +1,9 @@
 package com.relicgrid.game.ui.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -8,7 +12,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.relicgrid.game.ui.theme.BlockRenderStyle
+import com.relicgrid.game.ui.theme.CityThemes
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -34,15 +41,17 @@ internal fun DrawScope.drawCityBlockEmblem(
     val shadowColor = Color(0xFF10131F).copy(alpha = 0.34f * alpha)
     val fillColor = Color(0xFFFFFCEB).copy(alpha = 0.90f * alpha)
 
-    drawEmblemShape(center + shadowOffset, r, style, shadowColor)
-    drawEmblemShape(center, r, style, fillColor)
+    drawEmblemShape(center + shadowOffset, r, style, shadowColor, isShadow = true, alpha = alpha)
+    drawEmblemShape(center, r, style, fillColor, isShadow = false, alpha = alpha)
 }
 
 private fun DrawScope.drawEmblemShape(
     c: Offset,
     r: Float,
     style: BlockRenderStyle,
-    color: Color
+    color: Color,
+    isShadow: Boolean,
+    alpha: Float
 ) {
     val cx = c.x
     val cy = c.y
@@ -138,15 +147,36 @@ private fun DrawScope.drawEmblemShape(
         }
 
         BlockRenderStyle.FLAME -> {
-            // Baku: Iconic Flame Emblem
+            // Baku: Dynamic 3-tongue licking fire flame with carved inner core (clearly fire, never egg)
             val outer = DrawScratchPaths.use(2) {
-                moveTo(cx, cy - r * 0.96f)
-                cubicTo(cx + r * 0.65f, cy - r * 0.32f, cx + r * 0.82f, cy + r * 0.40f, cx + r * 0.28f, cy + r * 0.84f)
-                quadraticTo(cx, cy + r * 0.96f, cx - r * 0.28f, cy + r * 0.84f)
-                cubicTo(cx - r * 0.82f, cy + r * 0.40f, cx - r * 0.65f, cy - r * 0.32f, cx, cy - r * 0.96f)
+                moveTo(cx, cy + r * 0.90f)
+                // Left lower belly curving out to sharp left flame tongue
+                cubicTo(cx - r * 0.72f, cy + r * 0.86f, cx - r * 0.96f, cy + r * 0.24f, cx - r * 0.66f, cy - r * 0.38f)
+                // Dip inward from left tongue into notch before central peak
+                quadraticTo(cx - r * 0.50f, cy - r * 0.08f, cx - r * 0.34f, cy - r * 0.14f)
+                // Tall sweeping S-curved central flame peak
+                cubicTo(cx - r * 0.44f, cy - r * 0.56f, cx - r * 0.12f, cy - r * 0.82f, cx + r * 0.10f, cy - r * 0.98f)
+                // Right flank of central flame curling down to right notch
+                cubicTo(cx + r * 0.04f, cy - r * 0.64f, cx + r * 0.30f, cy - r * 0.46f, cx + r * 0.34f, cy - r * 0.16f)
+                // Lively right side-tongue flaring upward
+                quadraticTo(cx + r * 0.56f, cy - r * 0.34f, cx + r * 0.70f, cy - r * 0.56f)
+                // Right lower belly curving smoothly back to base
+                cubicTo(cx + r * 0.96f, cy - r * 0.02f, cx + r * 0.76f, cy + r * 0.84f, cx, cy + r * 0.90f)
                 close()
             }
             drawPath(outer, color = color)
+
+            if (!isShadow) {
+                // Carved contrasting inner flame cutout so the fire reads crisply at any size
+                val innerCutout = DrawScratchPaths.use(3) {
+                    moveTo(cx, cy + r * 0.76f)
+                    cubicTo(cx - r * 0.38f, cy + r * 0.72f, cx - r * 0.44f, cy + r * 0.28f, cx - r * 0.08f, cy - r * 0.14f)
+                    quadraticTo(cx - r * 0.02f, cy + r * 0.12f, cx + r * 0.14f, cy + r * 0.04f)
+                    cubicTo(cx + r * 0.42f, cy + r * 0.32f, cx + r * 0.36f, cy + r * 0.72f, cx, cy + r * 0.76f)
+                    close()
+                }
+                drawPath(innerCutout, color = Color(0xFF4A180B).copy(alpha = 0.52f * alpha))
+            }
         }
 
         BlockRenderStyle.LOTUS -> {
@@ -380,5 +410,23 @@ private fun DrawScope.drawEmblemShape(
         }
 
         else -> Unit
+    }
+}
+
+@Preview(name = "Baku Fire Emblem Blocks")
+@Composable
+private fun BakuFlameBlocksPreview() {
+    val theme = CityThemes.themeFor("baku")
+    val styles = listOf(theme.crimson, theme.sapphire, theme.gold, theme.emerald)
+    Canvas(modifier = Modifier.size(width = 256.dp, height = 64.dp)) {
+        val cell = size.height
+        styles.forEachIndexed { idx, style ->
+            drawGemBlock(
+                topLeft = Offset(idx * cell, 0f),
+                size = cell,
+                style = style,
+                blockStyle = theme.blockRenderStyle
+            )
+        }
     }
 }

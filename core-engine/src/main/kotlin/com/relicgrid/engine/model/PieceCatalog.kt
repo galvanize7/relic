@@ -28,19 +28,12 @@ data class PieceShape(
         cells.map { GridPos(row = it.row, col = width - 1 - it.col) }
     )
 
-    /**
-     * Advances to the next distinct orientation reachable by 90° CW rotation and horizontal
-     * mirroring (all rotations first, then mirrored rotations, deduplicated).
-     * Anchors the cycle to the canonical [PieceCatalog] shape so repeated taps visit every
-     * unique orientation—including mirrored forms of chiral pieces like L/J/S/Z—before looping.
-     */
-    fun nextOrientation(): PieceShape {
-        val canonical = PieceCatalog.byId(id) ?: this
-        val cycle = canonical.allUniqueOrientations()
-        if (cycle.size <= 1) return this
-        val currentKey = cells.toSet()
-        val idx = cycle.indexOfFirst { it.cells.toSet() == currentKey }
-        return if (idx >= 0) cycle[(idx + 1) % cycle.size] else rotated90Cw()
+    val uniqueRotationCount: Int by lazy(LazyThreadSafetyMode.NONE) {
+        allUniqueRotations().size
+    }
+
+    val hasDistinctMirror: Boolean by lazy(LazyThreadSafetyMode.NONE) {
+        allUniqueOrientations().size > uniqueRotationCount
     }
 
     fun allUniqueOrientations(): List<PieceShape> {
@@ -92,8 +85,33 @@ data class TrayPiece(
     val instanceId: Long,
     val shape: PieceShape,
     val color: BlockColor,
-    val isPlaced: Boolean = false
-)
+    val isPlaced: Boolean = false,
+    val rotationsSinceMirror: Int = 0
+) {
+    /**
+     * Deterministic tap-to-transform progression:
+     * - Symmetric shapes (1x1, 2x2, 3x3, lines, T, corners, 2x3): pure 90° CW rotation.
+     * - Asymmetric shapes (L, J, S, Z): rotates 90° CW until returning to its starting orientation
+     *   (4 clicks for L/J, 2 clicks for S/Z), then the very next click mirrors it cleanly in place
+     *   before beginning the next rotation cycle.
+     */
+    fun nextTapTransform(): TrayPiece {
+        if (!shape.hasDistinctMirror) {
+            return copy(shape = shape.rotated90Cw(), rotationsSinceMirror = 0)
+        }
+        val rotationsToReturn = shape.uniqueRotationCount
+        return if (rotationsSinceMirror >= rotationsToReturn) {
+            copy(shape = shape.mirroredHorizontal(), rotationsSinceMirror = 0)
+        } else {
+            copy(shape = shape.rotated90Cw(), rotationsSinceMirror = rotationsSinceMirror + 1)
+        }
+    }
+
+    /** Total clicks to visit every reachable orientation (including mirrored forms) and return. */
+    fun fullTapCycleLength(): Int =
+        if (!shape.hasDistinctMirror) shape.uniqueRotationCount
+        else (shape.uniqueRotationCount + 1) * 2
+}
 
 object PieceCatalog {
     private fun shape(id: String, weight: Int, vararg coords: Pair<Int, Int>): PieceShape =
