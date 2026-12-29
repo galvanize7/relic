@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.relicgrid.engine.model.DestinationCatalog
 import com.relicgrid.engine.model.ParticleStyle
 import com.relicgrid.engine.model.RelicCatalog
 import com.relicgrid.engine.model.RelicRarity
@@ -53,26 +57,30 @@ import com.relicgrid.game.ui.components.rememberLoopingPhaseState
 import com.relicgrid.game.ui.i18n.LocalStrings
 import com.relicgrid.game.ui.theme.AtlasDisplayFont
 import com.relicgrid.game.ui.theme.CityThemes
+import java.util.Locale
 
 /**
- * Relic Codex gallery showing equipped loadout + all 8 active M2 Relics with illustrated medallions.
+ * Relic Codex gallery showing equipped loadout + all Relics with illustrated medallions.
  */
 @Composable
 fun RelicCodexScreen(
     equippedRelicIds: List<String>,
-    onSelectTab: (BottomNavTab) -> Unit
+    onSelectTab: (BottomNavTab) -> Unit,
+    clearedCityIds: Set<String> = emptySet()
 ) {
     val sheenPhaseState = rememberLoopingPhaseState(2800, "codexShimmer")
+    var inspectedRelic by remember { mutableStateOf<RelicSpec?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF233259), Color(0xFF131B33))
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF233259), Color(0xFF131B33))
+                    )
                 )
-            )
-    ) {
+        ) {
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -123,7 +131,10 @@ fun RelicCodexScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                OrnateRelicBar(equippedRelicIds = equippedRelicIds)
+                OrnateRelicBar(
+                    equippedRelicIds = equippedRelicIds,
+                    onRelicClick = { id -> inspectedRelic = RelicCatalog.byId(id) }
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -142,14 +153,40 @@ fun RelicCodexScreen(
                         CodexRelicCard(
                             relic = relic,
                             isEquipped = equipped,
-                            sheenPhaseState = sheenPhaseState
+                            sheenPhaseState = sheenPhaseState,
+                            onClick = { inspectedRelic = relic }
                         )
                     }
                 }
             }
         }
 
-        OrnateBottomNavBar(currentTab = BottomNavTab.RELICS, onSelectTab = onSelectTab)
+            OrnateBottomNavBar(currentTab = BottomNavTab.RELICS, onSelectTab = onSelectTab)
+        }
+
+        val currentInspect = inspectedRelic
+        if (currentInspect != null) {
+            val s = LocalStrings.current
+            val isEquipped = currentInspect.id in equippedRelicIds
+            val isOriginCleared = currentInspect.originCityId in clearedCityIds
+            val isLocked = !isEquipped && !isOriginCleared
+            val originCityName = s.cityName(currentInspect.originCityId)
+            val statusHint = when {
+                isEquipped -> s.equippedBadge
+                isLocked -> String.format(Locale.US, s.relicLockedHintTemplate, originCityName)
+                else -> s.relicDraftAvailableHint
+            }
+            OrnateModalOverlay(onDismiss = { inspectedRelic = null }) {
+                RelicInfoCard(
+                    relic = currentInspect,
+                    theme = CityThemes.themeFor(currentInspect.originCityId),
+                    onClose = { inspectedRelic = null },
+                    statusHint = statusHint,
+                    isLockedStatus = isLocked,
+                    isEquippedStatus = isEquipped
+                )
+            }
+        }
     }
 }
 
@@ -157,7 +194,8 @@ fun RelicCodexScreen(
 private fun CodexRelicCard(
     relic: RelicSpec,
     isEquipped: Boolean,
-    sheenPhaseState: State<Float>
+    sheenPhaseState: State<Float>,
+    onClick: () -> Unit
 ) {
     val s = LocalStrings.current
     val originName = s.cityName(relic.originCityId)
@@ -175,9 +213,10 @@ private fun CodexRelicCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(266.dp)
+            .height(284.dp)
             .shadow(if (isEquipped) 12.dp else 5.dp, shape)
             .clip(shape)
+            .clickable(onClick = onClick)
             .background(
                 Brush.verticalGradient(
                     if (isEquipped) listOf(Color(0xFF473C27), Color(0xFF262016))
@@ -217,7 +256,7 @@ private fun CodexRelicCard(
 
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(66.dp)
                     .clip(CircleShape)
                     .border(2.dp, accent, CircleShape)
             ) {
@@ -241,9 +280,10 @@ private fun CodexRelicCard(
                 color = Color(0xFFFFF6D6),
                 fontFamily = AtlasDisplayFont,
                 fontSize = 12.5.sp,
+                lineHeight = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(

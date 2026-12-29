@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
                                     AppScreen.RELICS -> {
                                         RelicCodexScreen(
                                             equippedRelicIds = uiState.expeditionRelicIds,
+                                            clearedCityIds = uiState.clearedCityBestScores.keys,
                                             onSelectTab = onSelectTab
                                         )
                                     }

@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Lock
 import com.relicgrid.game.ui.icons.AutoAwesome
 import com.relicgrid.game.ui.icons.GridView
 import com.relicgrid.game.ui.icons.RotateRight
@@ -329,9 +331,9 @@ internal fun CityBriefingCard(
                         .padding(horizontal = 12.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = "${s.dailySeed} Â· $dailyDateLabel",
+                        text = "${s.dailySeed} · $dailyDateLabel",
                         color = Color(0xFFFFEFA8),
-                        fontSize = 9.5.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.3.sp
                     )
@@ -589,7 +591,10 @@ internal fun BriefingRuleRow(
 internal fun RelicInfoCard(
     relic: RelicSpec,
     theme: CityVisualTheme,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    statusHint: String? = null,
+    isLockedStatus: Boolean = false,
+    isEquippedStatus: Boolean = false
 ) {
     val s = LocalStrings.current
     val originCity = s.cityName(relic.originCityId)
@@ -608,12 +613,12 @@ internal fun RelicInfoCard(
                     .clip(RoundedCornerShape(50))
                     .background(rarityColor.copy(alpha = 0.22f))
                     .border(1.dp, rarityColor, RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 2.dp)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "${s.rarityLabel(relic.rarity)} Â· $originCity",
+                    text = "${s.rarityLabel(relic.rarity)} · $originCity",
                     color = rarityColor,
-                    fontSize = 9.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp
                 )
@@ -674,6 +679,55 @@ internal fun RelicInfoCard(
                 lineHeight = 20.sp,
                 textAlign = TextAlign.Center
             )
+            if (!statusHint.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                val pillBg = when {
+                    isEquippedStatus -> Color(0x38FFE08A)
+                    isLockedStatus -> Color(0x781A223A)
+                    else -> Color(0x5522365E)
+                }
+                val pillBorder = when {
+                    isEquippedStatus -> theme.brassLight
+                    isLockedStatus -> theme.brassMid.copy(alpha = 0.85f)
+                    else -> Color(0xCC9AD2FF)
+                }
+                val pillIcon = when {
+                    isEquippedStatus -> Icons.Rounded.Check
+                    isLockedStatus -> Icons.Rounded.Lock
+                    else -> Icons.Rounded.AutoAwesome
+                }
+                val pillTint = when {
+                    isEquippedStatus -> Color(0xFFFFF4C2)
+                    isLockedStatus -> theme.brassLight
+                    else -> Color(0xFF9AD2FF)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = pillIcon,
+                        contentDescription = null,
+                        tint = pillTint,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(7.dp))
+                    Text(
+                        text = statusHint,
+                        color = if (isEquippedStatus) Color(0xFFFFF6D6) else theme.warmCream,
+                        fontSize = 12.5.sp,
+                        lineHeight = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(18.dp))
             GoldenActionButton(text = s.gotItBtn, onClick = onClose, theme = theme)
         }

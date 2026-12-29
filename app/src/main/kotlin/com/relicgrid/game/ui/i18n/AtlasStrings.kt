@@ -41,6 +41,8 @@ data class AtlasStrings(
     val relicCodexTitle: String,
     val relicCodexSubtitle: String,
     val equippedBadge: String,
+    val relicLockedHintTemplate: String, // %s -> cityName
+    val relicDraftAvailableHint: String,
     // Themes Screen
     val boardThemesTitle: String,
     val boardThemesSubtitle: String,
